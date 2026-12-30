@@ -30,8 +30,8 @@ describe('page layout (Home and Stats, #1119)', () => {
   it('moves a card among its neighbours and stops at the edge', () => {
     const s = {}
     expect(moveCard(s, 'home', 'streak', 1)).toBe(true)
-    expect(arrange(s, 'home', ids('home')).slice(0, 2)).toEqual(['recap', 'streak'])
-    expect(moveCard(s, 'home', 'recap', -1)).toBe(false)
+    expect(arrange(s, 'home', ids('home')).slice(0, 2)).toEqual(['note', 'streak'])
+    expect(moveCard(s, 'home', 'note', -1)).toBe(false)
   })
 
   it('Stats is one list: a card goes past any other', () => {
@@ -45,7 +45,7 @@ describe('page layout (Home and Stats, #1119)', () => {
   it('a card that is new in a later version keeps its built-in place in a stored order', () => {
     const s = { layout: { home: { order: ['streak', 'recap', 'deload'] } } }
     const got = orderedCards(s, 'home').map(c => c.id)
-    expect(got.slice(0, 2)).toEqual(['streak', 'recap'])
+    expect(got.slice(0, 3)).toEqual(['streak', 'note', 'recap'])
     expect(got).toHaveLength(ids('home').length)
     expect(got.indexOf('recovery')).toBe(got.indexOf('recap') + 1)
   })
@@ -80,7 +80,7 @@ describe('placeCard (a drag in the Customize sheet)', () => {
   it('puts a card after the one it was dropped on going down, before it going up', () => {
     const s = {}
     expect(placeCard(s, 'home', 'recap', 'challenges')).toBe(true)
-    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 5)).toEqual(['streak', 'recovery', 'deload', 'challenges', 'recap'])
+    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 6)).toEqual(['streak', 'note', 'recovery', 'deload', 'challenges', 'recap'])
     expect(placeCard(s, 'home', 'bodyweight', 'streak')).toBe(true)
     expect(orderedCards(s, 'home').map(c => c.id)[0]).toBe('bodyweight')
     expect(placeCard(s, 'home', 'streak', 'streak')).toBe(false)

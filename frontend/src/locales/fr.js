@@ -6114,4 +6114,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "À vous. Choisissez-la dans l’app sur votre téléphone : Réglages, Apparence et Accueil, Icône de l’app.",
   "Yours. Settings, Look & Home, App icon.": "À vous. Réglages, Apparence et Accueil, Icône de l’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym a une petite sœur. Repas, compléments et poids, sur votre propre serveur comme openGym, sans pub, sans personne qui lit par-dessus votre épaule. Elle est en bêta privée, et vous êtes en avance.",
+  "Training note": "Note d’entraînement",
+  "Your progress will appear as you log workouts.": "Tes progrès apparaîtront au fil de tes séances.",
+  "Your plan is ready": "Ton programme est prêt",
+  "Your workout review is ready.": "Le bilan de ta séance est prêt.",
+  "Coach has {0} suggestion for your plan.": "Le Coach a {0} suggestion pour ton programme.",
+  "Coach has {0} suggestions for your plan.": "Le Coach a {0} suggestions pour ton programme.",
+  "{0} is up {1} sessions in a row.": "{0} : en hausse sur {1} séances d’affilée.",
 }
