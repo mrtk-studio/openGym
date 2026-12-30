@@ -10,10 +10,10 @@ import { useUI } from '../store/useUI.js'
 import { DEF, useStore } from '../store/useStore.js'
 
 const nav = vi.fn()
-const flags = vi.hoisted(() => ({ path: '/home', mobile: false }))
+const flags = vi.hoisted(() => ({ path: '/home', state: null, mobile: false }))
 vi.mock('react-router-dom', () => ({
   useNavigate: () => nav,
-  useLocation: () => ({ pathname: flags.path }),
+  useLocation: () => ({ pathname: flags.path, state: flags.state }),
 }))
 vi.mock('../lib/mobile.js', async importOriginal => {
   const actual = await importOriginal()
@@ -25,7 +25,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root, originalS, originalUser
 
 beforeEach(() => {
-  nav.mockClear(); flags.path = '/home'; flags.mobile = false
+  nav.mockClear(); flags.path = '/home'; flags.state = null; flags.mobile = false
   const store = useStore.getState()
   originalS = store.S
   originalUser = store.user
@@ -139,6 +139,7 @@ const planned = (over = {}) => useStore.getState().update(s => {
 
 describe('destinations', () => {
   it('Today, Plan and Progress go to /home, /plan and /stats', () => {
+    flags.path = '/library'
     render()
     click(tabs()[0]); click(tabs()[1]); click(tabs()[3])
     expect(nav.mock.calls.map(c => c[0])).toEqual(['/home', '/plan', '/stats'])
@@ -204,14 +205,16 @@ describe('Train keeps the Start / Resume behaviour', () => {
 
 describe('the tab a route lights', () => {
   const at = path => { flags.path = path; render(); return lit() }
-  it('Today for home and settings', () => {
-    expect(at('/home')).toEqual([0]); expect(at('/settings/coach')).toEqual([0])
+  it('Today for home, settings, check-in and the trainer', () => {
+    for (const p of ['/home', '/settings/coach', '/checkin', '/trainer']) expect(at(p), p).toEqual([0])
   })
   it('Plan for the plan and its routine editor', () => {
     expect(at('/plan')).toEqual([1]); expect(at('/plan/r/x')).toEqual([1])
   })
-  it('Progress for stats, history, structural balance, measurements and photos', () => {
-    for (const p of ['/stats', '/history', '/structural-balance', '/measurements', '/progress-photos']) expect(at(p), p).toEqual([3])
+  it('Progress for stats and the screens it opens, the muscle explorer included when it came from there', () => {
+    for (const p of ['/stats', '/history', '/structural-balance', '/measurements', '/progress-photos', '/tools']) expect(at(p), p).toEqual([3])
+    flags.state = { from: '/stats' }
+    expect(at('/muscles')).toEqual([3])
   })
   it('Coach for its setup and intake screens', () => {
     expect(at('/coach/setup')).toEqual([4]); expect(at('/coach/intake')).toEqual([4])

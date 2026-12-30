@@ -18,20 +18,20 @@ export default function TodayPrimary({ state, planned: plan, active: live, rest,
   const { kind, mode, done } = state
 
   if (kind === 'new-user') {
-    return <div className="today-primary" data-state="new-user">
+    return <div className="today-primary" data-tour="today" data-state="new-user">
       <TodayNewUser onStarter={onStarter} onBuild={onBuild} onFreestyle={onChoose} />
     </div>
   }
 
   if (kind === 'active') {
-    return <div className="today-primary" data-state="active" data-mode={mode}>
+    return <div className="today-primary" data-tour="today" data-state="active" data-mode={mode}>
       <TodayActiveHero mode={mode} name={name} start={live.start} progress={live.progress} current={live.current} exercises={live.exercises} onResume={onPress} onOpenExercise={onOpenExercise} />
       {week}
     </div>
   }
 
   if (kind === 'planned') {
-    return <div className="today-primary" data-state="planned">
+    return <div className="today-primary" data-tour="today" data-state="planned">
       <TodayHero names={plan.names} count={plan.count} focus={plan.focus} minutes={plan.minutes} exercises={plan.exercises} rescheduled={rescheduled} done={done} onStart={onPress} onOpenExercise={onOpenExercise} />
       {week}
       <RecoveryTile recovery={plan.recovery} />
@@ -39,7 +39,7 @@ export default function TodayPrimary({ state, planned: plan, active: live, rest,
   }
 
   // rest: the recovery row only with real history.
-  return <div className="today-primary" data-state="rest">
+  return <div className="today-primary" data-tour="today" data-state="rest">
     <TodayRestHero done={done} next={rest.next} onPlan={onPlan} />
     {week}
     {rest.next && rest.recovery && <RecoveryTile recovery={rest.recovery} />}

@@ -10,10 +10,12 @@ import { startFlow, starterPlanSheet, dayOverrideSheet } from '../sheets.jsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.js'
 import { EXIDX } from '../lib/exercises.js'
 import { musclesOf } from '../lib/muscles.js'
+import { startPickerSheet } from '../components/StartSheets.jsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
+vi.mock('../components/StartSheets.jsx', async orig => ({ ...(await orig()), startPickerSheet: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
@@ -127,7 +129,7 @@ describe('Rest Today — the next session', () => {
   it('keeps the freestyle door, quiet, below', () => {
     setS(); mount()
     act(() => { host.querySelector('.m1-door button').click() })
-    expect(nav).toHaveBeenCalledWith('/workout')
+    expect(startPickerSheet).toHaveBeenCalled()
   })
 
   it('keeps the week strip, open, and today in it assignable', () => {
@@ -206,7 +208,7 @@ describe('New User Today', () => {
     act(() => { button('Build my own plan').click() })
     expect(nav).toHaveBeenCalledWith('/plan')
     act(() => { button('Train without a plan').click() })
-    expect(nav).toHaveBeenCalledWith('/workout')
+    expect(startPickerSheet).toHaveBeenCalled()
     expect(host.querySelector('.m1-welcome-alt')).not.toBeNull()
   })
 

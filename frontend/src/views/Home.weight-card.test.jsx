@@ -27,7 +27,7 @@ const mountWith = showWeightCard => {
   }))
   act(() => root.render(<Home />))
 }
-const weightHeading = () => [...host.querySelectorAll('h2')].find(el => el.textContent === 'Body weight')
+const weightHeading = () => [...host.querySelectorAll('.bw-head h2')].find(el => el.textContent === 'Body weight')
 
 // (With a routine on the books: a brand-new profile sees the welcome and no cards, see Home.rest-newuser.test.)
 describe('Home body-weight card preference', () => {

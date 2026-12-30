@@ -540,3 +540,17 @@ A design is ready for implementation when:
 - the design does not require invented data
 - the implementation can reuse existing openGym domain logic
 - the result feels like this fork, not like a generic fitness template
+
+---
+
+## 22. Languages
+
+This fork offers English and French only. The list is `OFFERED_LANGS` in `frontend/src/lib/i18n-core.js`; the language picker, the default language and `scripts/check-locales.mjs` all read it, and a production build ships only those packs.
+
+The other upstream packs stay in `frontend/src/locales/` exactly as upstream has them, so upstream updates keep merging cleanly. New fork strings only need a French translation.
+
+## 23. Differences to keep when updating from upstream
+
+- Progress has no sticky section index: our Progress screen is short enough without it, so upstream's `StatsIndex` stays out.
+- Today has no body-weight chart; the chart opens from the body-weight tile on Progress.
+- The exercise page lists what an exercise works, what it also works and its equipment as three facts, in place of upstream's tags.

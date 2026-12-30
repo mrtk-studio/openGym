@@ -16,7 +16,7 @@ import { beep, vibrate } from '../lib/sound.js'
 import { registerCustom } from '../lib/exercises.js'
 import { setLang } from '../lib/i18n.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), prepareAudio: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -55,7 +55,7 @@ const rows = (e = 0) => useStore.getState().S.active.entries[e].sets
 const work = () => useUI.getState().work
 const rest = () => useUI.getState().timer
 const key = k => act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) })
-const startBtn = () => container.querySelector('.setgo[aria-label="Start set"]')
+const startBtn = () => container.querySelector('.setgo[aria-label$="Start set"]')
 
 describe('F1: backfill never starts a live work timer', () => {
   it('live: a timed row still exposes Start set, and it still runs the work timer', () => {
@@ -119,39 +119,32 @@ describe('F3: grid fields and ± buttons say which set and column they are', () 
   const describedBy = btn => container.querySelector('#' + CSS.escape(btn.getAttribute('aria-describedby')))?.textContent
   afterEach(async () => { await setLang('en') })
 
-  it('English: weight and reps inputs are named by column and set number', () => {
+  it('English: weight and reps inputs are named by set number and column', () => {
     mount([entry(BENCH, [row(), row()])])
     const names = inputs().map(labelOf)
-    expect(names).toEqual(expect.arrayContaining(['Weight (kg), Set 1', 'Reps, Set 1', 'Weight (kg), Set 2', 'Reps, Set 2']))
+    expect(names).toEqual(expect.arrayContaining(['Set 1: Weight (kg)', 'Set 1: Reps', 'Set 2: Weight (kg)', 'Set 2: Reps']))
     expect(names.every(Boolean)).toBe(true)
   })
-  it('English: ± keep their Increase/Decrease name and are described by the same column and set', () => {
+  it('English: ± say which set and column they step', () => {
     mount([entry(BENCH, [row(), row()])])
-    const inc = all('.xb-sets button[aria-label="Increase"]')
-    const dec = all('.xb-sets button[aria-label="Decrease"]')
-    expect(inc.length).toBeGreaterThan(0)
-    expect(inc.length).toBe(dec.length)
-    expect(inc.map(describedBy)).toEqual(expect.arrayContaining(['Weight (kg), Set 2', 'Reps, Set 2']))
-    expect(dec.map(describedBy)).toEqual(expect.arrayContaining(['Weight (kg), Set 1']))
+    const names = all('.xb-sets .stp button').map(labelOf)
+    expect(names).toEqual(expect.arrayContaining(['Set 1: Weight (kg): Increase', 'Set 2: Reps: Decrease']))
+    expect(names.every(Boolean)).toBe(true)
   })
   it('English: an assistance machine says assistance', () => {
     mount([entry(ASSISTED, [row(false, { w: 20 })], { target: { mode: 'reps', reps: 8, weight: 20 } })])
-    expect(inputs().map(labelOf)).toContain('Assistance (kg), Set 1')
+    expect(inputs().map(labelOf)).toContain('Set 1: Assistance (kg)')
   })
   it('French: the same names, in French', async () => {
     await setLang('fr')
     mount([entry(BENCH, [row(), row()])])
     const names = inputs().map(labelOf)
-    expect(names).toEqual(expect.arrayContaining(['Poids (kg), Série 2', 'Reps, Série 2']))
+    expect(names).toEqual(expect.arrayContaining(['Série 2 : Poids (kg)', 'Série 2 : Reps']))
     expect(names.some(n => /\bSet\b|Weight/.test(n))).toBe(false)
-    const inc = all('.xb-sets button[aria-describedby]')
-    expect(inc.map(describedBy)).toEqual(expect.arrayContaining(['Poids (kg), Série 1']))
   })
   it('naming the fields changes nothing a person sees or the data', () => {
     mount([entry(BENCH, [row(), row()])])
-    const hidden = all('.xb-sets .stp .vh')
-    expect(hidden.length).toBeGreaterThan(0)
-    tap(all('.xb-sets button[aria-label="Increase"]')[0])
+    tap(all('.xb-sets button[aria-label$="Increase"]')[0])
     expect(rows()[0].w).toBeGreaterThan(60)
   })
 })

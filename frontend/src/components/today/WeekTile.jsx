@@ -10,8 +10,9 @@ import Icon from '../Icon.jsx'
 //   done, planned   this week's tally
 //   days     [{ key, letter, label, today, state }]   state: done | noted | ovr | plan | ''
 //   range    the shown week's dates once it is not this one
+//   note     a line under it, once the week's plan is done
 //   children stands in for the dots when a queue or a rotation runs the week
-export default function WeekTile({ done, planned, days, range, onDay, onPrev, onNext, children }) {
+export default function WeekTile({ done, planned, days, range, onDay, onPrev, onNext, note, children }) {
   const [before, after] = (planned > 0 || done !== 1 ? t('{0} workouts this week', '\u0000') : t('{0} workout this week', '\u0000')).split('\u0000')
   return <section className="m1-tile m1-tile-week">
     <div className="m1-week-top">
@@ -26,5 +27,6 @@ export default function WeekTile({ done, planned, days, range, onDay, onPrev, on
         <div className={'dot' + (d.state ? ' ' + d.state : '')} /><div className="lbl">{d.letter}</div>
       </div>)}
     </div>}
+    {note && <p className="m1-week-note">{note}</p>}
   </section>
 }

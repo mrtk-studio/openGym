@@ -8,10 +8,12 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow, starterPlanSheet, dayOverrideSheet } from '../sheets.jsx'
 import { todayISO, isoOf } from '../lib/format.js'
+import { startPickerSheet } from '../components/StartSheets.jsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
+vi.mock('../components/StartSheets.jsx', async orig => ({ ...(await orig()), startPickerSheet: vi.fn() }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
@@ -62,7 +64,7 @@ describe('Planned Today — the training hero', () => {
     expect(hero().getAttribute('aria-label')).toBe("Today's training")
     expect(names()).toEqual(['Push'])
     expect(meta()).toContain('5 exercises')
-    expect(meta()).toBe('5 exercises for chest, shoulders and triceps')
+    expect(meta()).toBe('5 exercises for chest, front delts and triceps')
   })
 
   it('is the fixed M1 hero, not the legacy row, and says nothing about duration without history', () => {
@@ -123,7 +125,7 @@ describe('Planned Today — the training hero', () => {
     expect(door.textContent).toContain('Choose a different workout')
     expect(hero().compareDocumentPosition(door) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     act(() => { door.click() })
-    expect(nav).toHaveBeenCalledWith('/workout'); expect(startFlow).not.toHaveBeenCalled()
+    expect(startPickerSheet).toHaveBeenCalled(); expect(startFlow).not.toHaveBeenCalled()
   })
 })
 

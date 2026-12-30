@@ -20,7 +20,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, vibrate } from '../lib/sound.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), prepareAudio: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 const checks = () => [...container.querySelectorAll('[role="checkbox"]')]
-const startSet = () => container.querySelector('button[aria-label="Start set"]')
+const startSet = () => container.querySelector('button[aria-label$="Start set"]')
 const tap = el => { expect(el).toBeTruthy(); act(() => el.click()) }
 const doneOf = (e = 0) => useStore.getState().S.active.entries[e].sets.map(s => (s.sides ? [s.done, s.sides.L.done, s.sides.R.done] : s.done))
 const rest = () => { const t = useUI.getState().timer; return t && { left: t.left, forIdx: t.forIdx, forSet: t.forSet, kind: t.kind } }

@@ -8,8 +8,9 @@ import ProgressBars from '../progress/ProgressBars.jsx'
 // here predicts. Presentation only; the card opens that exercise's history, the streak the calendar.
 //
 //   progress  exerciseProgress() or null       chart   draw the bars (a rest day shows the number alone)
-//   streak    { weeks, total }                  volume  this week's, in the profile's unit
-export default function TodayProgress({ progress, chart, streak, volume, unit, onExercise, onStreak }) {
+//   streak    { weeks, total, meta }, or null with Motivation off      volume  this week's, in the profile's unit
+//   children  what else the section has to say: the week's little party, the weekly sets line
+export default function TodayProgress({ progress, chart, streak, volume, unit, onExercise, onStreak, children }) {
   const ex = progress && exOr(progress.id)
   const pts = progress?.points || []
   const last = pts.at(-1)
@@ -24,16 +25,18 @@ export default function TodayProgress({ progress, chart, streak, volume, unit, o
       {chart && <ProgressBars points={pts.map(p => ({ d: p.d, y: p.w }))} />}
     </button>}
     <div className="m1-tiles">
-      <button type="button" className="m1-tile m1-stat m1-streak" onClick={onStreak}>
+      {streak && <button type="button" className="m1-tile m1-stat m1-streak" onClick={onStreak}>
         <span className="m1-kicker">{t('Week streak')}</span>
         <span className="m1-stat-v">{fmtNum(streak.weeks)}</span>
         <span className="m1-tile-note">{streak.total}</span>
-      </button>
+        {streak.meta && <span className="m1-tile-note m1-streak-meta">{streak.meta}</span>}
+      </button>}
       <div className="m1-tile m1-stat">
         <span className="m1-kicker">{t('Volume')}</span>
         <span className="m1-stat-v">{fmtVol(Math.round(volume), unit)}</span>
         <span className="m1-tile-note">{t('This week')}</span>
       </div>
     </div>
+    {children}
   </section>
 }
