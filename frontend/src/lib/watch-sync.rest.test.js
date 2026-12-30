@@ -3,7 +3,7 @@
 // event, a tick's restEnd), the two clocks (`now`, `off`), a set's identity (#1162: sid, addSet,
 // removeSet), the later of two changes of a set by its stamp, and the snapshot sent at once and on
 // the way to the background. End to end on the simulator in watch-sync.sim2.test.js.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildSnapshot, watchRestTimer, restShape, restAtFor, noteRestChange, watchTickRest, applyRestStep, phoneClock, MAX_OFF_MS,
   needsSetIds, ensureSetIds, rowBySid, addWatchSet, removeWatchSet, setStamp, editedDoneRows, patchSetIn, ensureWatchSet,
@@ -11,7 +11,10 @@ import {
 } from './watch-sync.js'
 
 const T = 1_800_000_000_000
-beforeEach(() => { localStorage.clear(); _resetWatchSync() })
+// Linking stamps the rest it finds with the clock's now, and the events below are later than that.
+// So the clock is a minute before T, whatever day the suite runs on (T itself is 15 January 2027).
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: T - 60_000 }); localStorage.clear(); _resetWatchSync() })
+afterEach(() => { vi.useRealTimers() })
 
 const S1 = (over = {}) => ({
   unit: 'kg', restSec: 90, workouts: [], routines: [],
