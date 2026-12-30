@@ -2242,4 +2242,12 @@ export default {
   'Your sports watch, calling you back.': 'O teu relógio desportivo a chamar-te de volta.',
   'Coach wants you back on the bar.': 'O coach quer-te de volta à barra.',
   'Gentle, for headphones or a quiet room.': 'Suave, para auscultadores ou uma sala sossegada.',
+  'Training note': 'Nota de treino',
+  'Your progress will appear as you log workouts.': 'O teu progresso vai aparecer à medida que registas treinos.',
+  'Your workout review is ready.': 'A análise do teu treino está pronta.',
+  'Coach has {0} suggestion for your plan.': 'O Treinador tem {0} sugestão para o teu plano.',
+  'Coach has {0} suggestions for your plan.': 'O Treinador tem {0} sugestões para o teu plano.',
+  '{0} is up {1} sessions in a row.': '{0}: a subir há {1} sessões seguidas.',
+  '{0} rep': '{0} repetição',
+  '{0} reps': '{0} repetições',
 }

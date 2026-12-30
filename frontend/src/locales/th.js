@@ -2253,4 +2253,12 @@ export default {
   'Your sports watch, calling you back.': 'นาฬิกาสปอร์ตเรียกคุณกลับมาแล้ว',
   'Coach wants you back on the bar.': 'โค้ชอยากให้คุณกลับมาที่บาร์',
   'Gentle, for headphones or a quiet room.': 'เบา ๆ สำหรับหูฟังหรือห้องที่เงียบ',
+  'Training note': 'บันทึกการฝึก',
+  'Your progress will appear as you log workouts.': 'ความก้าวหน้าของคุณจะแสดงที่นี่เมื่อคุณบันทึกการออกกำลังกาย',
+  'Your workout review is ready.': 'รีวิวการออกกำลังกายของคุณพร้อมแล้ว',
+  'Coach has {0} suggestion for your plan.': 'โค้ชมีข้อเสนอแนะ {0} ข้อสำหรับแผนของคุณ',
+  'Coach has {0} suggestions for your plan.': 'โค้ชมีข้อเสนอแนะ {0} ข้อสำหรับแผนของคุณ',
+  '{0} is up {1} sessions in a row.': '{0}: ดีขึ้นต่อเนื่อง {1} เซสชัน',
+  '{0} rep': '{0} ครั้ง',
+  '{0} reps': '{0} ครั้ง',
 }

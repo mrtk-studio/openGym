@@ -2246,4 +2246,12 @@ export default {
   'Your sports watch, calling you back.': 'Ваши спортивные часы зовут вас обратно.',
   'Coach wants you back on the bar.': 'Тренер ждёт вас обратно у штанги.',
   'Gentle, for headphones or a quiet room.': 'Тихий, для наушников или спокойного зала.',
+  'Training note': 'Заметка о тренировке',
+  'Your progress will appear as you log workouts.': 'Прогресс появится здесь, когда вы начнёте записывать тренировки.',
+  'Your workout review is ready.': 'Разбор вашей тренировки готов.',
+  'Coach has {0} suggestion for your plan.': 'У Тренера {0} предложение по вашему плану.',
+  'Coach has {0} suggestions for your plan.': { one: 'У Тренера {0} предложение по вашему плану.', few: 'У Тренера {0} предложения по вашему плану.', many: 'У Тренера {0} предложений по вашему плану.' },
+  '{0} is up {1} sessions in a row.': '{0}: рост, тренировок подряд: {1}.',
+  '{0} rep': '{0} повторение',
+  '{0} reps': { one: '{0} повторение', few: '{0} повторения', many: '{0} повторений' },
 }

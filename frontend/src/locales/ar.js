@@ -2297,4 +2297,12 @@ export default {
   'Your sports watch, calling you back.': 'ساعتك الرياضية تناديك للعودة.',
   'Coach wants you back on the bar.': 'المدرب يريدك أن تعود إلى البار.',
   'Gentle, for headphones or a quiet room.': 'هادئ، للسماعات أو لغرفة هادئة.',
+  'Training note': 'ملاحظة تدريب',
+  'Your progress will appear as you log workouts.': 'سيظهر تقدمك مع تسجيل تمارينك.',
+  'Your workout review is ready.': 'مراجعة تمرينك جاهزة.',
+  'Coach has {0} suggestion for your plan.': 'لدى المدرب اقتراح واحد ({0}) لخطتك.',
+  'Coach has {0} suggestions for your plan.': 'لدى المدرب {0} اقتراحات لخطتك.',
+  '{0} is up {1} sessions in a row.': '{0}: ارتفاع في {1} جلسات متتالية.',
+  '{0} rep': '{0} تكرار',
+  '{0} reps': '{0} تكرارات',
 }

@@ -2242,4 +2242,12 @@ export default {
   'Your sports watch, calling you back.': 'आपकी स्पोर्ट्स घड़ी आपको वापस बुला रही है।',
   'Coach wants you back on the bar.': 'कोच आपको बार पर वापस चाहते हैं।',
   'Gentle, for headphones or a quiet room.': 'धीमी, हेडफ़ोन या शांत कमरे के लिए।',
+  'Training note': 'ट्रेनिंग नोट',
+  'Your progress will appear as you log workouts.': 'जैसे-जैसे आप कसरत दर्ज करेंगे, आपकी प्रगति यहाँ दिखेगी।',
+  'Your workout review is ready.': 'आपकी कसरत की समीक्षा तैयार है।',
+  'Coach has {0} suggestion for your plan.': 'आपके प्लान के लिए कोच का {0} सुझाव है।',
+  'Coach has {0} suggestions for your plan.': 'आपके प्लान के लिए कोच के {0} सुझाव हैं।',
+  '{0} is up {1} sessions in a row.': '{0}: लगातार {1} सेशन में बढ़त।',
+  '{0} rep': '{0} रेप',
+  '{0} reps': '{0} रेप्स',
 }

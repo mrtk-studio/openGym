@@ -2242,4 +2242,12 @@ export default {
   'Your sports watch, calling you back.': '스포츠 시계가 다시 부르고 있어요.',
   'Coach wants you back on the bar.': '코치가 바 앞으로 돌아오래요.',
   'Gentle, for headphones or a quiet room.': '이어폰이나 조용한 곳에 어울려요.',
+  'Training note': '훈련 메모',
+  'Your progress will appear as you log workouts.': '운동을 기록하면 진행 상황이 여기에 표시됩니다.',
+  'Your workout review is ready.': '운동 리뷰가 준비되었습니다.',
+  'Coach has {0} suggestion for your plan.': '코치가 계획에 대해 {0}개의 제안을 했습니다.',
+  'Coach has {0} suggestions for your plan.': '코치가 계획에 대해 {0}개의 제안을 했습니다.',
+  '{0} is up {1} sessions in a row.': '{0}: {1}세션 연속 상승 중입니다.',
+  '{0} rep': '{0}회',
+  '{0} reps': '{0}회',
 }

@@ -2245,4 +2245,12 @@ export default {
   'Your sports watch, calling you back.': 'A sportórád visszahív.',
   'Coach wants you back on the bar.': 'Az edző visszavár a rúdhoz.',
   'Gentle, for headphones or a quiet room.': 'Halk, fülhallgatóhoz vagy csendes helyre.',
+  'Training note': 'Edzésjegyzet',
+  'Your progress will appear as you log workouts.': 'A fejlődésed itt jelenik meg, ahogy edzéseket rögzítesz.',
+  'Your workout review is ready.': 'Az edzésed értékelése elkészült.',
+  'Coach has {0} suggestion for your plan.': 'Az Edzőnek {0} javaslata van a tervedhez.',
+  'Coach has {0} suggestions for your plan.': 'Az Edzőnek {0} javaslata van a tervedhez.',
+  '{0} is up {1} sessions in a row.': '{0}: {1} edzés óta folyamatosan javul.',
+  '{0} rep': '{0} ismétlés',
+  '{0} reps': '{0} ismétlés',
 }

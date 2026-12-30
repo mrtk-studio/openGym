@@ -4,6 +4,14 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  'Training note': 'Nota de treino',
+  'Your progress will appear as you log workouts.': 'Seu progresso vai aparecer conforme você registrar treinos.',
+  'Your workout review is ready.': 'A análise do seu treino está pronta.',
+  'Coach has {0} suggestion for your plan.': 'O Coach tem {0} sugestão para o seu plano.',
+  'Coach has {0} suggestions for your plan.': 'O Coach tem {0} sugestões para o seu plano.',
+  '{0} is up {1} sessions in a row.': '{0}: subindo há {1} sessões seguidas.',
+  '{0} rep': '{0} repetição',
+  '{0} reps': '{0} repetições',
   '{0} set brings an {1} with it. Switch on Effort per set in Settings to see it.': '{0} série traz um {1} junto. Ative “Esforço por série” nas Configurações para ver.',
   'Add to this set': 'Adicionar a esta série',
   'Copy this exercise’s warm-up sets, and the rest and note from its Exercise settings, into the routine. A note added for today stays with this workout. Your workout history is kept.': 'Copia para a rotina as séries de aquecimento deste exercício, e o descanso e a anotação das Configurações do exercício dele. Uma anotação adicionada para hoje fica com este treino. Seu histórico de treinos é mantido.',
