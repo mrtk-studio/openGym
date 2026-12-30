@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { isoOf } from '../lib/format.js'
+import { setLang } from '../lib/i18n.js'
 import { useCoachStatus } from '../lib/coach-api.js'
 import { log, profile, push } from '../lib/today-fixtures.js'
 import Home from './Home.jsx'
@@ -65,4 +66,12 @@ it('does not greet a newcomer twice', () => {
   mount()
   expect(host.textContent).toContain('Welcome!')
   expect(note()).toBeNull()
+})
+it('follows the language, whose pack lands after the first render', async () => {
+  setS()
+  mount()
+  await act(() => setLang('fr'))
+  expect(note().textContent).toContain('Note d’entraînement')
+  expect(note().textContent).not.toContain('Every rep')
+  await act(() => setLang('en'))
 })

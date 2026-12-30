@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, nextTrainingDay, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
-import { t, tn, dateLocale } from '../lib/i18n.js'
+import { t, tn, dateLocale, useLang } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
@@ -60,10 +60,11 @@ export default function Home() {
   // The note works without the Coach, and an instance that has none is never asked about it.
   const { pending } = useCoachStatus(coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }))
   const iso = todayISO()
+  const langV = useLang()   // the note is kept between renders, but not across a language change
   const note = useMemo(() => {
     const { routines, logged } = todayStatus(S, iso)
     return todayNote(S, { routines, pending, trained: !!logged })
-  }, [S, iso, pending])
+  }, [S, iso, pending, langV])
   // The Welcome card below already greets a profile with nothing in it.
   const welcoming = !S.routines.length && !S.active
   const strip = []
