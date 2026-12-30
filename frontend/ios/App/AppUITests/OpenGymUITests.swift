@@ -64,10 +64,31 @@ final class OpenGymUITests: XCTestCase {
         if skip.exists && skip.isHittable { skip.tap() }
     }
 
+    /**
+     * Home: "Choose a routine" for a new profile (components/today/TodayNewUser.jsx), which has no
+     * body weight card yet, and that card's "Log" once there is a plan.
+     */
     private func homeShows(_ timeout: TimeInterval) -> Bool {
-        if app.buttons["Log"].firstMatch.waitForExistence(timeout: timeout) { return true }
+        let home = app.buttons.matching(NSPredicate(format: "label IN %@", ["Log", "Choose a routine"])).firstMatch
+        if home.waitForExistence(timeout: timeout) { return true }
         skipTour()
-        return app.buttons["Log"].firstMatch.waitForExistence(timeout: 5)
+        return home.waitForExistence(timeout: 5)
+    }
+
+    /** The Full Body starter plan from a new profile's home; nothing to do once a plan is there. */
+    private func loadPlan() {
+        let choose = app.buttons["Choose a routine"].firstMatch
+        guard choose.waitForExistence(timeout: 5) else { return }
+        skipTour()   // it can come up after home did, and covers it
+        tap(choose, "Choose a routine")
+        tap(button(startingWith: "Full Body"), "the Full Body plan")
+        XCTAssertTrue(app.buttons["Log"].firstMatch.waitForExistence(timeout: 15), "home did not show the plan")
+    }
+
+    /** A new profile's first workout asks once how it should look (components/LayoutPick.jsx). */
+    private func pickLayout() {
+        let cards = button(startingWith: "One at a time")
+        if cards.waitForExistence(timeout: 5) { cards.tap() }
     }
 
     private func chooseLocal() {
@@ -157,15 +178,13 @@ final class OpenGymUITests: XCTestCase {
         // and a workout running. Pick up from there instead of looking for the empty home again.
         let finish = app.buttons["Finish"]
         let resume = app.buttons["Resume"]
-        if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-            tap(app.buttons["Load starter plan"], "Load starter plan")
-            tap(button(startingWith: "Full Body"), "the Full Body plan")
-        }
+        loadPlan()
         if !finish.exists && resume.exists { resume.tap() }
         if !finish.waitForExistence(timeout: 5) {
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
             startFullBodyA()
         }
+        pickLayout()
         shot("2-workout")
         // The first set not yet ticked (Set 1 on a first try, the next one on a retry).
         // Pinned by its label, so the retry tap below can never land on the set after it.
@@ -221,21 +240,19 @@ final class OpenGymUITests: XCTestCase {
         let resume = app.buttons["Resume"]
         let home = app.buttons["Log"].firstMatch
         let local = app.buttons["Use on this device"]
-        // One query for any of the four, waited on, rather than four polled every second: on a busy
+        // One query for any of them, waited on, rather than each polled every second: on a busy
         // simulator each poll is a whole snapshot of the app, and they ran past XCTest's limit (CI 10-13).
-        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Log", "Use on this device"])).firstMatch
+        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Log", "Choose a routine", "Use on this device"])).firstMatch
         XCTAssertTrue(anyScreen.waitForExistence(timeout: 120), "the app never showed a screen")
         if local.exists { chooseLocal() }
         if !finish.exists && resume.exists { resume.tap() }
         if !finish.waitForExistence(timeout: 5) {
             // Nothing running (test2 failed early or ran alone): start one the way test2 does.
+            loadPlan()
             XCTAssertTrue(home.waitForExistence(timeout: 30), "home did not show")
-            if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-                tap(app.buttons["Load starter plan"], "Load starter plan")
-                tap(button(startingWith: "Full Body"), "the Full Body plan")
-            }
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
             startFullBodyA()
+            pickLayout()
             tap(app.switches["Set 1 done"], "Set 1 done")
             allowSystemAlert(within: 5)
         }
@@ -285,6 +302,7 @@ final class OpenGymUITests: XCTestCase {
     func test1WeighInSheetStaysAboveTheKeyboard() {
         app.launch()
         chooseLocal()
+        loadPlan()
         tap(app.buttons["Log"].firstMatch, "Log (body weight)")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15), "no weight field")
