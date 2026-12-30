@@ -4,7 +4,9 @@
 
 The fork should feel like a **personal training dashboard with editorial confidence**, not a conventional bodybuilding tracker and not a gamified fitness app.
 
-Visual north star: bold modular mobile interfaces with large rounded surfaces, oversized metrics, asymmetric card composition, near-black foundations, warm light surfaces, and saturated blocks of color.
+Visual north star: calm, rounded surfaces on a near-black or warm light base, led by pictures of the exercises, with light text and one coloured action per screen.
+
+> **Refined direction (December 2026).** The first M1 pass used oversized, heavy type and blocks of saturated colour. Today, the workout, the tab bar and the exercise details now follow the quieter direction below. Plan, Progress, Exercises and Settings have the new typefaces but not yet the new layout.
 
 The design should communicate:
 
@@ -26,7 +28,7 @@ It should not feel:
 - like a generic component library
 - like a clone of the visual reference
 
-The principle is **bold information, calm structure**.
+The principle is **show the exercise, keep everything else quiet**.
 
 ---
 
@@ -111,7 +113,8 @@ Avoid cold blue-gray neutrals as the dominant base.
 
 ### Functional accents
 
-- **Action Red** `#F04427` — training, primary action, active workout, high-energy modules
+- **Action Fill** `#D13412` — the background of the screen's one main button; white text on it is 4.99:1 at any size
+- **Action Red** `#F04427` — small marks only: the live dot, the current item
 - **Progress Blue** `#4D68E8` — progression, statistics, strength development
 - **Recovery Lime** `#B9F24A` — positive readiness/recovery/PR state, used sparingly
 - **Clay** `#A94E35` — warm supporting accent, lower-intensity training surfaces
@@ -121,7 +124,7 @@ These values are starting tokens, not a requirement to reproduce the reference i
 
 ### Color rules
 
-1. One dominant saturated color per major module.
+1. One saturated colour per screen, on the main action. Cards are neutral surfaces.
 2. Do not make every card colorful.
 3. Red means action/training intensity, not generic error.
 4. Blue means progress/analysis.
@@ -133,28 +136,37 @@ These values are starting tokens, not a requirement to reproduce the reference i
 
 ## 5. Typography
 
-Use the existing dependency-light architecture. Prefer system/native font stacks unless a deliberate product-font decision is made later.
+Two self-hosted variable fonts, with the system stack behind them (`--font-text`, `--font-title` in `frontend/src/index.css`; files in `frontend/src/fonts/`). No package is involved.
 
-Typography should feel editorial through **scale and spacing**, not decorative typefaces.
+- **Manrope** — everything you read or tap
+- **Archivo** — screen, routine and exercise titles only
+
+Hierarchy comes from **size, spacing and pictures**, not from weight.
 
 ### Scale
 
-- Display metric: 48–64px, 600–700 weight
-- Hero title: 32–40px, 600–700
-- Page title: 26–32px, 600–700
-- Card metric: 30–42px, 600–700
-- Card title: 17–20px, 600
-- Body: 15–17px, 400–500
-- Label: 12–14px, 500–600
-- Micro: 11–12px, 500
+- Page title: 26–30px, 600, Archivo
+- Hero title: 24–34px by length, 600, Archivo
+- Exercise title: 21–24px, 600, Archivo
+- Metric: 24–32px, 500
+- Card title and button: 15–16px, 500
+- Body: 15–16px, 400
+- Label: 13–14px, 400, sentence case
 
 Use tabular numerals for rapidly changing workout values where supported.
+
+### Exercise pictures
+
+- Show the catalogue art as it is on a white tile, in both themes: no tint, blend or crop. Its licence covers it unmodified, at its own size (see `NOTICE.md`).
+- Every place that names the current or next exercise shows its picture.
+- With reduced motion on, the still comes first and a tap plays it.
 
 ### Typography rules
 
 - Metrics should often be larger than their labels.
 - Do not uppercase long text.
-- Small uppercase may be used for compact section labels.
+- Labels are sentence case; no letter-spaced capitals.
+- Nothing on Today or the workout is heavier than 600.
 - Avoid excessive bold text inside a single card.
 - Use short labels. Prefer `This week` over explanatory sentences.
 

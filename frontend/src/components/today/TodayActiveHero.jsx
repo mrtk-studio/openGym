@@ -1,5 +1,6 @@
 import Icon from '../Icon.jsx'
 import Elapsed from '../Elapsed.jsx'
+import { Thumb } from '../Media.jsx'
 import { t, exerciseNameFor, exerciseNameClass } from '../../lib/i18n.js'
 import { exOr } from '../../lib/exercises.js'
 
@@ -9,7 +10,7 @@ const SEGMENTS_MAX = 12
 const sizeOf = name => (name.length > 24 ? 'sm' : name.length > 14 ? 'md' : 'lg')
 
 // Today while a session is open (views/Home.jsx, lib/today-active.js). Three presentations:
-//   live      the running session — the red command center: clock, name, progress, where you are
+//   live      the running session — name, clock, progress, and the exercise you are on with its picture
 //   editing   a saved workout open in the editor      } not live: no clock, no progress language,
 //   backfill  a past workout being logged             } a quiet card that takes you back to it
 // Presentation only. The clock is the same <Elapsed> the workout header and the tab bar show;
@@ -49,9 +50,12 @@ export default function TodayActiveHero({ mode, name, start, progress, current, 
         : <div className="m1-seg" aria-hidden="true"><i><b style={{ width: overall + '%' }} /></i></div>}
     </>}
     {current && <div className="m1-now">
-      <span className="m1-kicker">{t('Current')}</span>
-      <div className={'m1-now-name ' + exerciseNameClass(exDef)}>{exName}</div>
-      {setText && <div className="m1-now-set">{setText}</div>}
+      <Thumb ex={exDef} />
+      <div className="m1-now-body">
+        <span className="m1-kicker">{t('Current')}</span>
+        <div className={'m1-now-name ' + exerciseNameClass(exDef)}>{exName}</div>
+        {setText && <div className="m1-now-set">{setText}</div>}
+      </div>
     </div>}
     <button className="m1-hero-cta" onClick={onResume}><Icon name="play" /><span>{t('Resume workout')}</span></button>
   </section>

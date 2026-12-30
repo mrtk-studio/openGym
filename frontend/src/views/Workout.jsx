@@ -2168,7 +2168,7 @@ function ActiveWorkout() {
     {cardsM1 && A.entries.length > 0 && (() => {
       const nv = nextUnitView(A.entries, cur)
       return nv && <WorkoutNextUp superset={nv.superset} onGo={() => navigateUnit(1)}
-        names={nv.idxs.map(i => { const x = exOr(A.entries[i].id); return { text: exerciseNameFor(x), cls: exerciseNameClass(x) } })} />
+        names={nv.idxs.map(i => { const x = exOr(A.entries[i].id); return { text: exerciseNameFor(x), cls: exerciseNameClass(x), ex: x } })} />
     })()}
     {!listMode && <div className="row">
       <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>

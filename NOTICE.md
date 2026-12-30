@@ -159,3 +159,10 @@ by the Capawesome Team (Robin Genz), a Capacitor wrapper around Google's ML Kit,
 **Apache License 2.0**. openGym pins the `7.x` line to stay on Capacitor 7. The full license text is
 available at <https://www.apache.org/licenses/LICENSE-2.0> and in the package's own `LICENSE` file.
 The decoded string is what openGym keeps; the photo itself is never stored.
+
+## Typefaces — Manrope and Archivo
+
+The interface text is set in [Manrope](https://github.com/sharanda/manrope) and the screen, routine
+and exercise titles in [Archivo](https://github.com/Omnibus-Type/Archivo), both variable fonts
+served from `frontend/src/fonts/` as unmodified subsets. They are licensed under the SIL Open Font
+License 1.1; the copyright lines and the full licence are in `frontend/src/fonts/LICENSE.txt`.

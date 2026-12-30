@@ -72,15 +72,16 @@
      Fixed product colours: they do NOT follow the user's --acc, which keeps colouring the
      general UI. Action Red = training/action, Progress Blue = progression/analysis,
      Recovery Lime = recovery/positive context (rare). Nothing reads these yet; the M1 views
-     and components opt in. Contrast (measured): white on action 3.78 (large/bold text only),
-     ink on action 5.0, ink on lime 14.3; use the -text variants for small text on the canvas. */
+     and components opt in. Contrast (measured): white on action-fill 4.99,
+     on action 3.78 (large text only), ink on action 5.0, ink on lime 14.3; use the -text variants for small text on the canvas. */
   --m1-canvas:      #111111;   /* near-black flagship canvas */
   --m1-surface:     #181818;   /* elevated dark surface */
   --m1-surface-2:   #242424;   /* secondary / nested dark surface */
   --m1-contrast:    #F5F2EC;   /* warm-white contrast surface */
   --m1-on-contrast: #111111;
   --m1-contrast-2:  #3B3A38;   /* graphite: secondary text on the contrast surface */
-  --m1-action:      #F04427;
+  --m1-action:      #F04427;   /* marks: the live dot, what is current, progress */
+  --m1-action-fill: #D13412;   /* behind white button text of any size (4.99:1) */
   --m1-on-action:   #ffffff;
   --m1-action-text: #FF5E41;   /* action red as small text/stroke: >= 4.5:1 on the canvas and on every M1 surface (5.1 on surface-2) */
   --m1-progress:    #4D68E8;
@@ -97,7 +98,9 @@
   --m1-r-hero:30px; --m1-r-card:24px; --m1-r-compact:20px; --m1-r-ctl:18px;
   /* spacing: page gutter 16 (min 12), section gap 24-32, card gap 10-12 */
   --m1-gutter:16px; --m1-gutter-min:12px; --m1-section-gap:28px; --m1-card-gap:12px;
-  --m1-pad-hero:22px; --m1-pad-calm:26px; --m1-pad-card:18px; --m1-pad-compact:15px;
+  --font-text:Manrope,-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',Roboto,system-ui,sans-serif;
+  --font-title:Archivo,var(--font-text);
+  --m1-pad-hero:20px; --m1-pad-calm:26px; --m1-pad-card:18px; --m1-pad-compact:15px;
 }
 
 :root[data-theme="light"] {
@@ -166,7 +169,7 @@ html{
 }
 body{
   background:var(--bg);color:var(--label);
-  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',Roboto,system-ui,sans-serif;
+  font-family:var(--font-text);
   font-size:17px;line-height:1.29;letter-spacing:-.01em;
   min-height:100vh;min-height:100dvh;overscroll-behavior-y:none;overflow-x:clip;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
@@ -280,8 +283,7 @@ button.conn:active{filter:brightness(1.12)}
 .hdr>div{min-width:0}
 .hdr>.btn{flex:none}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
-.hdr h1{font-size:34px;line-height:1.06;font-weight:700;letter-spacing:-.028em;overflow-wrap:break-word}
-@media (max-width:420px){.hdr h1{font-size:30px}}
+.hdr h1{font-family:var(--font-title);font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.015em;overflow-wrap:break-word}
 .hdr .sub{color:var(--label-2);font-size:15px;letter-spacing:-.006em;margin-top:4px}
 /* Library: the count line runs under the title row at full width instead of beside the "By muscle"
    button, which left it ~200px on a phone: the catalogue count plus your own exercises stays one
@@ -438,12 +440,12 @@ h4.sec{
    the WebView recomposites the blurred region on every scroll frame, and on Android that is
    the single most expensive thing on the screen. See @supports below for the no-blur case. */
 /* M1 bottom navigation: Today / Plan / Train / Progress / Coach. Fixed product colours from the
-   --m1-* palette (not the user's --acc): Action Red is the Train disc, in both its idle and
-   its running state; the lit tab is told by the stroke weight and a bar above the icon as well
+   --m1-* palette (not the user's --acc): Train is a quiet block in line with the tabs, so
+   red stays with the screen's own main action; only its glyph turns red while a session runs; the lit tab is told by the stroke weight and a bar above the icon as well
    as by the colour. */
 #tabbar{
   position:fixed;inset-inline-start:0;inset-inline-end:0;bottom:0;z-index:50;
-  display:flex;justify-content:space-around;align-items:flex-end;
+  display:flex;justify-content:space-around;align-items:center;
   padding:7px 6px calc(6px + var(--sab));
   background:color-mix(in srgb,var(--m1-canvas) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px);
@@ -451,7 +453,7 @@ h4.sec{
 }
 #tabbar button{
   flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;
-  color:var(--m1-muted);font-size:11px;font-weight:500;letter-spacing:.005em;padding-top:3px;
+  color:var(--m1-muted);font-size:12px;font-weight:500;letter-spacing:0;padding-top:3px;
   transition:color var(--fast);
 }
 #tabbar button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -460,9 +462,9 @@ h4.sec{
    the alpha doubled up and the icon read as a stack of loose layers. Carrying the
    fade on the <svg> instead of in the stroke colour flattens the icon first and
    fades it as one shape — and it does that for every icon, not just this one. */
-#tabbar button .icn{font-size:25px;--icon-stroke:1.65;color:inherit}
-#tabbar button.on{color:var(--m1-text);font-weight:600}
-#tabbar button.on .icn{--icon-stroke:2.2;color:inherit;opacity:1}
+#tabbar button .icn{font-size:23px;--icon-stroke:1.5;color:inherit}
+#tabbar button.on{color:var(--m1-text)}
+#tabbar button.on .icn{--icon-stroke:2;color:inherit;opacity:1}
 #tabbar button:not(.start).on .tab-ic::before{
   content:'';position:absolute;top:-6px;left:50%;width:18px;height:3px;margin-inline-start:-9px;
   border-radius:2px;background:var(--m1-text);
@@ -476,27 +478,16 @@ h4.sec{
 }
 #tabbar .tab-dot{box-shadow:0 0 0 2px var(--m1-canvas)}
 .iconbtn .tab-dot{top:5px;right:5px;box-shadow:0 0 0 2px var(--bg)}
-#tabbar button.start{margin-top:-26px}
-#tabbar button.start .cir{
-  width:56px;height:56px;border-radius:50%;background:var(--m1-action);color:var(--m1-on-action);
-  display:flex;align-items:center;justify-content:center;position:relative;
-  box-shadow:0 6px 18px -4px color-mix(in srgb,var(--m1-action) 55%,transparent);
-  transition:transform var(--fast) var(--ease);
-}
+#tabbar button.start{flex:0 0 68px;min-height:54px;justify-content:center;padding:0 4px;margin:0 4px;border-radius:var(--m1-r-ctl);background:var(--m1-surface-2);color:var(--m1-text)}
+#tabbar button.start .cir{display:inline-flex;color:var(--m1-text);transition:transform var(--fast) var(--ease)}
 #tabbar button.start:active .cir{transform:scale(.93)}
-#tabbar button.start .cir .icn{font-size:27px;--icon-stroke:2;color:inherit;opacity:1}
-#tabbar button.start span{color:var(--m1-text);font-weight:600}
+#tabbar button.start .cir .icn{font-size:22px;--icon-stroke:1.75;color:inherit;opacity:1}
+#tabbar button.start span{color:var(--m1-text)}
 #tabbar button.start .tab-time{font-variant-numeric:tabular-nums}
-/* `.cir` is itself a <span>, so the label rules above and below reach it too and
-   outrank the `.cir` block — which is how the running state ended up painting an
-   orange play glyph onto an orange disc. The disc restates its own glyph colour. */
-#tabbar button.start .cir{color:var(--m1-on-action)}
-/* Running: the same red disc, with a ping ring around it and the elapsed time as its label. */
-#tabbar button.start.rec .cir::after{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid var(--m1-action);animation:ping 1.9s var(--ease) infinite;
-}
-@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
+/* Running: the glyph turns red and the label is the elapsed time. The disc is a <span>, so the label
+   colour above reaches it too and it restates its own. */
+#tabbar button.start .cir{color:var(--m1-text)}
+#tabbar button.start.rec .cir{color:var(--m1-action-text)}
 
 /* NOTE on every backdrop-filter pair in this file: the -webkit- line comes first and the
    standard property last, which is the order a prefixed/standard pair wants — whichever is
@@ -1979,7 +1970,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
     border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);
     padding:7px 10px 9px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5);
   }
-  #tabbar button.start{margin-top:-26px}
   .sheet{left:50%;right:auto;margin-left:-320px;width:640px;border-radius:var(--r-xl) var(--r-xl) 0 0}
   .center{width:340px}
   #timer{left:50%;right:auto;margin-left:-260px;width:520px;bottom:112px}
@@ -2192,95 +2182,99 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    phase moves it deliberately. Cards inside .today take the M1 surfaces, radii and gaps. --- */
 body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
 .today-hdr{margin:var(--m1-card-gap) 0 22px;align-items:center}
-.today-hdr h1{color:var(--m1-text);font-size:32px}
+.today-hdr h1{color:var(--m1-text);font-size:26px}
 .today-date{font-size:14px;font-weight:500;color:var(--m1-muted);margin-bottom:4px}
 .today-primary{margin-bottom:calc(var(--m1-section-gap) - var(--m1-card-gap))}
 .today-primary>:last-child{margin-bottom:0}
 
-/* --- Today (M1): the Planned command center. Fixed M1 colours — Action Red hero, warm-white
-   contrast tile, Recovery Lime tile — none of them the user's --acc. Small text on the red and
-   the lime is ink (5.0 / 14.3 : 1); white is only for the large bold title and button, where
-   3.78 : 1 meets the 3 : 1 bar. --- */
+/* --- Today (M1): the Planned command center. A quiet surface led by pictures of the exercises:
+   type stays regular or medium, the title alone is set in the title face, and Action Red is only the
+   button. None of it is the user's --acc. --- */
 .m1-hero{
-  --hero-ink:#111111;--hero-paper:#F5F2EC;
-  background:var(--m1-action);color:var(--m1-on-action);border-radius:var(--m1-r-hero);
-  padding:var(--m1-pad-hero);margin-bottom:var(--m1-card-gap);
+  background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-hero);
+  padding:var(--m1-pad-hero) var(--m1-pad-hero) 16px;margin-bottom:var(--m1-card-gap);
 }
 .m1-hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.m1-kicker{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
-.m1-hero .m1-kicker{color:var(--hero-ink)}
-.m1-status{
-  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--hero-ink);background:rgba(255,255,255,.2);border-radius:999px;padding:5px 11px;white-space:nowrap;
-}
+.m1-kicker{font-size:13px;font-weight:400}
+.m1-hero .m1-kicker{color:var(--m1-muted)}
+.m1-status{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--m1-muted);white-space:nowrap}
 .m1-status .icn{font-size:14px}
-.m1-status.alt{background:var(--hero-ink);color:var(--hero-paper)}
-.m1-hero-title{font-weight:800;letter-spacing:-.035em;line-height:1.02;margin:22px 0 14px;overflow-wrap:anywhere;color:var(--m1-on-action)}
-.m1-hero-title.lg{font-size:52px}
-.m1-hero-title.md{font-size:38px}
-.m1-hero-title.sm{font-size:28px;line-height:1.1;letter-spacing:-.025em}
-.m1-hero-names{list-style:none;margin:20px 0 14px;display:grid;gap:6px}
+.m1-status.alt{color:var(--m1-text)}
+.m1-hero-title{font-family:var(--font-title);font-weight:600;letter-spacing:-.015em;line-height:1.08;margin:10px 0 8px;overflow-wrap:anywhere;color:var(--m1-text)}
+.m1-hero-title.lg{font-size:34px}
+.m1-hero-title.md{font-size:30px}
+.m1-hero-title.sm{font-size:24px;line-height:1.15}
+.m1-hero-names{list-style:none;margin:10px 0 8px;display:grid;gap:4px}
 .m1-hero-names li+li::before{content:'+ ';opacity:.7}
-.m1-hero-names li{font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.1;overflow-wrap:anywhere;color:var(--m1-on-action)}
-.m1-hero-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:600;color:var(--hero-ink);margin-bottom:22px}
-.m1-hero-meta span+span::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.55;margin-inline-end:14px;vertical-align:middle}
+.m1-hero-names li{font-family:var(--font-title);font-size:24px;font-weight:600;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere;color:var(--m1-text)}
+.m1-hero-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px;color:var(--m1-muted);margin-bottom:16px}
+.m1-hero-meta span+span::before{content:'';display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;margin-inline-end:10px;vertical-align:middle}
 .m1-hero-cta{
-  width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;
-  border-radius:var(--m1-r-ctl);background:var(--hero-ink);color:var(--hero-paper);
-  font-size:17px;font-weight:700;letter-spacing:-.01em;transition:transform var(--fast) var(--ease);
+  width:100%;min-height:56px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;
+  border-radius:99px;background:var(--m1-action-fill);color:var(--m1-on-action);padding:6px;padding-inline-start:22px;
+  text-align:start;font-size:16px;font-weight:500;transition:transform var(--fast) var(--ease);
 }
 .m1-hero-cta:active{transform:scale(.98)}
-.m1-hero-cta .icn{font-size:20px}
-/* Done: quieter — a plain M1 surface, the check in the status, and a Start that is still a button. */
-.m1-hero.done{background:var(--m1-surface);color:var(--m1-text)}
-.m1-hero.done .m1-kicker,.m1-hero.done .m1-hero-meta{color:var(--m1-muted)}
-.m1-hero.done .m1-hero-title,.m1-hero.done .m1-hero-names li{color:var(--m1-text)}
-.m1-hero.done .m1-status{background:var(--m1-surface-2);color:var(--m1-text)}
-.m1-hero.done .m1-hero-cta{background:var(--m1-surface-2);color:var(--m1-text)}
+.m1-hero-cta .icn{box-sizing:content-box;font-size:18px;padding:13px;border-radius:50%;background:rgba(255,255,255,.15);flex:none}
+/* Done: the button steps back too, and still starts another session. */
+.m1-hero.done .m1-hero-cta,.m1-hero.quiet .m1-hero-cta{background:var(--m1-surface-2);color:var(--m1-text)}
+.m1-hero.done .m1-hero-cta .icn,.m1-hero.quiet .m1-hero-cta .icn{background:color-mix(in srgb,var(--m1-text) 9%,transparent)}
+/* The exercises as pictures, edge to edge in the card. The catalogue art is drawn on white and is
+   shown as it is, on a white tile in both themes. */
+.m1-strip{
+  list-style:none;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
+  margin:0 calc(-1*var(--m1-pad-hero)) 18px;padding:2px var(--m1-pad-hero);scroll-padding-inline:var(--m1-pad-hero);
+}
+.m1-strip::-webkit-scrollbar{display:none}
+.m1-strip li{flex:0 0 124px;scroll-snap-align:start}
+.m1-strip button{display:block;width:100%;text-align:start;transition:transform var(--fast) var(--ease)}
+.m1-strip button:active{transform:scale(.98)}
+.m1-strip .thumb{width:100%;height:auto;aspect-ratio:1;border-radius:16px}
+.m1-strip .thumb-x{font-size:34px}
+.m1-strip-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;margin-top:8px;font-size:14px;font-weight:500;line-height:1.25;color:var(--m1-text);overflow-wrap:anywhere;hyphens:auto}
+.m1-strip-s{display:block;margin-top:3px;font-size:13px;color:var(--m1-muted)}
 .m1-tiles{display:grid;grid-template-columns:1fr 1fr;gap:var(--m1-card-gap);margin-bottom:var(--m1-card-gap)}
-.m1-tile{padding:var(--m1-pad-compact);min-height:150px;display:flex;flex-direction:column;min-width:0}
-.m1-tile-week{background:var(--m1-contrast);color:var(--m1-on-contrast);border-radius:var(--m1-r-card) var(--m1-r-card) var(--m1-r-card) 8px}
-.m1-tile-week .m1-kicker,.m1-tile-week .m1-tile-label{color:var(--m1-contrast-2)}
-.m1-tile-recovery{background:var(--m1-recovery);color:var(--m1-on-recovery);border-radius:var(--m1-r-card) var(--m1-r-card) 8px var(--m1-r-card)}
-.m1-tile-recovery .m1-kicker,.m1-tile-recovery .m1-tile-label,.m1-tile-recovery .m1-tile-note{color:rgba(17,17,17,.78)}
-.m1-tile .m1-kicker{font-size:11px}
-.m1-metric{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;margin-top:auto}
-.m1-metric-of{font-size:24px;font-weight:700;letter-spacing:-.02em;opacity:.55}
-.m1-tile-title{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:8px;overflow-wrap:anywhere}
-.m1-tile-label{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-top:6px}
-.m1-tile-note{font-size:13px;font-weight:500;line-height:1.3;margin-top:8px}
+.m1-tile{background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-card);padding:16px;display:flex;flex-direction:column;min-width:0}
+.m1-tile-recovery .m1-kicker::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--m1-recovery);margin-inline-end:7px;vertical-align:1px}
+:root[data-theme="light"] .m1-tile-recovery .m1-kicker::before{background:#6f9e1c}
+.m1-tile .m1-kicker{font-size:13px;color:var(--m1-muted)}
+.m1-metric{font-size:26px;font-weight:500;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;margin-top:auto;padding-top:10px}
+.m1-metric-of{font-size:17px;font-weight:400;letter-spacing:0;color:var(--m1-muted)}
+.m1-tile-title{font-size:16px;font-weight:500;line-height:1.2;margin-top:8px;overflow-wrap:anywhere}
+.m1-tile-label{font-size:13px;color:var(--m1-muted);margin-top:6px}
+.m1-tile-note{font-size:13px;line-height:1.35;color:var(--m1-muted);margin-top:6px}
 .m1-tile-recovery.is-empty .m1-tile-title{margin-top:auto}
-.m1-bar{height:6px;border-radius:3px;background:rgba(127,127,127,.28);margin-top:10px;overflow:hidden}
-.m1-bar i{display:block;height:100%;background:var(--m1-action);border-radius:3px}
+.m1-bar{height:4px;border-radius:2px;background:var(--m1-surface-2);margin-top:12px;overflow:hidden}
+.m1-bar i{display:block;height:100%;background:var(--m1-text);border-radius:2px}
 /* The way to another workout: a secondary action, below the command center and quiet. */
 .m1-door{display:flex;justify-content:center}
 .m1-door .btn{color:var(--m1-muted)}
 @media (prefers-reduced-motion:reduce){.m1-hero-cta{transition:none}}
 
-/* --- Today (M1): Active. The running session is the red hero too, but its own composition: a
-   live marker, the clock as the biggest figure, the session's name, exercises done over total
-   with one segment per exercise, then where you are. Editing a saved workout and logging a past
-   one are not live, so they get the quiet surface and none of the live language. --- */
+/* --- Today (M1): Active. The same quiet surface: a small live marker with the clock across from it,
+   the session's name, one segment per exercise, then the exercise you are on with its picture.
+   Editing a saved workout and logging a past one are not live, so they get none of that. --- */
+.m1-active{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.m1-active>*{grid-column:1/-1}
+.m1-active>.m1-hero-top{grid-column:1}
+.m1-active>.m1-clock{grid-column:2}
 .m1-live{display:inline-flex;align-items:center;gap:8px}
-.m1-live i{width:9px;height:9px;border-radius:50%;background:var(--hero-ink);animation:m1-pulse 1.6s ease-in-out infinite}
+.m1-live i{width:8px;height:8px;border-radius:50%;background:var(--m1-action);animation:m1-pulse 1.6s ease-in-out infinite}
 @keyframes m1-pulse{50%{opacity:.25}}
-.m1-clock{font-size:60px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;margin-top:14px;color:var(--m1-on-action)}
+.m1-clock{font-size:15px;font-variant-numeric:tabular-nums;color:var(--m1-text)}
 .m1-active .m1-hero-title{margin:10px 0 14px}
-.m1-active .m1-hero-title.lg{font-size:34px}
-.m1-active .m1-hero-title.md{font-size:30px}
-.m1-active .m1-hero-title.sm{font-size:26px}
-.m1-prog-label{font-size:14px;font-weight:700;color:var(--hero-ink);margin-bottom:8px;font-variant-numeric:tabular-nums}
-.m1-seg{display:flex;gap:4px;height:8px;margin-bottom:18px}
-.m1-seg i{flex:1;min-width:3px;border-radius:4px;background:rgba(17,17,17,.2);overflow:hidden;display:block}
-.m1-seg b{display:block;height:100%;background:var(--hero-ink);border-radius:4px}
-.m1-now{background:rgba(255,255,255,.2);border-radius:var(--m1-r-compact);padding:var(--m1-pad-compact);margin-bottom:var(--m1-card-gap)}
-.m1-now .m1-kicker{color:var(--hero-ink);font-size:11px}
-.m1-now-name{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:4px;overflow-wrap:anywhere;color:var(--m1-on-action)}
-.m1-now-set{font-size:14px;font-weight:700;color:var(--hero-ink);margin-top:4px;font-variant-numeric:tabular-nums}
-.m1-hero.quiet{background:var(--m1-surface);color:var(--m1-text)}
-.m1-hero.quiet .m1-kicker{color:var(--m1-muted)}
-.m1-hero.quiet .m1-hero-title{color:var(--m1-text);margin:14px 0 18px}
-.m1-hero.quiet .m1-hero-cta{background:var(--m1-surface-2);color:var(--m1-text)}
+.m1-prog-label{font-size:14px;color:var(--m1-muted);margin-bottom:10px;font-variant-numeric:tabular-nums}
+.m1-seg{display:flex;gap:5px;height:4px;margin-bottom:16px}
+.m1-seg i{flex:1;min-width:3px;border-radius:2px;background:var(--m1-surface-2);overflow:hidden;display:block}
+.m1-seg b{display:block;height:100%;background:var(--m1-text);border-radius:2px}
+.m1-now{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.m1-now .thumb{width:88px;height:88px;border-radius:16px}
+.m1-now .thumb-x{font-size:28px}
+.m1-now-body{min-width:0}
+.m1-now .m1-kicker{color:var(--m1-action-text)}
+.m1-now-name{font-size:16px;font-weight:500;line-height:1.25;margin-top:3px;overflow-wrap:anywhere;color:var(--m1-text)}
+.m1-now-set{font-size:14px;color:var(--m1-muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.m1-hero.quiet .m1-hero-title{margin:10px 0 18px}
 .m1-tiles.single{grid-template-columns:1fr}
 .m1-tiles.single .m1-tile{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:14px}
 .m1-tiles.single .m1-tile .m1-kicker{flex:1 0 100%}
@@ -2295,28 +2289,28 @@ body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
 .m1-rest{background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-hero);padding:var(--m1-pad-calm) var(--m1-pad-calm) var(--m1-pad-hero);margin-bottom:var(--m1-card-gap)}
 .m1-rest-kicker{display:flex;align-items:center;gap:8px;color:var(--m1-muted)}
 .m1-rest-kicker i{width:8px;height:8px;border-radius:50%;background:var(--m1-recovery)}
-.m1-rest-title{font-size:52px;font-weight:700;letter-spacing:-.04em;line-height:1;margin:16px 0 10px}
-.m1-rest-line{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;color:var(--m1-text-2);margin-bottom:26px}
+.m1-rest-title{font-family:var(--font-title);font-size:34px;font-weight:600;letter-spacing:-.015em;line-height:1.08;margin:12px 0 8px}
+.m1-rest-line{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--m1-text-2);margin-bottom:20px}
 .m1-rest-line .icn{font-size:20px;color:var(--m1-recovery);flex:none}
 :root[data-theme="light"] .m1-rest-line .icn{color:#4d7a00}
 .m1-next{background:var(--m1-surface-2);border-radius:var(--m1-r-compact);padding:var(--m1-pad-compact) var(--m1-pad-card)}
 .m1-next-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .m1-next .m1-kicker{color:var(--m1-muted)}
-.m1-when{background:var(--m1-recovery);color:var(--m1-on-recovery);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 11px;white-space:nowrap}
-.m1-next-name{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:12px;overflow-wrap:anywhere}
+.m1-when{font-size:13px;color:var(--m1-text);white-space:nowrap}
+.m1-next-name{font-family:var(--font-title);font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-top:8px;overflow-wrap:anywhere}
 .m1-next-names{list-style:none;margin-top:12px;display:grid;gap:4px}
-.m1-next-names li{font-size:24px;font-weight:800;letter-spacing:-.025em;line-height:1.1;overflow-wrap:anywhere}
+.m1-next-names li{font-family:var(--font-title);font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
 .m1-next-names li+li::before{content:'+ ';opacity:.6}
-.m1-next-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;font-weight:600;color:var(--m1-text-2);margin-top:8px}
-.m1-rest-plan{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:var(--m1-r-ctl);background:var(--m1-surface-2);color:var(--m1-text);font-size:16px;font-weight:600}
+.m1-next-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--m1-text-2);margin-top:6px}
+.m1-rest-plan{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:var(--m1-r-ctl);background:var(--m1-surface-2);color:var(--m1-text);font-size:16px;font-weight:500}
 .m1-welcome{background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-hero);padding:var(--m1-pad-calm) var(--m1-pad-hero) var(--m1-pad-hero);margin-bottom:var(--m1-card-gap)}
 .m1-welcome .m1-kicker{color:var(--m1-muted)}
-.m1-welcome-title{font-size:34px;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:12px 0 22px;overflow-wrap:break-word}
+.m1-welcome-title{font-family:var(--font-title);font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.12;margin:10px 0 18px;overflow-wrap:break-word}
 .m1-steps{list-style:none;margin:0 0 24px;display:grid}
-.m1-steps li{display:flex;align-items:center;gap:16px;padding:14px 0;font-size:17px;font-weight:600;border-top:var(--hair) solid var(--sep-op)}
+.m1-steps li{display:flex;align-items:center;gap:14px;padding:14px 0;font-size:15px;border-top:var(--hair) solid var(--sep-op)}
 .m1-steps li:first-child{border-top:0}
-.m1-step-n{font-size:15px;font-weight:700;letter-spacing:.04em;color:var(--m1-muted);font-variant-numeric:tabular-nums;min-width:26px}
-.m1-welcome-cta{width:100%;min-height:56px;border-radius:var(--m1-r-ctl);background:var(--m1-action);color:var(--m1-on-action);font-size:19px;font-weight:700;letter-spacing:-.01em;text-transform:none;transition:transform var(--fast) var(--ease)}
+.m1-step-n{font-size:14px;color:var(--m1-muted);font-variant-numeric:tabular-nums;min-width:22px}
+.m1-welcome-cta{width:100%;min-height:56px;border-radius:99px;background:var(--m1-action-fill);color:var(--m1-on-action);font-size:16px;font-weight:500;transition:transform var(--fast) var(--ease)}
 .m1-welcome-cta:active{transform:scale(.98)}
 .m1-welcome-alt{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}
 .m1-welcome-alt button{min-height:44px;padding:0 14px;font-size:15px;font-weight:500;color:var(--m1-text-2)}
@@ -2331,7 +2325,7 @@ body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
 .m1-group>*+*{border-top:var(--hair) solid var(--sep-op)}
 .m1-g-week{padding:var(--m1-pad-compact) var(--m1-pad-card) var(--m1-pad-card)}
 details.m1-g-week{padding:0}
-details.m1-g-week>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:0 var(--m1-pad-card);min-height:52px;font-size:15px;font-weight:600;color:var(--m1-text-2)}
+details.m1-g-week>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:0 var(--m1-pad-card);min-height:52px;font-size:15px;font-weight:500;color:var(--m1-text-2)}
 details.m1-g-week>summary::-webkit-details-marker{display:none}
 details.m1-g-week>summary .icn{transition:transform var(--fast) var(--ease)}
 details.m1-g-week[open]>summary .icn{transform:rotate(90deg)}
@@ -2346,15 +2340,15 @@ details.m1-g-week>:last-child{margin-bottom:var(--m1-pad-card)}
 .m1-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 var(--m1-pad-card);cursor:pointer}
 .m1-row:active{background:var(--m1-surface-2)}
 .m1-row-ic{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--m1-surface-2);color:var(--m1-text-2);font-size:16px}
-.m1-row-t{font-size:15px;font-weight:600;color:var(--m1-text);white-space:nowrap}
+.m1-row-t{font-size:15px;font-weight:500;color:var(--m1-text);white-space:nowrap}
 .m1-row-sub{flex:1;min-width:0;font-size:13px;color:var(--m1-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end}
 .m1-row .chev{color:var(--m1-muted);flex:none}
 .m1-streak .m1-row-ic{color:var(--orange)}
 .m1-bw{padding:var(--m1-pad-compact) var(--m1-pad-card);display:grid;gap:4px}
-.m1-bw h2{margin:0;font-size:15px;font-weight:600;color:var(--m1-text-2)}
+.m1-bw h2{margin:0;font-size:15px;font-weight:500;color:var(--m1-text-2)}
 .m1-bw-now{gap:8px;align-items:baseline}
-.m1-bw-val{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--m1-text)}
-.m1-bw-val span{font-size:14px;font-weight:500;color:var(--m1-muted)}
+.m1-bw-val{font-size:26px;font-weight:500;letter-spacing:-.02em;line-height:1.1;color:var(--m1-text)}
+.m1-bw-val span{font-size:14px;font-weight:400;color:var(--m1-muted)}
 .m1-bw-foot{min-height:36px}
 .m1-goal{color:var(--yellow)}
 :root[data-theme="light"] .m1-goal{color:#8a6100}
@@ -2376,74 +2370,71 @@ body.no-tabbar .focus-card{background:none;box-shadow:none}
    then the plan, notes and tags. The order is CSS only; the DOM is the old block's. */
 .m1-xb{display:flex;flex-direction:column}
 .m1-xb>.xb-tags{margin:10px 0 0}
-.m1-xb .xb-name{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.06;overflow-wrap:anywhere}
-.ss-ex .m1-xb .xb-name{font-size:20px;letter-spacing:-.02em}
+.m1-xb .xb-name{font-family:var(--font-title);font-size:24px;font-weight:600;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere}
+.ss-ex .m1-xb .xb-name{font-size:19px}
 .m1-xb .xb-tags .tag{font-size:11px}
-.m1-cur{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:6px 0 12px}
-.m1-cur .m1-kicker{color:var(--m1-action-text);font-size:12px}
-.m1-cur-val{font-size:24px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--m1-text)}
-.m1-cur-side{font-size:15px;font-weight:600;color:var(--m1-text-2);letter-spacing:0}
+.m1-cur{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0 0 10px}
+.m1-cur .m1-kicker{color:var(--m1-action-text);font-size:14px}
+.m1-cur-val{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text)}
+.m1-cur-side{font-weight:400;color:var(--m1-text-2)}
 .m1-cur.done .m1-kicker{color:var(--m1-muted)}
-.m1-cur.done .m1-cur-val{font-size:18px;color:var(--m1-text-2)}
-.m1-cur-sub{flex:1 0 100%;font-size:14px;font-weight:600;color:var(--m1-text-2)}
+.m1-cur.done .m1-cur-val{font-size:15px;color:var(--m1-text-2)}
+.m1-cur-sub{flex:1 0 100%;font-size:14px;color:var(--m1-text-2)}
 .m1-lt{margin:0 0 12px}
-.m1-lt .refline{margin-bottom:0;align-items:center;justify-content:space-between;min-height:28px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700;color:var(--m1-muted)}
+.m1-lt .refline{margin-bottom:0;align-items:center;justify-content:space-between;min-height:28px;font-size:13px;color:var(--m1-muted)}
 .m1-lt .refline bdi,.m1-lt .refline .sep{display:none}
 .m1-lt .refline .icn{margin-top:0}
-.m1-lt-rows{list-style:none;display:grid;gap:3px 20px;margin:4px 0 0;font-variant-numeric:tabular-nums}
-.m1-lt-rows.cols{grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
-.m1-lt-rows li{display:flex;align-items:baseline;gap:12px;font-size:17px;font-weight:600;color:var(--m1-text)}
-.m1-lt-n{min-width:16px;font-size:13px;font-weight:600;color:var(--m1-muted)}
-.m1-lt-one{margin-top:4px;font-size:17px;font-weight:600;color:var(--m1-text)}
+.m1-lt-rows{list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;font-variant-numeric:tabular-nums}
+.m1-lt-rows li{display:flex;align-items:baseline;gap:6px;font-size:14px;color:var(--m1-text-2)}
+.m1-lt-n{font-size:12px;color:var(--m1-muted)}
+.m1-lt-one{font-size:14px;color:var(--m1-text-2)}
 .m1-next-up{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:12px 16px;margin-bottom:10px;border-radius:var(--m1-r-compact);background:var(--m1-surface);color:var(--m1-text);text-align:start}
 .m1-next-up:active{background:var(--m1-surface-2)}
 .m1-nu-body{display:grid;gap:2px;min-width:0}
-.m1-next-up .m1-kicker{color:var(--m1-muted);font-size:11px}
-.m1-nu-name{font-size:17px;font-weight:700;letter-spacing:-.015em;overflow-wrap:anywhere}
-.m1-nu-names{list-style:none;display:grid;gap:1px;font-size:16px;font-weight:700;letter-spacing:-.015em}
+.m1-next-up .m1-kicker{color:var(--m1-muted)}
+.m1-nu-name{font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.m1-nu-names{list-style:none;display:grid;gap:1px;font-size:15px;font-weight:500}
 .m1-nu-names li+li::before{content:'+ ';opacity:.6}
 .m1-next-up .icn{flex:none;color:var(--m1-muted)}
 
-/* Cards: the animation as a strip (Expand for the full block), the one forward action under last
+/* Cards: the animation leads the card at about half its full height (Expand for all of it), the one forward action under last
    time, and Prev / Next with what is next as one region. */
 .m1-media{position:relative;margin-bottom:10px}
 .m1-media .exmedia{margin-bottom:0}
-.m1-media:not(.open) .exmedia img,.m1-media:not(.open) .exmedia video{height:112px;object-fit:contain}
-.m1-media:not(.open) .exmedia-x{height:112px}
+.m1-media:not(.open) .exmedia img,.m1-media:not(.open) .exmedia video{height:208px;object-fit:contain}
+.m1-media:not(.open) .exmedia-x{height:208px}
 /* A long uploaded video plays with the browser's own controls once tapped: a strip would bury them. */
 .m1-media .exmedia:has(> video[controls]) video{height:220px;object-fit:contain}
 .m1-media:not(.open) .exmedia .gifhint{display:none}
-.m1-media>.giftoggle{position:absolute;bottom:9px;inset-inline-start:9px;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.62);color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:500;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.m1-media>.giftoggle{position:absolute;bottom:9px;inset-inline-start:9px;display:inline-flex;align-items:center;gap:4px;background:rgba(236,232,223,.92);color:#3B3A38;border-radius:99px;padding:6px 12px;font-size:12px}
 .m1-media>.giftoggle .icn{font-size:13px}
-.m1-act{display:grid;gap:12px;margin:0 0 12px;padding:var(--m1-pad-card);background:var(--m1-surface);border-radius:var(--m1-r-card)}
-.m1-act-sum{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--m1-text);overflow-wrap:anywhere}
-.m1-act-vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.m1-act-vals.n2{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.m1-act{display:grid;gap:10px;margin:0 0 12px}
+.m1-act-sum{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text);overflow-wrap:anywhere}
+.m1-act-vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .m1-act-vals.n1{grid-template-columns:minmax(0,1fr)}
-.m1-act-f{display:grid;gap:6px;min-width:0}
-.m1-act-fl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--m1-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m1-act-f{display:grid;gap:8px;min-width:0;background:var(--m1-surface);border-radius:var(--m1-r-card);padding:12px 10px 10px}
+.m1-act-fl{font-size:13px;color:var(--m1-muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m1-act-st{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.m1-act-fv{flex:1;min-width:0;text-align:center;font-size:32px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--m1-text)}
+.m1-act-fv{flex:1;min-width:0;text-align:center;font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;color:var(--m1-text)}
 .m1-act-b{flex:none;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--m1-surface-2);color:var(--m1-text);font-size:20px}
 .m1-act-b:active{background:var(--m1-contrast);color:var(--m1-on-contrast)}
-.m1-act-eff{justify-self:start;min-height:36px;padding:0 14px;border-radius:99px;background:var(--m1-surface-2);color:var(--m1-text-2);font-size:14px;font-weight:600}
-.m1-act-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:8px 14px;text-align:center;line-height:1.15;border-radius:var(--m1-r-ctl);background:var(--m1-action);color:var(--m1-on-action);font-size:19px;font-weight:800;letter-spacing:-.01em;text-transform:none;transition:transform var(--fast) var(--ease)}
+.m1-act-eff{justify-self:start;min-height:40px;padding:0 16px;border-radius:99px;background:var(--m1-surface);color:var(--m1-text-2);font-size:14px}
+.m1-act-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:8px 14px;text-align:center;line-height:1.15;border-radius:99px;background:var(--m1-action-fill);color:var(--m1-on-action);font-size:16px;font-weight:500;transition:transform var(--fast) var(--ease)}
 .m1-act-go:active:not(:disabled){transform:scale(.985)}
 .m1-act-go:disabled{opacity:.45}
 .m1-act-go .icn{font-size:20px}
-.m1-act-fv.long{font-size:26px}
-@media (max-width:340px){.m1-act-fv{font-size:26px}.m1-act-fv.long{font-size:20px}.m1-act-b{width:36px;height:36px;font-size:18px}.m1-act{padding:14px}.m1-act-vals{gap:8px}.m1-act-st{gap:2px}}
-/* Up next is information (it reads as a line of text, and tapping it is still Next); Next is the
-   one navigation control, Prev recedes. */
+.m1-act-fv.long{font-size:24px}
+@media (max-width:340px){.m1-act-fv{font-size:26px}.m1-act-fv.long{font-size:20px}.m1-act-b{width:36px;height:36px;font-size:18px}.m1-act-f{padding-inline:6px}.m1-act-vals{gap:8px}.m1-act-st{gap:2px}}
+/* Up next shows the exercise that follows, picture first; tapping it is Next. Prev and Next under
+   it are the plain navigation. */
 .m1-nav{margin-bottom:10px}
-.m1-nav .m1-next-up{min-height:0;margin:0;padding:4px 2px 12px;border-radius:0;background:none}
-.m1-nav .m1-next-up:active{background:none;opacity:.7}
-.m1-nav .m1-next-up .icn{display:none}
-.m1-nav .m1-nu-name,.m1-nav .m1-nu-names{font-size:16px;font-weight:600;color:var(--m1-text-2)}
+.m1-nav .m1-next-up{margin:0 0 8px;padding:8px;padding-inline-end:16px}
+.m1-nu-pics{display:flex;gap:4px;flex:none}
+.m1-nu-pics .thumb{width:56px;height:56px;border-radius:14px}
+.m1-nu-body{flex:1}
 .m1-nav .row{gap:8px}
-.m1-nav .row .btn{min-height:52px;border-radius:var(--m1-r-ctl)}
-.m1-nav .row .btn:first-child{flex:0 0 auto;width:auto;min-width:104px;background:transparent;color:var(--m1-text-2)}
-.m1-nav .row .btn:last-child{flex:1 1 0;min-width:0;width:auto;background:var(--m1-surface);color:var(--m1-text);font-weight:700}
+.m1-nav .row .btn{min-height:48px;border-radius:99px;font-size:15px;font-weight:500;color:var(--m1-text-2)}
+.m1-nav .row .btn:last-child{background:var(--m1-surface);color:var(--m1-text)}
 
 /* The swipe pager's cards are opaque so the neighbour never shows through mid-swipe; on the M1
    canvas that means the canvas colour, not the app's pure black, or the card reads as a black slab. */
@@ -2452,14 +2443,21 @@ body.no-tabbar .workout-swipe-card,body.no-tabbar .workout-swipe-preview{backgro
 /* --- Phase 9: text contrast on the M1 canvas. The legacy text roles (--label-2/-3, the accent as
    text) were tuned for the old backgrounds; on the M1 screens (the running workout, Today) they
    map onto the M1 text tokens instead, which are measured against the M1 surfaces. Scoped, so the
-   rest of the app is unchanged. White on Action Red is 3.78:1, so every control that carries it is
-   set at 19px bold (WCAG large text, 3:1). --- */
+   rest of the app is unchanged. White text only ever sits on --m1-action-fill (4.99:1),
+   never on --m1-action. --- */
 :root{--m1-acc-text:var(--acc)}
 :root[data-theme="light"]{--m1-acc-text:color-mix(in srgb,var(--acc) 62%,#000)}
 body.no-tabbar .dim,body.today-canvas .dim,body.no-tabbar .sethead,body.no-tabbar .subrow .subn,body.no-tabbar .setph,body.today-canvas .today-row .lbl2{color:var(--m1-muted)}
 body.no-tabbar .muted,body.today-canvas .muted,body.no-tabbar .whdr .sub,body.no-tabbar .stp-l{color:var(--m1-text-2)}
 body.no-tabbar .setrow .n,body.no-tabbar .setrow-side>.n{color:var(--m1-text-2)}
-body.no-tabbar .btn.plain:not([data-state]),body.no-tabbar .btn.ghost:not([data-state]),body.no-tabbar .btn.tinted,body.today-canvas .btn.plain,body.today-canvas .btn.ghost,body.today-canvas .btn.tinted,body.no-tabbar .tag.acc,body.no-tabbar .swhint button,body.no-tabbar .ss-hd,body.no-tabbar .ss-amp{color:var(--m1-acc-text)}
+body.no-tabbar .btn.plain:not([data-state]),body.no-tabbar .btn.ghost:not([data-state]),body.no-tabbar .btn.tinted,body.today-canvas .btn.plain,body.today-canvas .btn.ghost,body.today-canvas .btn.tinted,body.no-tabbar .swhint button,body.no-tabbar .ss-hd,body.no-tabbar .ss-amp{color:var(--m1-text-2)}
+body.no-tabbar .tag.acc{color:var(--m1-acc-text)}
+body.no-tabbar .btn.tinted,body.today-canvas .btn.tinted,body.no-tabbar .swhint button{background:var(--m1-surface-2)}
+body.no-tabbar .progline:not(.warn){color:var(--m1-text-2)}
+body.no-tabbar .progline:not(.warn) .icn{color:var(--m1-acc-text)}
+body.no-tabbar .progline strong{font-weight:500}
+#timer .skip{background:var(--m1-contrast);color:var(--m1-on-contrast)}
+body.no-tabbar .whdr-finish{background:var(--m1-surface-2);color:var(--m1-text);font-weight:500}
 body.no-tabbar .tag:not(.acc),body.no-tabbar .effcell.is-empty,body.today-canvas .empty{color:var(--m1-text-2)}
 :root{--m1-red-text:var(--red)}
 :root[data-theme="light"]{--m1-red-text:color-mix(in srgb,var(--red) 78%,#000)}
@@ -2470,12 +2468,10 @@ body.no-tabbar .wchip:not(.cur):not(.done):not(.partial){color:var(--m1-text-2)}
 /* Short screens (an SE-class phone): the strip, the name and the last-time rows give a little back so
    the Complete button is not a scroll away on top of a 568px viewport. */
 @media (max-height:700px){
-  .m1-media:not(.open) .exmedia img,.m1-media:not(.open) .exmedia video,.m1-media:not(.open) .exmedia-x{height:80px}
-  .m1-xb .xb-name{font-size:24px}
-  .m1-cur{margin:2px 0 8px}
-  .m1-cur-val{font-size:22px}
+  .m1-media:not(.open) .exmedia img,.m1-media:not(.open) .exmedia video,.m1-media:not(.open) .exmedia-x{height:132px}
+  .m1-xb .xb-name{font-size:21px}
+  .m1-cur{margin:0 0 6px}
   .m1-lt{margin-bottom:8px}
-  .m1-lt-rows li{font-size:16px}
   .m1-act{margin-bottom:8px}
 }
 /* Touch targets: the exercise chips (28px), the small text buttons (35px), the swipe hint and the
@@ -2503,3 +2499,17 @@ body.no-tabbar .swhint button::before{content:'';position:absolute;inset:-10px -
 .conn-bar.quiet .conn{color:var(--m1-text-2)}
 .conn-bar.quiet .conn-a{color:var(--m1-timer)}
 .conn-x{color:var(--m1-text-2)}
+
+/* --- Exercise details: see it, then read how. The picture and the steps come first. --- */
+.exdetail-top{margin-bottom:12px}
+.exdetail .exdetail-name{font-family:var(--font-title);font-size:22px;letter-spacing:-.01em;line-height:1.2;margin:0}
+.exdetail .exmedia{border-radius:var(--m1-r-card);margin-bottom:14px}
+.exdetail .exmedia .gifhint{background:rgba(236,232,223,.92);color:#3B3A38}
+.exdetail .steps-list{list-style:none;padding:0;counter-reset:step;gap:12px;color:var(--label)}
+.exdetail .steps-list li{counter-increment:step;display:flex;gap:14px}
+.exdetail .steps-list li::before{content:counter(step);flex:none;min-width:12px;color:var(--label-2);font-variant-numeric:tabular-nums}
+
+/* The smallest phones: the action has to stay in reach, so the animation gives way first. */
+@media (max-height:600px){
+  .m1-media:not(.open) .exmedia img,.m1-media:not(.open) .exmedia video,.m1-media:not(.open) .exmedia-x{height:88px}
+}

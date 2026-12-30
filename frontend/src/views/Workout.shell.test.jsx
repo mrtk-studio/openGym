@@ -126,6 +126,13 @@ describe('Next Up', () => {
     tap(up())
     expect(useStore.getState().S.active.cur).toBe(1)
   })
+  it('shows the next exercise, and both members of a superset, as pictures', () => {
+    mount([entry(BENCH, [row()]), entry('0025', [row()])])
+    expect([...up().querySelectorAll('img.thumb')].map(i => i.getAttribute('src'))).toEqual([expect.stringContaining('0025')])
+    act(() => root.unmount()); container.remove()
+    mount([entry(BENCH, [row()]), entry(SQUAT, [row()], { sg: 's' }), entry('1013', [row()], { sg: 's' })])
+    expect(up().querySelectorAll('.m1-nu-pics .thumb')).toHaveLength(2)
+  })
   it('is omitted on the final unit', () => {
     mount([entry(BENCH, [row()]), entry(SQUAT, [row()])], { cur: 1 })
     expect(up()).toBeNull()

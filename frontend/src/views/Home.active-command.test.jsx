@@ -16,7 +16,7 @@ const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
 }))
 
 const BENCH = '1029', SQUAT = '1001', ROW = '1013'
@@ -56,6 +56,11 @@ describe('Active Today — the live command center', () => {
     expect(host.querySelector('.today').dataset.todayState).toBe('active')
     expect(q('.m1-kicker').textContent).toBe('Workout in progress')
     expect(host.querySelector('.today-row')).toBeNull()
+  })
+
+  it('shows the picture of the exercise the marker is on', () => {
+    setS({ active: session({ cur: 1, entries: [entry(BENCH, [row(true)]), entry('0025', [row(false)])] }) }); mount()
+    expect(q('.m1-now img.thumb').getAttribute('src')).toContain('0025')
   })
 
   it('names the running session, not today’s scheduled routine', () => {

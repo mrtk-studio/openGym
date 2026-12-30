@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet, exerciseDetailSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import QueueRow from '../components/QueueRow.jsx'
 import { queueOf, queueView, weekTally, pinState } from '../lib/queue.js'
@@ -105,7 +105,7 @@ export default function Home() {
   let planned = null
   if (state.kind === 'planned') {
     const { count, focus } = sessionSummary(todayRoutines, S.customEx)
-    planned = { names: todayRoutines.map(r => r.name), count, focus, week: { done: doneThisWeek, planned: plannedPerWeek }, recovery: recoveryContext(S.workouts, focus) }
+    planned = { names: todayRoutines.map(r => r.name), count, focus, exercises: todayRoutines.flatMap(r => r.ex || []), week: { done: doneThisWeek, planned: plannedPerWeek }, recovery: recoveryContext(S.workouts, focus) }
   }
   // What the Active command center shows, all from S.active: its own name (not today's schedule —
   // another workout may be the one running), its clock, how far along it is and where the marker
@@ -165,7 +165,7 @@ export default function Home() {
     {/* The command-center slot: one rendering per state (components/today/TodayPrimary.jsx). */}
     <TodayPrimary state={state} planned={planned} active={live} rest={rest} name={rowName}
       rescheduled={rescheduled}
-      onPress={onToday} onChoose={() => nav('/workout')} onStarter={starterPlanSheet} onBuild={() => nav('/plan')} onPlan={() => nav('/plan')} />
+      onPress={onToday} onChoose={() => nav('/workout')} onStarter={starterPlanSheet} onBuild={() => nav('/plan')} onPlan={() => nav('/plan')} onOpenExercise={exerciseDetailSheet} />
 
     {/* Everything below the command center is supporting, and recedes: one quiet group of rows —
         the week, the gym check-in, body weight and the streak — instead of four cards. What each

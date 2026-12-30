@@ -39,7 +39,19 @@ afterEach(() => {
   host.remove()
 })
 
+afterEach(() => { delete window.matchMedia })
+
 const mount = props => act(() => root.render(<Media ex={EX} {...props} />))
+
+describe('Media under reduced motion', () => {
+  it('starts a built-in exercise as its still, and a tap still plays it', () => {
+    window.matchMedia = q => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} })
+    mount()
+    expect(host.querySelector('.gifhint').textContent).toContain('tap to play')
+    act(() => { host.querySelector('.exmedia').click() })
+    expect(host.querySelector('.gifhint').textContent).toContain('tap to pause')
+  })
+})
 
 describe('Media gifSize', () => {
   it('renders the full animation by default and toggles to mini in the workout', () => {

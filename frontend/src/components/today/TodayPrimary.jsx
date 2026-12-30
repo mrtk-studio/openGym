@@ -13,10 +13,10 @@ import { t } from '../../lib/i18n.js'
 //
 //   state      { kind, mode, done } from classifyToday
 //   name       the open session's name (active)    rescheduled   planned, from a day override
-//   planned    { names, count, focus, week, recovery }   the Planned command center
+//   planned    { names, count, focus, exercises, week, recovery }   the Planned command center
 //   active     { start, progress, current, week }        an open session (lib/today-active.js)
 //   rest       { next, recovery }                        the next session, and recovery for its muscles
-export default function TodayPrimary({ state, planned: plan, active: live, rest, name, rescheduled, onPress, onChoose, onStarter, onBuild, onPlan }) {
+export default function TodayPrimary({ state, planned: plan, active: live, rest, name, rescheduled, onPress, onChoose, onStarter, onBuild, onPlan, onOpenExercise }) {
   const { kind, mode, done } = state
 
   if (kind === 'new-user') {
@@ -34,7 +34,7 @@ export default function TodayPrimary({ state, planned: plan, active: live, rest,
 
   if (kind === 'planned') {
     return <div className="today-primary" data-state="planned">
-      <TodayHero names={plan.names} count={plan.count} focus={plan.focus} rescheduled={rescheduled} done={done} onStart={onPress} />
+      <TodayHero names={plan.names} count={plan.count} focus={plan.focus} exercises={plan.exercises} rescheduled={rescheduled} done={done} onStart={onPress} onOpenExercise={onOpenExercise} />
       <div className="m1-tiles">
         <WeekTile done={plan.week.done} planned={plan.week.planned} />
         <RecoveryTile recovery={plan.recovery} />
