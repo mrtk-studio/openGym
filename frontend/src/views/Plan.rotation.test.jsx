@@ -71,7 +71,7 @@ describe('Plan — How you train', () => {
   it('nothing saved: Fixed Week with the weekdays, and no rotation buttons of its own', () => {
     mount()
     expect(selectedMode()).toBe('Fixed Week')
-    expect(headings()).toContain('This week')
+    expect(headings()).toContain('Every week')
     expect(subtitle()).toBe('Your weekly routine')
     expect(rows()).toEqual([])
     // the old duplicate controls are gone: the mode control is the one way in and out
@@ -87,7 +87,7 @@ describe('Plan — How you train', () => {
     remount()
     expect(selectedMode()).toBe('Rotation')
     expect(headings()).toContain('The loop')
-    expect(headings()).not.toContain('This week')
+    expect(headings()).not.toContain('Every week')
     expect(host.textContent).toContain('No rotation yet.')
     // the subtitle stops saying "weekly" once you train in a loop
     expect(subtitle()).toBe('Your routines in a loop')
@@ -306,7 +306,7 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(mocks.S.queue).toBe(null)
     expect(mocks.S.scheduleMode).toBe('week')
     remount()
-    expect(headings()).toContain('This week')
+    expect(headings()).toContain('Every week')
     pickMode('Rotation')
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
   })
@@ -325,15 +325,17 @@ describe('Plan — someone else’s queue, and a broken one', () => {
 })
 
 describe('Plan — Schedule extras', () => {
-  it('links to the weekly muscle volume in Stats', () => {
-    mount()
-    click(byLabel('Weekly muscle volume') || [...host.querySelectorAll('.plan-link button')][0])
-    expect(mocks.nav).toHaveBeenCalledWith('/stats?focus=weekly-volume')
+  it('leads with today: its routine opens the editor, and the week’s dots are there', () => {
+    mount({ week: { [new Date().getDay()]: ['c'] } })
+    expect(host.querySelector('.m1-hero-title').textContent).toBe('C')
+    click(byLabel('Open routine'))
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/r/c')
+    expect(host.querySelectorAll('.m1-tile-week .wday').length).toBe(7)
   })
 
-  it('has no volume link before there is a routine (Stats has no card to show then)', () => {
+  it('has no card for today on a rest day', () => {
     mount({ routines: [], week: {} })
-    expect(host.querySelector('.plan-link')).toBe(null)
+    expect(host.querySelector('.m1-hero')).toBe(null)
   })
 
   it('switches to Routines and remembers it for next time', () => {

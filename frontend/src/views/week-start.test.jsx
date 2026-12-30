@@ -93,7 +93,7 @@ describe('Settings — week starts on', () => {
 
 describe('Plan — the week schedule follows the setting', () => {
   const mount = () => act(() => root.render(<Plan />))
-  const planDays = () => [...host.querySelectorAll('.plan-day')].map(e => e.getAttribute('aria-label'))
+  const planDays = () => [...host.querySelectorAll('.plan-day')].map(e => e.getAttribute('aria-label').split(',')[0])
 
   it('runs Monday to Sunday by default', () => {
     mount()
@@ -112,7 +112,7 @@ describe('Plan — the week schedule follows the setting', () => {
     mocks.S.weekStart = 0
     mount()
     const rows = [...host.querySelectorAll('.plan-day')]
-    expect(rows[0].getAttribute('aria-label')).toBe('Sunday')
+    expect(rows[0].getAttribute('aria-label')).toMatch(/^Sunday, Push,/)
     expect(rows[0].querySelector('.tt').textContent).toBe('Push')
     expect(rows[1].textContent).not.toContain('Push')
   })
@@ -120,7 +120,7 @@ describe('Plan — the week schedule follows the setting', () => {
 
 describe('Plan — a combined day (combine routines)', () => {
   const mount = () => act(() => root.render(<Plan />))
-  const day = name => [...host.querySelectorAll('.plan-day')].find(el => el.getAttribute('aria-label') === name)
+  const day = name => [...host.querySelectorAll('.plan-day')].find(el => el.getAttribute('aria-label').startsWith(name + ','))
 
   beforeEach(() => {
     mocks.S.routines = [
@@ -134,14 +134,14 @@ describe('Plan — a combined day (combine routines)', () => {
     mount()
     const mon = day('Monday')
     expect(mon.querySelector('.tt').textContent).toBe('Push + Core')
-    expect(mon.querySelector('.ss').textContent).toBe('2 routines')
+    expect(mon.getAttribute('aria-label')).toBe('Monday, Push + Core, 2 routines')
   })
 
   it('an empty day is a rest day, one tappable row', () => {
     mocks.S.week = {}
     mount()
     const tue = day('Tuesday')
-    expect(tue.querySelector('.tt').textContent).toBe('Rest day')
+    expect(tue.querySelector('.ss').textContent).toBe('Rest day')
     expect(tue.getAttribute('role')).toBe('button')
     expect(tue.querySelectorAll('button').length).toBe(0)
   })

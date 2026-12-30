@@ -1,3 +1,4 @@
+import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
@@ -79,6 +80,7 @@ const standalone = () => {
 }
 
 export default function Settings({ page = null, find = null, via = null }) {
+  useM1Canvas()
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
@@ -403,13 +405,13 @@ export default function Settings({ page = null, find = null, via = null }) {
   const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview = {
-    workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ' · ' + layoutLabel,
-    alerts: () => [S.sound ? t('Sound') : null, canVibrate && S.vibrate !== false ? t('Vibrate') : null, S.timerFlash ? t('Flash') : null].filter(Boolean).join(' · ') || t('Silent'),
+    workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ', ' + layoutLabel,
+    alerts: () => [S.sound ? t('Sound') : null, canVibrate && S.vibrate !== false ? t('Vibrate') : null, S.timerFlash ? t('Flash') : null].filter(Boolean).join(', ') || t('Silent'),
     reminders: () => (S.reminder?.on ? (S.reminder.time || DEF.reminder?.time || '') : t('Off')),
-    plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S) === SUNDAY ? 0 : 1),
-    units: () => (S.unit || 'kg') + ' · ' + (LANGS[lang] || lang),
+    plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ', ' + shortWeekday(weekStartOf(S) === SUNDAY ? 0 : 1),
+    units: () => (S.unit || 'kg') + ', ' + (LANGS[lang] || lang),
     equipment: () => (S.equipFilterOn && activeProfile ? activeProfile.name : t('Everything')),
-    look: () => themeLabel + ' · ' + accentLabel(S),
+    look: () => themeLabel + ', ' + accentLabel(S),
     coach: () => (coachLocal?.mode === 'server' ? t('Your server') : coachLocal?.mode === 'byok' ? t('Your API key') : t('Off')),
     data: () => '',
     about: () => 'v' + __APP_VERSION__,
@@ -899,12 +901,11 @@ export default function Settings({ page = null, find = null, via = null }) {
   /* ---------------- a page ---------------- */
   if (page && pages[page]) {
     const parent = PAGES[page].parent
-    return <div className="narrow" ref={body}>
+    return <div className="narrow m1v m1-set" ref={body}>
       <div className="sp-nav">
-        {/* Named by what it says ("Settings", "Workout"), so a voice command for the visible
-            word finds it; the chevron is hidden from assistive tech. */}
+        {/* Named by where it goes ("Settings", "Workout"); the chevron is hidden from assistive tech. */}
         <button className="sp-back" onClick={back}>
-          <Icon name="chevronLeft" /><span>{parent ? t(PAGES[parent].title) : t('Settings')}</span>
+          <Icon name="chevronLeft" /><span className="vh">{parent ? t(PAGES[parent].title) : t('Settings')}</span>
         </button>
         <h1 className="sp-title">{t(PAGES[page].title)}</h1>
       </div>
@@ -934,19 +935,19 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go }) {
     }
     : MOBILE ? { title: t('This phone'), sub: t('All data stays on this phone') }
     : { title: t('Guest'), sub: t('Your data lives on this device. Sign in to sync.') }
-  const initial = user && !DEMO ? String(user.name || '?').trim().charAt(0).toUpperCase() : null
-  return <div className="narrow">
+  const initial = DEMO || user ? String(DEMO ? acct.title : user.name || '?').trim().charAt(0).toUpperCase() : null
+  return <div className="narrow m1v m1-set">
     <div className="sp-nav">
-      <button className="sp-back" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>
+      <button className="sp-back" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
+      <h1 className="sp-title">{t('Settings')}</h1>
     </div>
-    <h1 className="sp-root-title">{t('Settings')}</h1>
     <div className="sp-search">
       <SearchField value={q} onChange={e => set(e.target.value)} onClear={() => set('')}
-        placeholder={t('Search…')} aria-label={t('Search settings')} inputMode="search" enterKeyHint="search" autoComplete="off" />
+        placeholder={t('Search settings')} aria-label={t('Search settings')} inputMode="search" enterKeyHint="search" autoComplete="off" />
     </div>
     {hits ? (hits.length ? <Section title={tn('{0} result', '{0} results', hits.length)}>
       {hits.slice(0, 40).map(h => (
-        <Row key={h.page + ':' + h.title} icon={h.icon} iconTint={h.tint} title={h.label} subtitle={h.trail} accessory="chevron" onClick={() => go(h)} />
+        <Row key={h.page + ':' + h.title} title={h.label} subtitle={h.trail} accessory="chevron" onClick={() => go(h)} />
       ))}
     </Section> : <div className="sp-empty">{t('No setting matches “{0}”.', q.trim())}</div>) : <>
       <Section>
@@ -956,9 +957,9 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go }) {
           <Icon name="chevronRight" className="lrow-c" />
         </button>
       </Section>
-      {ROOT_GROUPS.map(g => g.filter(id => pageVisible(id, ctx))).filter(g => g.length).map(g => (
-        <Section key={g[0]}>
-          {g.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
+      {ROOT_GROUPS.map(({ title, pages }) => (
+        <Section key={title} title={t(title)}>
+          {pages.filter(id => pageVisible(id, ctx)).map(id => <Row key={id} title={t(PAGES[id].title)}
             value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" />)}
         </Section>
       ))}

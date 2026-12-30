@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Weekly muscle volume, as planned: it lived on Plan until v1.3.11 and is analysis, so it moved to
-// Stats, right after Muscle balance (Plan keeps a row that links here, /stats?focus=weekly-volume).
+// Stats, in a sheet behind its row under More.
 // What it counts did not change: every weekday routine once, plus a running rotation's sessions.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -17,6 +17,7 @@ vi.mock('../components/Heatmap.jsx', () => ({ default: () => React.createElement
 vi.mock('../components/LineChart.jsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/BodyMap.jsx', () => ({ default: () => React.createElement('div'), BodyMapLegend: () => null }))
 
+import { useUI } from '../store/useUI.js'
 import Stats, { WeeklyPlanVolume } from './Stats.jsx'
 
 const press = { id: 'press', n: 'Press', primaries: ['chest'], secondaries: ['triceps'], custom: true }
@@ -34,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); window.location.hash = '' })
 
 const card = () => host.querySelector('[data-weekly-muscle-volume]')
-const render = S => act(() => root.render(<WeeklyPlanVolume S={S} />))
+const render = S => { mocks.S = S; act(() => root.render(<WeeklyPlanVolume />)) }
 
 describe('Stats — weekly muscle volume from the plan', () => {
   it('shows every non-zero effective-set total from the recurring schedule', () => {
@@ -79,30 +80,16 @@ describe('Stats — weekly muscle volume from the plan', () => {
     expect(card().querySelector('.weekly-plan-toggle').textContent).toBe('Show less')
   })
 
-  it('sits on Stats right after Muscle balance, and only once there are routines', () => {
+  it('opens from its row under More, which is there only once there are routines', () => {
+    const row = () => [...host.querySelectorAll('.lrow')].find(b => b.querySelector('.lrow-t').textContent === 'Weekly muscle volume')
     mocks.S = state()
     act(() => root.render(<Stats />))
-    const balance = [...host.querySelectorAll('.card h2')].find(h => h.textContent.startsWith('Muscle balance'))?.closest('.card')
-    expect(balance).toBeTruthy()
-    expect(balance.nextElementSibling).toBe(card())
-    expect(card().id).toBe('weekly-volume')
+    expect(card()).toBeNull()
+    act(() => row().click())
+    act(() => root.render(useUI.getState().sheets.at(-1).render(() => {})))
+    expect(card().textContent).toContain('Chest2 sets')
     mocks.S = state({ routines: [], week: {} })
     act(() => root.render(<Stats />))
-    expect(card()).toBeNull()
-  })
-
-  it('scrolls itself into view when Plan links here', () => {
-    vi.useFakeTimers()
-    try {
-      window.location.hash = '#/stats?focus=weekly-volume'
-      mocks.S = state()
-      const scroll = vi.fn()
-      const orig = Element.prototype.scrollIntoView
-      Element.prototype.scrollIntoView = scroll
-      act(() => root.render(<Stats />))
-      act(() => { vi.advanceTimersByTime(50) })
-      Element.prototype.scrollIntoView = orig
-      expect(scroll).toHaveBeenCalledTimes(1)
-    } finally { vi.useRealTimers() }
+    expect(row()).toBeUndefined()
   })
 })

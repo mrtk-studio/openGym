@@ -185,7 +185,7 @@ async function unmountStats() {
 function muscleCard() {
   return [...container.querySelectorAll('.card')].find(card =>
     [...card.querySelectorAll('.seg button')].some(button =>
-      ['Muscle balance', 'Fatigue', 'Strength'].includes(button.textContent.trim())))
+      ['Balance', 'Fatigue', 'Strength'].includes(button.textContent.trim())))
 }
 
 function buttonWithText(scope, text) {
@@ -196,8 +196,18 @@ function viewButton(text) {
   return buttonWithText(muscleCard(), text)
 }
 
-function balanceRangeButton(text) {
-  return buttonWithText(muscleCard().querySelectorAll('.seg')[1], text)
+// The ranges open under the period's own button, and close again once one is picked.
+async function balanceRange() {
+  if (muscleCard().querySelectorAll('.seg').length < 2) await click(muscleCard().querySelector('.m1-period-pick'))
+  return muscleCard().querySelectorAll('.seg')[1]
+}
+async function balanceRangeButton(text) {
+  return buttonWithText(await balanceRange(), text)
+}
+// The exercise card's own sheet, where the whole reading is.
+async function openProgress() {
+  await click(container.querySelector('.m1-exp-body'))
+  return [...document.querySelectorAll('.m1-detail')].find(el => el.querySelector('h3').textContent === 'Exercise progress')
 }
 
 async function click(button) {
@@ -228,10 +238,10 @@ afterEach(async () => {
 describe('Stats muscle recovery view runtime', () => {
   it('dispatches real clicks through Balance, Fatigue, and Strength and preserves selection', async () => {
     await mountStats()
-    expectPressed(viewButton('Muscle balance'))
-    expectPressed(balanceRangeButton('Week'))
+    expectPressed(viewButton('Balance'))
+    expectPressed(await balanceRangeButton('Week'))
 
-    await click(balanceRangeButton('30d'))
+    await click(await balanceRangeButton('30d'))
     await click(buttonWithText(muscleCard(), 'All'))
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
     expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
@@ -247,8 +257,8 @@ describe('Stats muscle recovery view runtime', () => {
     expect(lastMap().thresholds.at(-1)).toEqual({ at: 1, level: 4 })
     expect(container.textContent).toContain('Strength shows retained muscle strength. Train again to reset it.')
 
-    await click(viewButton('Muscle balance'))
-    expectPressed(balanceRangeButton('30d'))
+    await click(viewButton('Balance'))
+    expectPressed(await balanceRangeButton('30d'))
     expect(buttonWithText(muscleCard(), 'Hard')).toBeTruthy()
     expect(lastMap().selected).toBe('chest')
     expect(lastMap().load.chest).toBe(7)
@@ -256,7 +266,7 @@ describe('Stats muscle recovery view runtime', () => {
 
   it('updates the rendered Fatigue map and Balance window on the real 60-second interval', async () => {
     await mountStats()
-    await click(balanceRangeButton('30d'))
+    await click(await balanceRangeButton('30d'))
     await click(viewButton('Fatigue'))
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
 
@@ -275,7 +285,7 @@ describe('Stats muscle recovery view runtime', () => {
 
     await click(viewButton('Strength'))
     expect(lastMap().load.quadriceps).toBeLessThan(1)
-    await click(viewButton('Muscle balance'))
+    await click(viewButton('Balance'))
     expect(lastMap().load.chest).toBe(6)
   })
 
@@ -342,19 +352,24 @@ describe('Stats muscle recovery view runtime', () => {
 })
 
 describe('Stats estimated effort', () => {
-  const effortHead = () => [...container.querySelectorAll('.card h2')]
-    .find(h => h.textContent.trim().startsWith('Effort'))
+  // The tile on the page opens the sheet; its head says what the numbers rest on.
+  const effortHead = async () => {
+    const tile = [...container.querySelectorAll('.m1-stat')].find(el => el.textContent.startsWith('Effort'))
+    if (!tile) return null
+    await click(tile)
+    return document.querySelector('.sheet .m1-detail-sub')
+  }
 
   it('badges estimated numbers on unrated import history', async () => {
     resetFixture([workout('unrated', BASE_NOW, [
       entry('0025', Array.from({ length: 6 }, () => set(true, { w: 80, r: 8 }))),
     ])])
     await mountStats()
-    const head = effortHead()
-    expect(head, 'expected an Effort card for estimable history').toBeTruthy()
+    const head = await effortHead()
+    expect(head, 'expected an Effort tile for estimable history').toBeTruthy()
     // Six self-anchored sets estimate RIR 0: a real average with an honest badge.
     expect(head.textContent).toContain('estimated')
-    expect(container.textContent).toContain('0 rated')
+    expect(document.querySelector('.sheet').textContent).toContain('0 rated')
   })
 
   it('keeps the logged view badge-free on rated history', async () => {
@@ -362,8 +377,8 @@ describe('Stats estimated effort', () => {
       entry('0025', Array.from({ length: 6 }, () => set(true, { w: 80, r: 8, rir: 2 }))),
     ])])
     await mountStats()
-    const head = effortHead()
-    expect(head, 'expected an Effort card for rated history').toBeTruthy()
+    const head = await effortHead()
+    expect(head, 'expected an Effort tile for rated history').toBeTruthy()
     expect(head.textContent).not.toContain('estimated')
   })
 })
@@ -421,7 +436,7 @@ describe('Stats exercise progress picker', () => {
     ])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     expect(card.textContent).toContain('70 kg')
     const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
@@ -435,7 +450,7 @@ describe('Stats exercise progress picker', () => {
     ])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     expect(card.textContent).toContain('70 kg')
     const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
@@ -449,7 +464,7 @@ describe('Stats exercise progress picker', () => {
     ])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     expect(card.textContent).toContain('70 kg')
     const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
@@ -463,7 +478,7 @@ describe('Stats exercise progress picker', () => {
     ])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     expect(card.textContent).toContain('80 kg')
     const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 80))
     expect(progressChart?.points).toHaveLength(1)
@@ -478,7 +493,7 @@ describe('Stats exercise progress picker', () => {
     ])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     expect(card.textContent).toContain('20 kg')
     const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 20))
     expect(progressChart?.points).toHaveLength(1)
@@ -490,11 +505,11 @@ describe('Stats exercise progress picker', () => {
     await mountStats()
     expect(EXIDX[LEGACY_SNAPSHOT_ID]).toBeUndefined()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = await openProgress()
     const selector = [...card.querySelectorAll('button')].find(button => button.querySelector('.lrow-t')?.textContent.trim() === 'Exercise')
     await click(selector)
 
-    const modal = document.querySelector('#modal-root')
+    const modal = [...document.querySelectorAll('#modal-root .sheet')].at(-1)   // the picker, over the card's own sheet
     const input = modal.querySelector('input')
     expect(input).toBeTruthy()
     expect(input.getAttribute('aria-label')).toBe('Search…')
@@ -515,7 +530,7 @@ describe('Stats exercise progress picker', () => {
 
     // A focused search can leave a newly narrowed result below the visual viewport. The
     // correction must advance the sheet's own scroll position, not the page behind it.
-    const sheet = modal.querySelector('.sheet')
+    const sheet = modal
     const firstOption = optionButtons()[0]
     Object.defineProperties(sheet, {
       clientHeight: { configurable: true, value: 400 },
@@ -555,7 +570,7 @@ describe('Stats exercise progress picker', () => {
     const matching = [...modal.querySelectorAll('button')].find(button => button.textContent.includes('Barbell Full Squat'))
     await click(matching)
 
-    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useUI.getState().sheets).toHaveLength(1)   // the picker is gone, its card's sheet is still up
     expect(card.querySelector('.lrow-v').textContent).toContain('Barbell Full Squat')
   })
 })

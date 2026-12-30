@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS } from '../lib/format.js'
+import { fmtNum, fmtDate, todayISO, weekStartOf } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, exerciseHistorySheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet, exerciseDetailSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -12,7 +12,6 @@ import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { dayNoteOf } from '../lib/day-notes.js'
 import { classifyToday } from '../lib/today-state.js'
 import { sessionSummary, recoveryContext, nextWhen } from '../lib/today-session.js'
 import { activeProgress, currentPosition } from '../lib/today-active.js'
@@ -20,6 +19,8 @@ import TodayHeader from '../components/today/TodayHeader.jsx'
 import TodayPrimary from '../components/today/TodayPrimary.jsx'
 import WeekTile from '../components/today/WeekTile.jsx'
 import TodayProgress from '../components/today/TodayProgress.jsx'
+import { weekStrip } from '../lib/week-strip.js'
+import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import { exerciseProgress, usualMinutes, volumeOfWeek } from '../lib/today-progress.js'
 
 // How many muscles the hero's line names; recovery is about the first two (lib/today-session.js).
@@ -37,11 +38,7 @@ export default function Home() {
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
-  // Today is the first screen on the M1 canvas; the rest of the app keeps its own for now.
-  useEffect(() => {
-    document.body.classList.add('today-canvas')
-    return () => document.body.classList.remove('today-canvas')
-  }, [])
+  useM1Canvas()
 
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
@@ -54,12 +51,7 @@ export default function Home() {
   const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
   const delta = bw && prevBW ? bw.w - prevBW.w : null
 
-  const ws = weekStartOf(S)
-  // The first day of the shown week. Named for the role, not for Monday — which day that is
-  // is the setting.
-  const wkStart = new Date(today)
-  wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
-  const doneDays = new Set(S.workouts.map(w => w.d))
+  const { days: strip, range: wkLabel } = weekStrip(S, weekOffset)
   // The last session logged for today, if any — what the row below reports instead of asking
   // you to start the one you already did. Last wins, so a second session names itself. Only once
   // today's plan is covered, though: a freestyle session on a planned day, or the rotation's
@@ -70,18 +62,6 @@ export default function Home() {
   const queueIds = queueOf(S)?.ids || []
   const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
-  const strip = []
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
-    const iso = isoOf(d)
-    const eff = effectiveRoutineIds(S, iso).length > 0, ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
-    // A day off with a note (#261) reads as excused, not as a plan that went by.
-    const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
-    strip.push({ key: iso, letter: d.toLocaleDateString(dateLocale(), { weekday: 'narrow' }), today: iso === todayISO(), state: dot.trim(),
-      label: [d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), done ? t('Completed') : eff ? t('Planned') : ''].filter(Boolean).join(', ') })
-  }
-  const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
-  const wkLabel = weekOffset === 0 ? null : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
 
   // A coach week (S.queue) read through the same tolerant reader QueueRow uses, so a malformed
   // queue from another client shows the weekday dots, never an empty card.
@@ -171,7 +151,7 @@ export default function Home() {
 
     {showProgress && <TodayProgress progress={progress} chart={state.kind !== 'rest'} unit={S.unit}
       streak={{ weeks: streakWeeks(S), total: tn('{0} workout total', '{0} workouts total', S.workouts.length) }}
-      volume={volumeOfWeek(S.workouts, todayISO(), ws)}
+      volume={volumeOfWeek(S.workouts, todayISO(), weekStartOf(S))}
       onExercise={id => exerciseHistorySheet(id)} onStreak={() => calendarSheet()} />}
 
     {/* Everything below is supporting, and recedes: one quiet group of rows. What shows depends on the state:

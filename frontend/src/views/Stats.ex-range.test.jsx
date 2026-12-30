@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 // Issue #511: the Exercise progress card gets the Body weight card's 1M / 3M / 1Y / All range.
-// It cuts every chart mode to the range, starts on All, keeps "Best:" all-time, and says so when
+// It lives in the sheet behind the page's exercise card. It cuts every chart mode to the range, starts on All, keeps "Best:" all-time, and says so when
 // the range holds fewer than two workouts instead of drawing a lone dot.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats, { BodyWeightSheet, ExerciseProgressSheet } from './Stats.jsx'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
@@ -37,11 +37,11 @@ function mount(workouts) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Stats />))
+  act(() => root.render(<><Stats /><ExerciseProgressSheet /><BodyWeightSheet /></>))
 }
-// The exercise card's chart is the last one drawn; the body weight chart has no colour of its own.
+// The exercise chart is the last one drawn; the body weight chart has no colour of its own.
 const exChart = () => mocks.charts.filter(c => c.color === 'var(--blue)' || c.series).at(-1)
-const exCard = () => [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Exercise progress')
+const exCard = () => [...host.querySelectorAll('.m1-detail')].find(c => c.querySelector('h3')?.textContent === 'Exercise progress')
 const press = (scope, label) => act(() => [...scope.querySelectorAll('.seg button')].find(b => b.textContent === label).click())
 
 describe('Stats: exercise progress date range', () => {
@@ -85,7 +85,7 @@ describe('Stats: exercise progress date range', () => {
 
   it('leaves the body weight range alone', () => {
     mount([session(400, 100), session(200, 90), session(5, 80)])
-    const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
+    const bwCard = [...host.querySelectorAll('.m1-detail')].find(c => c.querySelector('h3')?.textContent === 'Body weight')
     press(exCard(), '1M')
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])
   })

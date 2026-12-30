@@ -58,7 +58,7 @@ afterEach(() => {
 })
 
 const mount = () => act(() => root.render(<Plan />))
-const day = name => host.querySelector(`.plan-day[aria-label="${name}"]`)
+const day = name => host.querySelector(`.plan-day[aria-label^="${name},"]`)
 
 describe('Plan — the weekday rows', () => {
   it('a planned day is one row with no buttons of its own; a tap opens the day’s picker', () => {
@@ -74,7 +74,7 @@ describe('Plan — the weekday rows', () => {
     mount()
     const tuesday = day('Tuesday')
     expect(tuesday.textContent).toContain('Rest day')
-    expect(tuesday.textContent).toContain('Tap to plan something')
+    expect(tuesday.querySelector('[data-icon="plus"]')).toBeTruthy()
     act(() => tuesday.click())
     expect(dayAssignSheet).toHaveBeenCalledWith(2)
   })
@@ -92,7 +92,7 @@ describe('Plan — the menu', () => {
     return menuSheet.mock.calls.at(-1)[0]
   }
 
-  const coachButton = () => [...host.querySelectorAll('.hdr button')].find(b => b.textContent === 'Coach')
+  const coachButton = () => [...host.querySelectorAll('.hdr button')].find(b => b.getAttribute('aria-label') === 'Coach')
 
   it('has its own Coach button in the header when the Coach is available, not a menu entry', () => {
     mocks.coach = true

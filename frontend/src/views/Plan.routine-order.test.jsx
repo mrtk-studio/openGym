@@ -38,7 +38,7 @@ const stored = () => useStore.getState().S.routines.map(r => r.name)
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 const handles = () => [...host.querySelectorAll('[data-reorder-handle]')]
-const edit = () => click(button('Edit'))
+const edit = () => click(button('Edit or reorder routines'))
 // happy-dom lays nothing out: give the rows 60px each, 68px apart (an 8px gap).
 const layOut = () => rows().forEach((row, i) => {
   row.getBoundingClientRect = () => ({ top: i * 68, bottom: i * 68 + 60, height: 60, left: 0, right: 300, width: 300 })
@@ -52,7 +52,8 @@ describe('routine order', () => {
     expect(host.querySelector('button[aria-label="Move up"]')).toBe(null)
     expect(host.querySelector('button[aria-label="Move down"]')).toBe(null)
     expect(handles()).toEqual([])
-    expect(rows()[1].querySelector('.ss').textContent).toBe('1 exercise · Mo')
+    expect(rows()[1].querySelector('.ss').textContent).toMatch(/^1 exercise/)
+    expect(rows()[1].querySelector('.m1-hero-side').textContent).toBe('Mo')
   })
 
   it('Edit shows a handle and a delete button per row; tapping a row then opens nothing', () => {
@@ -135,10 +136,10 @@ describe('routine order', () => {
     expect(host.querySelector('.plan-minus')).toBeTruthy()
   })
 
-  it('New routine sits at the top and opens the editor on the new routine', () => {
+  it('New routine sits under the list and opens the editor on the new routine', () => {
     mount()
     const add = button('New routine')
-    expect(add.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(add.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
     click(add)
     const created = useStore.getState().S.routines.at(-1)
     expect(created.name).toBe('New routine')

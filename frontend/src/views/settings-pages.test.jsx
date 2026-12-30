@@ -84,16 +84,17 @@ const guestWeb = {
 }
 
 describe('the root', () => {
-  it('is an account card and one row per page, in the four groups, with value previews', () => {
+  it('is an account card and one row per page, in the two groups, with value previews', () => {
     mount()
     expect(host.querySelector('.sp-acct .lrow-t').textContent).toBe('Guest')
     expect(host.querySelector('.sp-acct .lrow-s').textContent).toBe('Your data lives on this device. Sign in to sync.')
     // a guest in a browser has no reminders (no push server) and no Coach page (the server's Coach)
-    expect(titles()).toEqual(['Guest', 'Workout', 'Timer alerts', 'Plan & schedule', 'Units & language', 'Equipment', 'Look & Home', 'Data & backup', 'About & updates'])
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:30 rest · Cards')
-    expect(rowTitled('Timer alerts').querySelector('.lrow-v').textContent).toBe('Sound · Vibrate')
-    expect(rowTitled('Plan & schedule').querySelector('.lrow-v').textContent).toMatch(/^Fixed Week · Mon/)
-    expect(rowTitled('Units & language').querySelector('.lrow-v').textContent).toBe('kg · English')
+    expect(titles()).toEqual(['Guest', 'Workout', 'Timer alerts', 'Plan & schedule', 'Equipment', 'Units & language', 'Look & Home', 'Data & backup', 'About & updates'])
+    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Training', 'App'])
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:30 rest, Cards')
+    expect(rowTitled('Timer alerts').querySelector('.lrow-v').textContent).toBe('Sound, Vibrate')
+    expect(rowTitled('Plan & schedule').querySelector('.lrow-v').textContent).toMatch(/^Fixed Week, Mon/)
+    expect(rowTitled('Units & language').querySelector('.lrow-v').textContent).toBe('kg, English')
     expect(rowTitled('Equipment').querySelector('.lrow-v').textContent).toBe('Everything')
     expect(rowTitled('About & updates').querySelector('.lrow-v').textContent).toMatch(/^v\d|^vtest/)
   })
@@ -117,10 +118,10 @@ describe('the root', () => {
   it('previews a rest that was never on the old list, and no timer at all', () => {
     mocks.S.restSec = 105
     mount()
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:45 rest · Cards')
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:45 rest, Cards')
     mocks.S.restSec = 0
     mount()
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('No rest timer · Cards')
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('No rest timer, Cards')
   })
 
   it('signed in, Reminders is there and the card names the account; on the phone app the Coach too', () => {
@@ -445,6 +446,6 @@ describe('translations', () => {
     }
   })
   it('the root groups only name real pages', () => {
-    for (const g of ROOT_GROUPS) for (const id of g) expect(PAGES[id], id).toBeTruthy()
+    for (const g of ROOT_GROUPS) for (const id of g.pages) expect(PAGES[id], id).toBeTruthy()
   })
 })

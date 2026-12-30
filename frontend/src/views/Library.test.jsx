@@ -7,7 +7,9 @@ import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
+import { useUI } from '../store/useUI.js'
 import { EXDB } from '../lib/exercises.js'
+import { fmtNum } from '../lib/format.js'
 import { CASED_NAME_LANGS, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -34,7 +36,7 @@ function render() {
   act(() => root.render(<Library />))
   return host
 }
-const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textContent).slice(1)   // drop "Create your own"
+const names = host => [...host.querySelectorAll('.item:not(.ex-new) .tt')].map(el => el.textContent)
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 beforeEach(() => {
@@ -53,7 +55,7 @@ describe('Library favourites', () => {
     const shown = names(host)
     expect(shown.slice(0, 2)).toEqual(plain.filter(n => fav.includes(n)))
     expect(shown.slice(2)).toEqual(plain.filter(n => !fav.includes(n)))
-    const rows = [...host.querySelectorAll('.item')].slice(1)
+    const rows = [...host.querySelectorAll('.item:not(.ex-new)')]
     expect(rows[0].querySelector('.fav-star')).not.toBeNull()
     expect(rows[2].querySelector('.fav-star')).toBeNull()
   })
@@ -98,7 +100,7 @@ describe('Library exercise-name casing per language', () => {
       _setLangState(lang, {}, null, pack)
       // Starred so they render on the first page: a partial pack may not cover the first rows.
       mocks.S.favEx = Object.keys(pack).slice(0, 3)
-      const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
+      const rows = [...render().querySelectorAll('.item:not(.ex-new) .tt')]
       expect(rows.length).toBeGreaterThan(0)
       const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.startsWith(n)))
       expect(translated.length, lang).toBeGreaterThan(0)
@@ -109,24 +111,25 @@ describe('Library exercise-name casing per language', () => {
 
 // The header counts the catalogue, and from the first exercise of your own, those too (owner
 // request for v1.3.10): "1324 animated exercises + 5 of your own". It has to stay one line on a
-// phone, so it runs under the title row at full width, never wraps, and ellipsizes as a last resort.
+// phone where it can, and wraps beside the round buttons where it cannot.
 describe('Library header count', () => {
+  const COUNT = fmtNum(EXDB.length)
   const sub = host => host.querySelector('.hdr .sub').textContent
   const own = n => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: 'my move ' + i, bp: 'chest', eq: '', custom: true }))
   afterEach(() => _setLangState('en', {}, null, null))
 
   it('shows only the catalogue while you have no exercises of your own', () => {
-    expect(sub(render())).toBe(`${EXDB.length} exercises with animations`)
+    expect(sub(render())).toBe(`${COUNT} with animations`)
   })
 
   it('adds "+ 1 of your own" for a single custom exercise', () => {
     mocks.S.customEx = own(1)
-    expect(sub(render())).toBe(`${EXDB.length} animated exercises + 1 of your own`)
+    expect(sub(render())).toBe(`${COUNT} animated exercises + 1 of your own`)
   })
 
   it('adds the count for several custom exercises', () => {
     mocks.S.customEx = own(5)
-    expect(sub(render())).toBe(`${EXDB.length} animated exercises + 5 of your own`)
+    expect(sub(render())).toBe(`${COUNT} animated exercises + 5 of your own`)
   })
 
   it('uses the language\'s own plural forms (Russian: 1 своё, 2 своих, 5 своих)', async () => {
@@ -139,25 +142,61 @@ describe('Library header count', () => {
     act(() => { mounted.splice(0).forEach(root => root.unmount()) })
     mocks.S.customEx = own(5)
     const five = sub(render())
-    expect(one).toContain(String(EXDB.length))
-    expect(five).toBe(forms.many.replace('{0}', '5').replace('{1}', String(EXDB.length)))
+    expect(one).toContain(fmtNum(EXDB.length))
+    expect(five).toBe(forms.many.replace('{0}', '5').replace('{1}', fmtNum(EXDB.length)))
     expect(one).not.toBe(five.replace('5', '1'))
   })
+})
 
-  it('keeps the subtitle on one line on wider screens, clipping with an ellipsis', () => {
-    expect(sub(render())).toBeTruthy()
-    const rule = cssSource.match(/^\.hdr\.lib-hdr>\.sub\.lib-count\{([^}]*)\}/m)?.[1] || ''
-    expect(rule).toContain('white-space:nowrap')
-    expect(rule).toContain('overflow:hidden')
-    expect(rule).toContain('text-overflow:ellipsis')
-    expect(rule).toContain('flex:1 0 100%')
-    expect(cssSource).toMatch(/^\.hdr\.lib-hdr\{[^}]*flex-wrap:wrap/m)
+// The filters live in one sheet behind the button beside the search: a type, and any number of
+// equipments together (they were two single-choice chip rows on the page).
+describe('Library filters', () => {
+  const press = (host, text) => act(() => [...host.querySelectorAll('button')].find(b => b.textContent === text).click())
+  const openFilters = host => {
+    act(() => host.querySelector('.lib-filter').click())
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    mounted.push(root)
+    act(() => root.render(useUI.getState().sheets.at(-1).render(() => {})))
+    return el
+  }
+  const count = host => host.querySelector('.search-count')?.textContent
+
+  it('applies two equipments together, shows how many filters are on, and clears them', () => {
+    const host = render()
+    let sheet = openFilters(host)
+    press(sheet, 'barbell')
+    press(sheet, 'dumbbell')
+    expect(count(host)).toBeUndefined()   // nothing changes behind the sheet until the button
+    press(sheet, 'Show exercises')
+    expect(count(host)).toBe(fmtNum(EXDB.filter(e => ['barbell', 'dumbbell'].includes(e.eq)).length))
+    expect(host.querySelector('.lib-filter-n').textContent).toBe('2')
+    sheet = openFilters(host)
+    press(sheet, 'Clear')
+    press(sheet, 'Show exercises')
+    expect(count(host)).toBeUndefined()
+    expect(host.querySelector('.lib-filter-n')).toBeNull()
   })
 
-  it('lets the subtitle wrap on narrow phones so nothing is cut at 320 px', () => {
-    const narrow = cssSource.match(/@media \(max-width:360px\)\{\.hdr\.lib-hdr>\.sub\.lib-count\{([^}]*)\}\}/)?.[1] || ''
-    expect(narrow).toContain('white-space:normal')
-    expect(narrow).toContain('overflow:visible')
+  it('offers only the equipment the chosen type leaves', () => {
+    const sheet = openFilters(render())
+    press(sheet, 'cardio')
+    const left = new Set(EXDB.filter(e => e.cat === 'cardio').map(e => e.eq))
+    const shown = [...sheet.querySelectorAll('section:last-of-type .chip:not(.nocap)')].map(b => b.textContent)
+    expect(shown.length).toBe(left.size)
+    expect(shown.every(x => left.has(x))).toBe(true)
+  })
+
+  it('starts the open list with what you train, and has a chip for your favourites', () => {
+    const squat = EXDB.find(e => e.n === 'barbell full squat')
+    const press1 = EXDB.find(e => e.n === 'barbell bench press')
+    mocks.S.routines = [{ id: 'r', name: 'Legs', ex: [{ id: squat.id, sets: 3 }] }]
+    mocks.S.favEx = [press1.id]
+    const host = render()
+    expect(names(host).slice(0, 2)).toEqual([press1.n, squat.n])
+    press(host, 'Favourites')
+    expect(names(host)).toEqual([press1.n])
   })
 })
 

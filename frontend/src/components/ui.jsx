@@ -332,18 +332,16 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
 
 /* ============================ picker ============================ */
 
+/** The picker SelectRow opens, for a screen that has its own way in. */
+export const openSelect = props => require_ui().openSheet(close => <SelectSheet {...props} close={close} />)
+
 // Replaces <select>. A native select opens a system list that ignores the app's
 // theme entirely — on dark mode it flashes a white sheet — and can't show more
 // than a bare label per option. This opens our own sheet with a checkmark on the
 // current value, which is also how iOS itself handles a long option list.
 export function SelectRow({ icon, iconTint, title, value, options, onChange, sheetTitle, stackedValue = false, search }) {
   const cur = options.find(o => o.value === value)
-  const open = () => {
-    const { openSheet } = require_ui()
-    const h = openSheet(close => <SelectSheet title={sheetTitle || title} value={value} options={options}
-      onChange={onChange} search={search} close={close} />)
-    return h
-  }
+  const open = () => openSelect({ title: sheetTitle || title, value, options, onChange, search })
   return (
     <Row icon={icon} iconTint={iconTint} title={title} value={cur ? cur.label : value} accessory="chevron" onClick={open}
       className={stackedValue ? 'lrow-stack-value' : ''} />

@@ -4,6 +4,14 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  'Balance shows how many sets each muscle got, next to what your plan asks for.': 'O equilíbrio mostra quantas séries cada músculo recebeu, ao lado do que seu plano pede.',
+  'Create your own': 'Crie o seu',
+  'Every week': 'Toda semana',
+  'From your plan': 'Do seu plano',
+  'Search exercises': 'Buscar exercícios',
+  'Tap the star on an exercise to keep it here.': 'Toque na estrela de um exercício para mantê-lo aqui.',
+  'With your own photo or video': 'Com sua própria foto ou vídeo',
+  'App': 'Aplicativo',
   '{0} workout this week': '{0} treino nesta semana',
   '{0} workouts this week': '{0} treinos nesta semana',
   'No workout scheduled today.': 'Nenhum treino programado para hoje.',
@@ -932,9 +940,7 @@ export const PT_BR_OVERRIDES = {
   'Replaced with “{0}”': 'Substituído por “{0}”',
   // --- structural balance ---
   'Structural balance': 'Balanço estrutural',
-  'See which lift is holding back the rest.': 'Veja qual exercício está segurando os outros.',
   'Compare your lifts against a published ratio table to find the weak link.': 'Compare seus levantamentos com uma tabela de proporções publicada para encontrar o elo fraco.',
-  'Open': 'Abrir',
   'Balanced': 'Equilibrado',
   'Borderline': 'No limite',
   'Weak': 'Fraco',
@@ -1107,7 +1113,6 @@ export const PT_BR_OVERRIDES = {
   'Routine updated': 'Rotina atualizada',
   '{0} set becomes {1}: one on each side, {2}s held every time.': '{0} série vira {1}: uma de cada lado, {2} s de isometria cada vez.',
   '{0} sets become {1}: one on each side, {2}s held every time.': '{0} séries viram {1}: uma de cada lado, {2} s de isometria cada vez.',
-  'Every photo you kept with a workout, lined up by date. Plus a before/after slider.': 'Todas as fotos que você salvou com um treino, em ordem de data. E ainda um controle deslizante antes/depois.',
   'Log today’s workout to add a photo': 'Registre o treino de hoje para adicionar uma foto',
   'No progress photos yet. The button above adds one to today, once today has a logged workout.': 'Nenhuma foto de progresso ainda. O botão acima adiciona uma a hoje, assim que hoje tiver um treino registrado.',
   'Pick two photos to compare.': 'Escolha duas fotos para comparar.',
@@ -1177,10 +1182,8 @@ export const PT_BR_OVERRIDES = {
   'Drag to reorder. Tap the minus to take one out.': 'Arraste para reordenar. Toque no sinal de menos para tirar uma.',
   'Trained out of order? Just pick another routine on Home.': 'Treinou fora de ordem? É só escolher outra rotina no Início.',
   'These count on top of the loop. Tap a day to change or clear it.': 'Contam além do ciclo. Toque em um dia para mudar ou limpar.',
-  'Tap to plan something': 'Toque para planejar algo',
   'Drag to reorder': 'Arraste para reordenar',
   'Drag to reorder. Tap the minus to delete.': 'Arraste para reordenar. Toque no sinal de menos para excluir.',
-  'Tap a routine to edit it. Reorder and delete are behind Edit.': 'Toque em uma rotina para editar. Reordenar e excluir ficam em Editar.',
   'Pick one routine, or more to train them together.': 'Escolha uma rotina, ou várias para treinar juntas.',
   'Planned sets per week, from your plan.': 'Séries planejadas por semana, a partir do seu plano.',
   // --- Settings (v1.3.11) ---
@@ -1290,7 +1293,6 @@ export const PT_BR_OVERRIDES = {
   'Last check-in {0}': 'Último registro {0}',
   'Name, e.g. Arm finisher': 'Nome, ex.: Final de braços',
   'Rest after each round': 'Descanso após cada rodada',
-  'Waist, arms, body fat and anything else you measure, each with its own curve.': 'Cintura, braços, gordura corporal e tudo o que mais você medir, cada um com sua curva.',
   '{0} rest after each round': '{0} de descanso após cada rodada',
   '{0} · back-to-back, {1} rest after each round': '{0} · seguidos, {1} de descanso após cada rodada',
   '{0} · do these back-to-back, rest when done': '{0} · faça estes seguidos e descanse no fim',

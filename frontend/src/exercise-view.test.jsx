@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // List or cards (S.exerciseView): one button beside the search field switches every exercise
-// list — the Library, the add-exercise picker and the muscle explorer — between rows with a 50px
-// thumbnail and a grid of picture cards with the name under the picture. The list stays the default, so a profile that
-// never touches the button sees exactly what it saw before.
+// list — the Library, the add-exercise picker and the muscle explorer — between rows with a small
+// thumbnail and a grid of picture cards with the name under the picture. The cards are the default; a
+// profile that already holds a choice keeps it.
 import React, { act } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -32,7 +32,7 @@ function renderTop() {
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
 const toggle = host => host.querySelector('button[aria-label="Cards"]')
-// The button belongs to the search row, next to the field — never in a header (see the next test).
+// In a sheet and on the Muscles page the button sits in the search row; the Library has it in its header.
 const besideSearch = btn => btn.parentElement.classList.contains('search-row') && !!btn.parentElement.querySelector('.search input')
 const isCards = host => host.querySelector('.list').classList.contains('ex-grid')
 const pickMuscle = host => act(() => host.querySelector('.chip[aria-pressed]').click())
@@ -47,11 +47,11 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('exercise list or cards', () => {
-  it('Library: a list until the button beside the search turns the cards on, and back', () => {
+  it('Library: the button in the header switches a list to cards, and back', () => {
+    setView('list')
     const host = render(<Library />)
     expect(isCards(host)).toBe(false)
-    expect(besideSearch(toggle(host))).toBe(true)
-    expect(toggle(host).closest('.hdr')).toBeNull()
+    expect(toggle(host).closest('.hdr')).toBeTruthy()
     expect(toggle(host).getAttribute('aria-pressed')).toBe('false')
     act(() => toggle(host).click())
     expect(view()).toBe('cards')
@@ -67,13 +67,17 @@ describe('exercise list or cards', () => {
     expect(isCards(render(<Library />))).toBe(false)
   })
 
-  it('keeps "Create your own exercise" a full-width row above the cards', () => {
-    setView('cards')
-    const first = render(<Library />).querySelector('.list.ex-grid > .item')
-    expect(first.classList.contains('ex-new')).toBe(true)
+  it('starts a new profile on the cards', () => {
+    expect(isCards(render(<Library />))).toBe(true)
+  })
+
+  it('keeps "Create your own" a full-width row in sight, after the first few pictures', () => {
+    const items = [...render(<Library />).querySelectorAll('.list.ex-grid > .item')]
+    expect(items.findIndex(el => el.classList.contains('ex-new'))).toBe(6)
   })
 
   it('picker: follows the same setting and switches it beside its own search, by muscle too', () => {
+    setView('list')
     exercisePicker(vi.fn())
     const host = renderTop()
     expect(isCards(host)).toBe(false)

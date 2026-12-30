@@ -6,7 +6,7 @@ The fork should feel like a **personal training dashboard with editorial confide
 
 Visual north star: calm, rounded surfaces on a near-black or warm light base, led by pictures of the exercises, with light text and one coloured action per screen.
 
-> **Refined direction (December 2026).** The first M1 pass used oversized, heavy type and blocks of saturated colour. Today, the workout, the tab bar and the exercise details now follow the quieter direction below. Plan, Progress, Exercises and Settings have the new typefaces but not yet the new layout.
+> **Refined direction (December 2026).** The first M1 pass used oversized, heavy type and blocks of saturated colour. Every main screen now follows the quieter direction below: Today, Plan, the workout, Progress, Exercises, Settings, the tab bar and the exercise details.
 
 The design should communicate:
 
@@ -80,6 +80,8 @@ Daily command center. Shows today's planned training, readiness/recovery context
 
 Schedule, routines, programming, exercise library, and workout preparation.
 
+Order on Schedule: today's routine with its pictures, the week's dots, every weekday as one row (a rest day is quiet and offers a plus), and how you train (fixed week or rotation) last, because it is set once. Routines are cards led by their pictures; editing and reordering sit behind one quiet line at the end.
+
 ### Train
 
 Central action. Starts today's programmed workout when one exists, otherwise opens workout selection. During an active session it becomes Resume.
@@ -88,11 +90,15 @@ Central action. Starts today's programmed workout when one exists, otherwise ope
 
 History, statistics, PRs, strength trends, measurements, photos, muscle balance, and recovery/fatigue views.
 
+Order: one lift (picked by its picture) with its last sessions as bars, four figures, muscles, activity, the last three workouts, then a "More" list. A card shows the answer; the full chart, the date ranges and the set-by-set log open in a sheet when it is tapped. Blue is the only data colour on the page.
+
 ### Coach
 
 Conversation, explanation, recommendations, detected patterns, and proposed programming changes.
 
 Exercises should not consume a permanent top-level navigation slot. They belong contextually inside Plan and Train.
+
+The library is a grid of pictures (or a list, by choice) that opens on favourites and on what the person trains. Body parts are one row of chips; type and equipment are in one filter sheet. Settings are plain rows in two groups, Training and App, with no coloured icons.
 
 ---
 

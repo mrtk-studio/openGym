@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
+import { useUI } from '../store/useUI.js'
+import { EXIDX, exOr, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt } from '../lib/history.js'
-import { fmtNum, fmtDate, fmtVol, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.js'
+import { fmtNum, fmtDate, fmtVol, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText, MONTHS_LONG } from '../lib/format.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
-import { t, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
-import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
+import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
+import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import Icon from '../components/Icon.jsx'
@@ -24,7 +25,13 @@ import {
   effortHistogram, isHardSet, HARD_RIR, MIN_RATED
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
-import { Button, Segmented, SelectRow } from '../components/ui.jsx'
+import { Button, Row, Segmented, SelectRow, openSelect } from '../components/ui.jsx'
+import ScreenHeader from '../components/ScreenHeader.jsx'
+import StatTile from '../components/progress/StatTile.jsx'
+import ProgressBars from '../components/progress/ProgressBars.jsx'
+import { Thumb } from '../components/Media.jsx'
+import { useM1Canvas } from '../lib/use-m1-canvas.js'
+import { POINTS_MAX } from '../lib/today-progress.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 
@@ -128,7 +135,8 @@ function MuscleBalance({ S }) {
   const [weekOffset, setWeekOffset] = useState(0)
   const [hard, setHard] = useState(false)
   const [sel, setSel] = useState(null)
-  const [weeklyExpanded, setWeeklyExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(false)   // every muscle, and the ones that got nothing
+  const [periodOpen, setPeriodOpen] = useState(false)
   const now = useNow()
   const lang = getLang()
   const workouts = S.workouts
@@ -169,14 +177,13 @@ function MuscleBalance({ S }) {
   const { worked: strengthOrder } = rankOf(strength)
   const detrained = strengthOrder.filter(slug => strength[slug] < 1)
   const top = worked.slice(0, 4)
-  const completedMuscles = weekly && weeklyExpanded ? worked : top
+  const completedMuscles = expanded ? worked : top
   const max = worked.length ? load[worked[0]] : 0
   const sets = m => fmtNum(Math.round((load[m] || 0) * 10) / 10)
-  const visibleComparisonMuscles = sel ? [sel] : weeklyExpanded ? comparisonMuscles : comparisonMuscles.slice(0, 4)
+  const visibleComparisonMuscles = sel ? [sel] : expanded ? comparisonMuscles : comparisonMuscles.slice(0, 4)
   const comparisonRows = visibleComparisonMuscles.map(muscle => {
     const completed = Math.round((load[muscle] || 0) * 10) / 10
     const target = Math.round((planned[muscle] || 0) * 10) / 10
-    const percentage = target > 0 ? Math.round(completed / target * 100) : null
     const fill = target > 0 ? Math.round(Math.min(completed / target, 1) * 100) : completed > 0 ? 100 : 0
     const completedSets = t('{0} sets', fmtNum(completed))
     const plannedSets = t('{0} sets', fmtNum(target))
@@ -185,12 +192,12 @@ function MuscleBalance({ S }) {
       <span className="bar"><i style={{ width: fill + '%' }} /></span>
       <span className="v" style={{ textAlign: 'end' }}
         aria-label={`${t('Completed')} ${completedSets} · ${t('Planned')} ${plannedSets}`}>
-        {fmtNum(completed)}/{fmtNum(target)}{percentage == null ? '' : ` · ${percentage}%`}
+        {target > 0 ? t('{0} sets', t('{0} of {1}', fmtNum(completed), fmtNum(target))) : completedSets}
       </span>
     </div>
   })
-  const completionSummary = <>
-    {missed.length > 0 && <>
+  const summary = <>
+    {expanded && missed.length > 0 && <>
       <h4 className="sec" style={{ marginTop: 12 }}>{on ? t('No hard sets in this period') : t('Not trained in this period')}</h4>
       <div className="mchips">{missed.map(m => <span key={m} className="mchip miss">{t(MUSCLE_NAME[m])}</span>)}</div>
     </>}
@@ -199,13 +206,14 @@ function MuscleBalance({ S }) {
         ? t('Every muscle group got at least one hard set in this period.')
         : t('Every muscle group got some work in this period.')}</div>}
   </>
-  const weeklyToggle = rowCount => weekly && !sel && rowCount > 4 && <>
-    <div style={{ height: 8 }} />
-    <Button className="weekly-volume-toggle" trailingIcon="chevronDown" aria-expanded={weeklyExpanded}
-      onClick={() => setWeeklyExpanded(expanded => !expanded)}>
-      {t(weeklyExpanded ? 'Show less' : 'Show more')}
-    </Button>
-  </>
+  // The rest of the list behind one row, which also names what is still missing.
+  const names = missed.slice(0, 2).map(m => t(MUSCLE_NAME[m])).map(n => (getLang() === 'en' ? n.toLowerCase() : n))
+  const allRow = rowCount => !sel && (rowCount > 4 || missed.length > 0) && <button type="button" className="m1-tile m1-allrow weekly-volume-toggle" aria-expanded={expanded}
+    onClick={() => setExpanded(v => !v)}>
+    <span>{expanded ? t('Show less') : t('All muscles')}</span>
+    {!expanded && names.length > 0 && <em>{t('Not yet: {0}', names.join(', ') + (missed.length > 2 ? '…' : ''))}</em>}
+    <Icon name="chevronDown" />
+  </button>
   const completedRows = <>
     {sel && <div className="mrow" data-muscle-volume={sel} style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
       <span className="nm"><b>{t(MUSCLE_NAME[sel])}</b></span>
@@ -216,41 +224,34 @@ function MuscleBalance({ S }) {
       <span className="bar"><i style={{ width: Math.round(load[m] / max * 100) + '%', background: on ? 'var(--yellow)' : undefined }} /></span>
       <span className="v">{t('{0} sets', sets(m))}</span>
     </div>)}
-    {weeklyToggle(worked.length)}
-    {completionSummary}
+    {!sel && summary}
   </>
 
-  return <div className="card">
+  const comparing = weekly && weekOffset === 0
+  const rowCount = view !== 'balance' ? 0 : comparing ? comparisonMuscles.length : inWin.length ? worked.length : 0
+  const pickWin = v => { setWin(v); setSel(null); setExpanded(false); setPeriodOpen(false) }
+  const goWeek = by => { setWeekOffset(offset => Math.min(0, offset + by)); setSel(null); setExpanded(false) }
+  return <div className="m1-muscles" {...(view === 'balance' && weekly ? { 'data-weekly-volume-comparison': true, 'data-week': selectedWeek } : {})}><div className="card">
     <Segmented className="seg-range" value={view} onChange={setView}
-      options={[{ value: 'balance', label: t('Muscle balance') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }]} />
+      options={[{ value: 'balance', label: t('Balance') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }]} />
     {view === 'balance' ? <>
-      <div className="row between" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>{t('Muscle balance')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {on ? t('by hard sets') : t('by sets worked')}</span></h2>
-        {!weekly && rated && <Button size="sm" icon="gauge" style={on ? { color: 'var(--yellow)' } : undefined}
+      <div className="m1-period">
+        <button type="button" className="m1-period-pick" aria-expanded={periodOpen} onClick={() => setPeriodOpen(o => !o)}>
+          {weekly ? t('Week of {0}', fmtDate(selectedWeek)) : win ? t('Last {0} days', win) : t('All')}<Icon name="chevronDown" /></button>
+        {weekly && <span className="m1-week-nav">
+          <button type="button" aria-label={t('Previous week')} onClick={() => goWeek(-1)}><Icon name="chevronLeft" /></button>
+          <button type="button" aria-label={t('Next week')} disabled={weekOffset === 0} onClick={() => goWeek(1)}><Icon name="chevronRight" /></button>
+        </span>}
+        {!weekly && rated && <Button size="sm" icon="gauge" aria-pressed={on}
           onClick={() => { setHard(h => !h); setSel(null) }}>{on ? t('Hard') : t('All')}</Button>}
       </div>
-      <Segmented className="seg-range" value={win} onChange={v => { setWin(v); setSel(null); setWeeklyExpanded(false) }}
-        options={[{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]} />
-      {weekly ? <div data-weekly-volume-comparison data-week={selectedWeek}>
-        <div className="row between" style={{ margin: '10px 0 6px' }}>
-          <button className="iconbtn sm" aria-label={t('Previous week')} onClick={() => { setWeekOffset(offset => offset - 1); setSel(null); setWeeklyExpanded(false) }}><Icon name="chevronLeft" /></button>
-          <span className="small" style={{ fontWeight: 600 }}>{t('Week of {0}', fmtDate(selectedWeek))}</span>
-          <button className="iconbtn sm" aria-label={t('Next week')} disabled={weekOffset === 0}
-            onClick={() => { setWeekOffset(offset => Math.min(0, offset + 1)); setSel(null); setWeeklyExpanded(false) }}><Icon name="chevronRight" /></button>
-        </div>
-        <BodyMap className="tappable" load={load} body={S.body} selected={sel} onMuscle={toggleSel} />
-        <BodyMapLegend />
-        {weekOffset === 0
-          ? comparisonRows.length ? <>{comparisonRows}{weeklyToggle(comparisonMuscles.length)}{completionSummary}</> : <div className="muted small">{t('No workouts in this period yet.')}</div>
-          : inWin.length ? completedRows : <div className="muted small">{t('No workouts in this period yet.')}</div>}
-      </div> : inWin.length ? <>
-        <BodyMap className="tappable" load={load} body={S.body} selected={sel}
-          onMuscle={toggleSel} />
-        <BodyMapLegend />
-        {completedRows}
-      </> : <div className="muted small">{t('No workouts in this period yet.')}</div>}
+      {periodOpen && <Segmented className="seg-range" value={win} onChange={pickWin}
+        options={[{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]} />}
+      {(weekly || inWin.length > 0) && <BodyMap className="tappable" load={load} body={S.body} selected={sel} onMuscle={toggleSel} />}
+      {comparing && comparisonRows.length ? <>{comparisonRows}{!sel && summary}</>
+        : !comparing && inWin.length ? completedRows
+        : <div className="muted small">{t('No workouts in this period yet.')}</div>}
     </> : view === 'fatigue' ? <>
-      <h2>{t('Fatigue')}</h2>
       <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
       <FatigueLegend />
       <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
@@ -259,7 +260,6 @@ function MuscleBalance({ S }) {
         <span className="v">{fatigueLabel(fatigue[sel])}</span>
       </div>}
     </> : <>
-      <h2>{t('Strength')}</h2>
       <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
       <StrengthLegend />
       <div className="muted small" style={{ marginTop: 10 }}>{t('Strength shows retained muscle strength. Train again to reset it.')}</div>
@@ -303,22 +303,17 @@ function MuscleBalance({ S }) {
       })}
     </>}
   </div>
+  {allRow(rowCount)}
+  </div>
 }
 
 
-// How hard the training was — the half of the picture a volume chart cannot show. Everything
-// is computed in RIR (lib/effort.js) and converted to whichever scale this profile reads.
-// Every number carries how much of the training it speaks for: rating is optional and off by
-// default, so a partly rated history is the normal case, and an average without its
-// denominator would quietly speak for sets that were never rated.
-function EffortCard({ S }) {
-  const [win, setWin] = useState(90)
-  const kind = displayScale(S)
-  const hd = scaleName(kind)
+// The effort of a window. Thin or missing ratings fall back to estimates (same precedence fatigue
+// scoring uses), so imported histories get a number too. Well-rated windows keep their logged
+// numbers untouched - estimates never dilute a real average.
+const EFFORT_DAYS = 90
+function useEffortWindow(S, win) {
   const logged = effortSummary(S, win)
-  // Thin or missing ratings fall back to estimates (same precedence fatigue scoring
-  // uses), so imported histories get an effort card too. Well-rated windows keep
-  // their logged numbers untouched - estimates never dilute a real average.
   const blend = logged.rated < MIN_RATED
   // Same options as the fatigue map (unit + profile bodyweight), so a bodyweight set is
   // estimated against the same body-mass-inclusive anchor in both places.
@@ -328,7 +323,20 @@ function EffortCard({ S }) {
     [blend, S.workouts, opts],
   )
   const resolve = (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), opts)
-  const sum = blend ? effortSummary(S, win, resolve) : logged
+  return { sum: blend ? effortSummary(S, win, resolve) : logged, blend, resolve }
+}
+
+// How hard the training was — the half of the picture a volume chart cannot show. Everything
+// is computed in RIR (lib/effort.js) and converted to whichever scale this profile reads.
+// Every number carries how much of the training it speaks for: rating is optional and off by
+// default, so a partly rated history is the normal case, and an average without its
+// denominator would quietly speak for sets that were never rated.
+export function EffortSheet() {
+  const S = useStore(s => s.S)
+  const [win, setWin] = useState(EFFORT_DAYS)
+  const kind = displayScale(S)
+  const hd = scaleName(kind)
+  const { sum, blend, resolve } = useEffortWindow(S, win)
   const weeks = blend ? effortWeeks(S, win, resolve) : effortWeeks(S, win)
   const hist = blend ? effortHistogram(S, win, resolve) : effortHistogram(S, win)
   const estimated = blend && sum.est > 0
@@ -339,8 +347,9 @@ function EffortCard({ S }) {
   // Bins run hardest-first in both scales: RIR 0 and RPE 10 are the same set.
   const binLabel = b => kind === 'rpe' ? (b.tail ? '≤ 6' : String(10 - b.rir)) : (b.tail ? b.rir + '+' : String(b.rir))
 
-  return <div className="card">
-    <h2>{t('Effort')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('how close to failure')}{estimated ? ' · ' + t('estimated') : ''}</span></h2>
+  return <div className="m1v m1-detail m1-blue">
+    <h3>{t('Effort')}</h3>
+    <p className="m1-detail-sub">{t('how close to failure')}{estimated ? ', ' + t('estimated') : ''}</p>
     <Segmented className="seg-range" value={win} onChange={setWin}
       options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
     {sum.rated === 0 && sum.est === 0 ? <div className="muted small">{t('No rated sets in this period.')}</div> : <>
@@ -377,20 +386,20 @@ function EffortCard({ S }) {
   </div>
 }
 
-// Stats = the analytics hub: all charts, progress and history live here.
 // The muscle volume your plan programs in a week: every weekday routine once, plus each session
 // of a running rotation (lib/muscles.js loadOfWeeklyPlan). It used to sit on Plan; it is analysis,
-// so it lives here now, next to Muscle balance, and Plan links to it (/stats?focus=weekly-volume).
+// so it lives here now, behind its row under More.
 const PLAN_VOLUME_ROWS = 5
-export function WeeklyPlanVolume({ S }) {
+export function WeeklyPlanVolume() {
+  const S = useStore(s => s.S)
   const [all, setAll] = useState(false)
   const load = loadOfWeeklyPlan(S)
   const muscles = rankOf(load).worked
   const shown = all ? muscles : muscles.slice(0, PLAN_VOLUME_ROWS)
   const max = muscles.length ? load[muscles[0]] : 0
-  return <div className="card" id="weekly-volume" data-weekly-muscle-volume>
-    <h2 style={{ marginBottom: 2 }}>{t('Weekly muscle volume')}</h2>
-    <div className="muted small" style={{ marginBottom: 10 }}>{t('Planned sets per week, from your plan.')}</div>
+  return <div className="m1v m1-detail m1-blue" data-weekly-muscle-volume>
+    <h3>{t('Weekly muscle volume')}</h3>
+    <p className="m1-detail-sub">{t('Planned sets per week, from your plan.')}</p>
     {muscles.length ? shown.map(muscle => <div className="mrow" key={muscle}>
       <span className="nm">{t(MUSCLE_NAME[muscle])}</span>
       <span className="bar"><i style={{ width: Math.round(load[muscle] / max * 100) + '%' }} /></span>
@@ -404,35 +413,19 @@ export function WeeklyPlanVolume({ S }) {
   </div>
 }
 
-export default function Stats() {
-  const nav = useNavigate()
-  const S = useStore(s => s.S)
-  const [range, setRange] = useState(90)
-  // Plan's "Weekly muscle volume" row lands here (/stats?focus=weekly-volume). The router is a
-  // HashRouter, so the query sits in the hash; the scroll waits a frame for the page's own
-  // scroll-to-top on navigation to have happened first.
-  useEffect(() => {
-    if (!/[?&]focus=weekly-volume\b/.test(window.location.hash || '')) return
-    const frame = window.requestAnimationFrame(() => document.getElementById('weekly-volume')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
-    return () => window.cancelAnimationFrame(frame)
-  }, [])
-  const [exId, setExId] = useState(null)
-  const [exMetric, setExMetric] = useState('top')
+// Everything the exercise progress shows, for the card on the page and for its sheet: the
+// exercises with history, the chosen one, and each way of reading it.
+function useExerciseProgress(S, start = {}) {
+  const [exId, setExId] = useState(start.id ?? null)
+  const [exMetric, setExMetric] = useState(start.metric ?? 'top')
   // Exercise progress over a date range (issue #511), All by default. Only the chart follows it:
   // "Best:" and the recent sessions under it stay all-time.
   const [exRange, setExRange] = useState(0)
   const exFrom = useMemo(() => rangeStart(exRange), [exRange])
   const inExRange = p => p.t >= exFrom
-  const now = Date.now()
   const kind = displayScale(S)
   const hd = scaleName(kind)
-
-  const bwPts = S.bodyweight.filter(b => range === 0 || (b.t || new Date(b.d).getTime()) > now - range * 86400000)
-    .map(b => ({ t: b.t || new Date(b.d).getTime(), y: b.w, d: b.d }))
-  const bw30 = S.bodyweight.filter(b => (b.t || new Date(b.d).getTime()) > now - 30 * 86400000)
-  const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const monthW = workouts.filter(w => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length
 
   // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
   // chart and its best compare like with like across a switch between per bell and total.
@@ -632,20 +625,188 @@ export default function Stats() {
   if (showEff) exOpts.push({ value: 'effort', label: t('Effort') })
   if (showMax) exOpts.push({ value: 'max', label: t('Max reps') })
 
-  return <>
-    <div className="hdr"><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
-      <button className="iconbtn" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
+  const options = exHist.map(id => ({ value: id, label: (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id)) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))
+  const search = {
+    placeholder: t('Search…'),
+    label: t('Search…'),
+    emptyLabel: t('No match'),
+    match: (option, query) => matchExercise(matcherOf(option.value), query),
+  }
+  const mode = onMax ? 'max' : onEff ? 'effort' : onE1 ? 'e1rm' : onSets ? 'sets' : 'top'
+  return { curEx, setExId, exHist, nameOf, options, search, mode, setExMetric, exOpts, exRange, setExRange, rangeTooShort, onSets, onMax, onEff, onE1, perSet, perSetChart,
+    maxChartPts, effPts, chartPts, exUnit, hd, kind, exList, speedUnit, curCardio, curTimed, repsOnly, maxBest, e1Best, exBest, showEff }
+}
 
-    <div className="tiles">
-      <div className="tile"><div className="l"><Icon name="dumbbell" />{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
-      <div className="tile"><div className="l"><Icon name="calendar" />{t('This month')}</div><div className="v">{monthW}</div></div>
-      <div className="tile"><div className="l"><Icon name="flame" />{t('Week streak')}</div><div className="v">{streakWeeks(S)}</div></div>
-      <div className="tile"><div className="l"><Icon name="scale" />{t('Weight 30d')}</div><div className="v" style={{ fontSize: 22, color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '–' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}</div></div>
+// The whole reading of one exercise, opened from its card: the line over any range, the last
+// sessions set by set, and what each line means.
+export function ExerciseProgressSheet({ id, metric }) {
+  const S = useStore(s => s.S)
+  const { curEx, setExId, options, search, mode, setExMetric, exOpts, exRange, setExRange, rangeTooShort, onSets, onMax, onEff, onE1, perSet, perSetChart,
+    maxChartPts, effPts, chartPts, exUnit, hd, kind, exList, speedUnit, curCardio, curTimed, repsOnly, maxBest, e1Best, exBest, showEff } = useExerciseProgress(S, { id, metric })
+  return <div className="m1v m1-detail m1-blue">
+    <h3>{t('Exercise progress')}</h3>
+    <div className="sect-b" style={{ marginBottom: 10 }}>
+      <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue options={options} search={search} />
+    </div>
+    {exOpts.length > 1 && <Segmented className="seg-range" value={mode} onChange={setExMetric} options={exOpts} />}
+    <Segmented className="seg-range" value={exRange} onChange={setExRange} options={rangeOptions()} />
+    <div className="chart">
+      {rangeTooShort
+        ? <div className="empty small">{t('Fewer than two workouts in this period. Pick a longer one.')}</div>
+        : onSets
+        ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : S.unit} />
+        : onMax
+        ? <LineChart points={maxChartPts} h={150} unit={t('reps')} color="var(--blue)" />
+        : onEff
+        ? <LineChart points={effPts} h={150} unit={hd} color="var(--yellow)" invert={kind === 'rir'} />
+        : <LineChart points={chartPts} h={150} unit={exUnit} color="var(--blue)" />}
+    </div>
+    {onSets && !rangeTooShort && <SetLegend ns={perSetChart.ns} />}
+    <div style={{ marginTop: 8 }}>{exList.map((p, i) => <div key={i} className="row between small" style={{ padding: '6px 0', borderBottom: 'var(--hair) solid var(--sep)' }}>
+      <span className="muted">{fmtDate(p.d, true)}</span><span>{p.sets.map(s => setLabel(curEx, s, p.target, speedUnit)).join('  ')}</span></div>)}</div>
+    <div className="small dim" style={{ marginTop: 8 }}>
+      {onSets ? (perSet.metric === 'reps' ? t('Reps in each working set, one line per set number') : t('Estimated 1RM of each working set, one line per set number')) : onMax ? <>{t('Most reps in a Max set per workout')} · {t('Best:')}{' '}<b className="accent">{maxBest} {t('reps')}</b></> : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}
+      {onEff || onMax || onSets ? '' : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b></>}
+    </div>
+    {onSets && (perSet.drop || perSet.hidden > 0) && <div className="small dim" style={{ marginTop: 4 }}>
+      {perSet.drop && t('Where you most often drop off: set {0} ({1} of {2} workouts)', perSet.drop.n, perSet.drop.count, perSet.drop.of)}
+      {perSet.drop && perSet.hidden > 0 ? ' · ' : ''}
+      {perSet.hidden > 0 && t('Only the first {0} sets are drawn.', perSet.ns.length)}
+    </div>}
+    {onE1 && <div className="small dim" style={{ marginTop: 4 }}>
+      {t('Best estimate from {0} on {1}. An estimate, not a tested max.', fmtNum(e1Best.w) + ' ' + S.unit + ' × ' + e1Best.r, fmtDate(e1Best.d, true))}
+    </div>}
+    {!onEff && !onE1 && !onMax && !onSets && showEff && <div className="small dim" style={{ marginTop: 4 }}>
+      {t('A fuller dot means less left in the tank. The same weight at a lower {0} is progress the line alone doesn’t show.', hd)}
+    </div>}
+  </div>
+}
 
+// The page's own card: your heaviest exercises as pictures, the chosen one's best and its last
+// sessions as bars. The name opens the sheet above.
+const PICKS = 4
+function ExerciseProgress({ S }) {
+  const p = useExerciseProgress(S)
+  if (!p.curEx) return <div className="m1-tile m1-hero">{t('Finish your first workout and your progress curves will show up here.')}</div>
+  const ex = exOr(p.curEx)
+  const top = p.exHist.slice(0, PICKS)
+  const picks = top.includes(p.curEx) ? top : [p.curEx, ...top.slice(0, PICKS - 1)]
+  const pts = p.onSets ? [] : p.chartPts.slice(-POINTS_MAX)
+  const first = pts[0]?.y, last = pts.at(-1)?.y
+  const change = pts.length > 1 ? Math.round((last - first) * 100) / 100 : 0
+  // Effort has no better direction: how close to failure a set should be depends on the plan.
+  const up = !p.onEff && change !== 0 && (p.mode === 'top' && p.exUnit === S.unit ? betterWeight(p.curEx, first, last) === last : change > 0)
+  const unit = p.onEff ? p.hd : p.onMax ? t('reps') : p.onE1 ? S.unit : p.exUnit
+  const value = p.onEff ? last : p.onMax ? p.maxBest : p.onE1 ? p.e1Best.est : p.exBest
+  const note = p.onEff ? null : p.onE1 ? unit + ', ' + t('Est. 1RM') : t('{0}, best set', unit)
+  const pick = () => openSelect({ title: t('Exercise progress'), value: p.curEx, onChange: p.setExId, options: p.options, search: p.search })
+  const details = () => useUI.getState().openSheet(() => <ExerciseProgressSheet id={p.curEx} metric={p.mode} />)
+  return <section className="m1-hero m1-exp" aria-label={t('Exercise progress')}>
+    <div className="m1-exp-picks">
+      {picks.map(id => <button key={id} type="button" className={id === p.curEx ? 'on' : ''} aria-pressed={id === p.curEx} aria-label={p.nameOf(id)} onClick={() => p.setExId(id)}><Thumb ex={exOr(id)} /></button>)}
+      <button type="button" className="m1-exp-find" onClick={pick} aria-label={t('Search exercises')}><Icon name="magnifier" /></button>
+    </div>
+    <button type="button" className="m1-exp-body" onClick={details}>
+      <span className="m1-pg-top">
+        <span className={'m1-exp-name ' + (EXIDX[p.curEx] ? exerciseNameClass(ex) : '')}>{p.nameOf(p.curEx)}</span>
+        {change !== 0 && <span className={'m1-pg-change' + (up ? ' up' : '')}><bdi dir="ltr">{(change > 0 ? '+' : '−') + fmtNum(Math.abs(change))} {unit}</bdi></span>}
+        <Icon name="chevronRight" className="chev" />
+      </span>
+      <span className="m1-pg-now"><bdi>{fmtNum(value)} <small>{note || unit}</small></bdi></span>
+      {!p.onSets && <ProgressBars points={pts} />}
+    </button>
+    {p.onSets && <><div className="chart"><LineChart points={p.perSetChart.anchors} series={p.perSetChart.series} h={150} unit={p.perSet.metric === 'reps' ? t('reps') : S.unit} /></div>
+      <SetLegend ns={p.perSetChart.ns} /></>}
+    {p.exOpts.length > 1 && <Segmented className="seg-range" value={p.mode} onChange={p.setExMetric} options={p.exOpts} />}
+  </section>
+}
+
+const SetLegend = ({ ns }) => <div className="row small m1-legend">
+  {ns.map(n => <span key={n} className="row"><i aria-hidden="true" style={{ background: SET_COLORS[n - 1] }} />{t('Set {0}', n)}</span>)}
+</div>
+
+// Body weight behind its tile: the curve over a range, the goal, and the way to log one.
+export function BodyWeightSheet() {
+  const S = useStore(s => s.S)
+  const [range, setRange] = useState(90)
+  const from = rangeStart(range)
+  const pts = S.bodyweight.map(b => ({ t: b.t || new Date(b.d).getTime(), y: b.w, d: b.d })).filter(p => p.t > from)
+  return <div className="m1v m1-detail m1-blue">
+    <div className="row between bw-head">
+      <h3>{t('Body weight')}</h3>
+      <div className="row" style={{ gap: 8 }}>
+        <Button size="sm" icon="target" onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
+        <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
+      </div>
+    </div>
+    <Segmented className="seg-range" value={range} onChange={setRange} options={rangeOptions()} />
+    <div className="chart"><LineChart points={pts} h={160} unit={S.unit} goal={S.targetW} /></div>
+    {/* every weigh-in, week by week with its average (Discord 'Weight') */}
+    {S.bodyweight.length > 0 && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
+      <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
+    </div>}
+  </div>
+}
+
+// The four numbers under the exercise card; each opens what is behind it.
+function StatTiles({ S }) {
+  const { sum } = useEffortWindow(S, EFFORT_DAYS)
+  const kind = displayScale(S)
+  const month = todayISO().slice(0, 7)
+  const inMonth = S.workouts.filter(w => workoutDay(w)?.slice(0, 7) === month).length
+  const cutoff = rangeStart(30)
+  const bw30 = S.bodyweight.filter(b => (b.t || new Date(b.d).getTime()) > cutoff)
+  const delta = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
+  const bw = lastBW(S)
+  const sheet = Body => () => useUI.getState().openSheet(() => <Body />)
+  return <div className="m1-tiles m1-stats">
+    <StatTile label={t('Week streak')} text={tn('{0} week', '{0} weeks', streakWeeks(S))} note={tn('{0} workout total', '{0} workouts total', S.workouts.length)} onClick={() => calendarSheet()} />
+    <StatTile label={t('This month')} text={tn('{0} workout', '{0} workouts', inMonth)} note={t(MONTHS_LONG[+month.slice(5) - 1])} onClick={() => calendarSheet()} />
+    <StatTile label={t('Body weight')} text={bw ? fmtNum(bw.w) + ' ' + S.unit : '–'} onClick={sheet(BodyWeightSheet)}
+      note={delta === null ? (bw ? fmtDate(bw.d, true) : t('Log')) : t('{0} in 30 days', (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmtNum(Math.abs(delta)) + ' ' + S.unit)} />
+    {(hasEffort(S) || hasEstimableEffort(S)) && <StatTile label={t('Effort')} text={sum.avg == null ? '–' : fmtNum(toScale(kind, sum.avg)) + ' ' + scaleName(kind)}
+      note={t('how close to failure')} onClick={sheet(EffortSheet)} />}
+  </div>
+}
+
+function musclesInfoSheet() {
+  useUI.getState().openSheet(() => <div className="m1v m1-detail"><h3>{t('Muscles')}</h3>
+    <p>{t('Balance shows how many sets each muscle got, next to what your plan asks for.')}</p>
+    <BodyMapLegend />
+    <p>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</p>
+    <p>{t('Strength shows retained muscle strength. Train again to reset it.')}</p>
+  </div>)
+}
+
+// How many of the last workouts the page lists; History has them all.
+const RECENT = 3
+
+// Progress = the analytics hub: how the lifts move, what the muscles got, and the history.
+export default function Stats() {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  useM1Canvas()
+  const workouts = S.workouts
+  const measured = (S.measurements || []).at(-1)
+  return <div className="m1v m1-blue stats">
+    <ScreenHeader title={t('Progress')} sub={tn('{0} workout so far', '{0} workouts so far', workouts.length)}>
+      <button className="iconbtn" onClick={() => nav('/history')} aria-label={t('History')} title={t('History')}><Icon name="history" /></button>
+    </ScreenHeader>
+
+    <div className="cols">
+      <div>
+        <ExerciseProgress S={S} />
+        <StatTiles S={S} />
+      </div>
+      {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <div>
+        <div className="m1-sec-row"><h2 className="m1-sec">{t('Muscles')}</h2>
+          <button type="button" className="iconbtn" onClick={musclesInfoSheet} aria-label={t('Details')}><Icon name="info" /></button></div>
+        <MuscleBalance S={S} />
+      </div>}
     </div>
 
-    <div className="card">
-      <h2>{t('Activity (last 12 months)')}</h2>
+    <h2 className="m1-sec">{t('Activity')}</h2>
+    <div className="card m1-heat">
       <Heatmap
         S={S}
         metric={S.heatmapMetric === 'vol' ? 'vol' : 'time'}
@@ -654,103 +815,18 @@ export default function Stats() {
       />
     </div>
 
-    {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MuscleBalance S={S} />}
-    {S.routines.length > 0 && <WeeklyPlanVolume S={S} />}
-    {workouts.length > 0 && <div className="card row between" style={{ alignItems: 'center', gap: 12 }}>
-      <div style={{ minWidth: 0 }}><h2 style={{ margin: 0 }}>{t('Structural balance')}</h2>
-        <div className="muted small" style={{ marginTop: 4 }}>{t('See which lift is holding back the rest.')}</div></div>
-      <Button size="sm" variant="tinted" trailingIcon="chevronRight" style={{ flexShrink: 0 }} onClick={() => nav('/structural-balance')}>{t('Open')}</Button>
-    </div>}
-    {workouts.length > 0 && <div className="card row between" style={{ alignItems: 'center', gap: 12 }}>
-      <div style={{ minWidth: 0 }}><h2 style={{ margin: 0 }}>{t('Progress photos')}</h2>
-        <div className="muted small" style={{ marginTop: 4 }}>{t('Every photo you kept with a workout, lined up by date. Plus a before/after slider.')}</div></div>
-      <Button size="sm" variant="tinted" trailingIcon="chevronRight" style={{ flexShrink: 0 }} onClick={() => nav('/progress-photos')}>{t('Open')}</Button>
-    </div>}
-    <div className="card row between" style={{ alignItems: 'center', gap: 12 }}>
-      <div style={{ minWidth: 0 }}><h2 style={{ margin: 0 }}>{t('Body measurements')}</h2>
-        <div className="muted small" style={{ marginTop: 4 }}>{(S.measurements || []).length
-          ? t('Last check-in {0}', fmtDate(S.measurements[S.measurements.length - 1].d, true))
-          : t('Waist, arms, body fat and anything else you measure, each with its own curve.')}</div></div>
-      <Button size="sm" variant="tinted" trailingIcon="chevronRight" style={{ flexShrink: 0 }} onClick={() => nav('/measurements')}>{t('Open')}</Button>
-    </div>
-    {(hasEffort(S) || hasEstimableEffort(S)) && <EffortCard S={S} />}
-
-    <div className="cols">
-      <div className="card">
-        <div className="row between bw-head" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>{t('Body weight')}</h2>
-          <div className="row" style={{ gap: 8 }}>
-            <Button size="sm" icon="target" style={S.targetW ? { color: 'var(--yellow)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-            <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
-          </div>
-        </div>
-        <Segmented className="seg-range" value={range} onChange={setRange}
-          options={rangeOptions()} />
-        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} /></div>
-        {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-        {S.bodyweight.length > 0 && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
-          <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
-        </div>}
-      </div>
-
-      <div className="card">
-        <h2>{t('Exercise progress')}</h2>
-        {exHist.length ? <>
-          <div className="sect-b" style={{ marginBottom: 10 }}>
-            <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
-              options={exHist.map(id => ({ value: id, label: (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id)) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
-              search={{
-                placeholder: t('Search…'),
-                label: t('Search…'),
-                emptyLabel: t('No match'),
-                match: (option, query) => matchExercise(matcherOf(option.value), query),
-              }} />
-          </div>
-          {exOpts.length > 1 && <Segmented className="seg-range" value={onMax ? 'max' : onEff ? 'effort' : onE1 ? 'e1rm' : onSets ? 'sets' : 'top'} onChange={setExMetric} options={exOpts} />}
-          <Segmented className="seg-range" value={exRange} onChange={setExRange} options={rangeOptions()} />
-          <div className="chart">
-            {rangeTooShort
-              ? <div className="empty small">{t('Fewer than two workouts in this period. Pick a longer one.')}</div>
-              : onSets
-              ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : S.unit} />
-              : onMax
-              ? <LineChart points={maxChartPts} h={150} unit={t('reps')} color="var(--blue)" />
-              : onEff
-              ? <LineChart points={effPts} h={150} unit={hd} color="var(--yellow)" invert={kind === 'rir'} />
-              : <LineChart points={chartPts} h={150} unit={exUnit} color="var(--blue)" />}
-          </div>
-          {onSets && !rangeTooShort && <div className="row small" style={{ gap: 12, flexWrap: 'wrap', marginTop: 6 }}>
-            {perSetChart.ns.map(n => <span key={n} className="row" style={{ gap: 5, alignItems: 'center' }}>
-              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: SET_COLORS[n - 1] }} />{t('Set {0}', n)}
-            </span>)}
-          </div>}
-          <div style={{ marginTop: 8 }}>{exList.map((p, i) => <div key={i} className="row between small" style={{ padding: '6px 0', borderBottom: 'var(--hair) solid var(--sep)' }}>
-            <span className="muted">{fmtDate(p.d, true)}</span><span>{p.sets.map(s => setLabel(curEx, s, p.target, speedUnit)).join('  ')}</span></div>)}</div>
-          <div className="small dim" style={{ marginTop: 8 }}>
-            {onSets ? (perSet.metric === 'reps' ? t('Reps in each working set, one line per set number') : t('Estimated 1RM of each working set, one line per set number')) : onMax ? <>{t('Most reps in a Max set per workout')} · {t('Best:')}{' '}<b className="accent">{maxBest} {t('reps')}</b></> : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}
-            {onEff || onMax || onSets ? '' : <> · {t('Best:')}{' '}<b className="accent">{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? S.unit : exUnit}</b></>}
-          </div>
-          {onSets && (perSet.drop || perSet.hidden > 0) && <div className="small dim" style={{ marginTop: 4 }}>
-            {perSet.drop && t('Where you most often drop off: set {0} ({1} of {2} workouts)', perSet.drop.n, perSet.drop.count, perSet.drop.of)}
-            {perSet.drop && perSet.hidden > 0 ? ' · ' : ''}
-            {perSet.hidden > 0 && t('Only the first {0} sets are drawn.', perSet.ns.length)}
-          </div>}
-          {onE1 && <div className="small dim" style={{ marginTop: 4 }}>
-            {t('Best estimate from {0} on {1}. An estimate, not a tested max.', fmtNum(e1Best.w) + ' ' + S.unit + ' × ' + e1Best.r, fmtDate(e1Best.d, true))}
-          </div>}
-          {!onEff && !onE1 && !onMax && !onSets && showEff && <div className="small dim" style={{ marginTop: 4 }}>
-            {t('A fuller dot means less left in the tank. The same weight at a lower {0} is progress the line alone doesn’t show.', hd)}
-          </div>}
-        </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
-      </div>
-    </div>
-
     {workouts.length > 0 && <>
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {workouts.length}</Button>
-      </div>
-      <div className="list">{[...workouts].reverse().slice(0, 6).map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
+      <div className="m1-sec-row"><h2 className="m1-sec">{t('Recent workouts')}</h2>
+        <button type="button" className="m1-sec-link" onClick={() => nav('/history')}>{t('All')} {fmtNum(workouts.length)}</button></div>
+      <div className="list m1-recent">{[...workouts].reverse().slice(0, RECENT).map(w => <WorkoutRow key={w.id} w={w} pictured onClick={() => workoutDetailSheet(w)} />)}</div>
     </>}
-  </>
+
+    <h2 className="m1-sec">{t('More')}</h2>
+    <div className="sect-b">
+      {S.routines.length > 0 && <Row title={t('Weekly muscle volume')} value={t('From your plan')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <WeeklyPlanVolume />)} />}
+      {workouts.length > 0 && <Row title={t('Structural balance')} value={t('Weakest lift')} accessory="chevron" onClick={() => nav('/structural-balance')} />}
+      {workouts.length > 0 && <Row title={t('Progress photos')} value={t('By date')} accessory="chevron" onClick={() => nav('/progress-photos')} />}
+      <Row title={t('Body measurements')} value={measured ? fmtDate(measured.d, true) : null} accessory="chevron" onClick={() => nav('/measurements')} />
+    </div>
+  </div>
 }
