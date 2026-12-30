@@ -5,7 +5,7 @@ import { MUSCLE_NAME } from '../../lib/muscles.js'
 // "chest, shoulders and triceps", in the reader's language. English lowers the names mid-sentence;
 // the other languages set them after a colon, where their own casing stands.
 export const listOf = muscles => {
-  const names = muscles.map(m => t(MUSCLE_NAME[m] || m)).map(n => (getLang() === 'en' ? n.toLowerCase() : n))
+  const names = muscles.map(m => t(MUSCLE_NAME[m] || m)).map(n => (getLang() === 'en' ? n.toLowerCase() : n.charAt(0).toLowerCase() + n.slice(1)))
   try { return new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(names) } catch { return names.join(', ') }
 }
 

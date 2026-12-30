@@ -1524,7 +1524,7 @@ function MuscleFacts({ ex }) {
   const facts = detailFacts(ex)
   return <dl className="exdetail-facts">
     {[[t('Works'), facts.works], [t('Also'), facts.also], [t('Equipment'), facts.equipment]].map(([k, v]) => v.length > 0 && <div key={k}>
-      <dt>{k}</dt><dd>{v.map((w, i) => <Fragment key={w}>{i > 0 && ', '}{w}{facts.share[w] && <small> {facts.share[w]}</small>}</Fragment>)}</dd>
+      <dt>{k}</dt><dd>{v.map((w, i) => <Fragment key={w}>{i > 0 && <span className="vh">, </span>}<span>{w}{facts.share[w] && <small> {facts.share[w]}</small>}</span></Fragment>)}</dd>
     </div>)}
   </dl>
 }

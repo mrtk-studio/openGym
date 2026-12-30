@@ -32,7 +32,7 @@ export default function TodayHero({ names, count, focus, minutes, exercises, res
     </div>
     <div className="m1-hero-meta">
       <span>{focusLine(count, focus)}</span>
-      {status && ' · '}{status && <span className="m1-status">{done && <Icon name="checkCircle" />}{status}</span>}
+      {status && <span className="vh"> · </span>}{status && <span className="m1-status">{done && <Icon name="checkCircle" />}{status}</span>}
     </div>
     <ExerciseStrip exercises={exercises} onOpen={onOpenExercise} />
     <button className="m1-hero-cta" onClick={onStart}>

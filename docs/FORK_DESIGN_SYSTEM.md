@@ -554,3 +554,14 @@ The other upstream packs stay in `frontend/src/locales/` exactly as upstream has
 - Progress has no sticky section index: our Progress screen is short enough without it, so upstream's `StatsIndex` stays out.
 - Today has no body-weight chart; the chart opens from the body-weight tile on Progress.
 - The exercise page lists what an exercise works, what it also works and its equipment as three facts, in place of upstream's tags.
+
+## 24. One look on every screen
+
+- The base tokens (`--bg`, `--surface*`) carry the M1 canvas and surfaces, so History, the routine
+  editor, the Coach, sheets, dialogs and the strip behind the clock match Today. Keep them when an
+  update changes the `:root` blocks, and the `theme-color` in `App.jsx`.
+- `.btn.primary` is the action red, second actions are neutral. The accent setting colours what is
+  done, chosen or measured, not buttons.
+- During a rest, Complete set stays above the timer: `WorkoutMediaPeek` measures what the card needs
+  and sizes the picture from it, and `.m1-act-go` is sticky when a very short screen still runs out.
+  `.workout-swipe-surface` must stay `overflow:clip` for that to work.
