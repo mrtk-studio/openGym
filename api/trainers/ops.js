@@ -224,6 +224,7 @@ export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
           if (!ids.includes(o.id)) continue;
           rec.inverse.push({ list: 'week', key: day, value: clone(v) });
           setWeek(S, day, ids.filter(x => x !== o.id), t);
+          rec.touched.push({ list: 'week', key: day });
         }
         putEntry(S, 'routines', o.id, null, t);
         rec.summary = { kind: o.op, name: before.name, id: o.id };

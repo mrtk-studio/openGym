@@ -232,7 +232,10 @@ export function project(S, levels, { today, before = null, limit = 20, nutrition
   if (on(levels, 'metrics')) out.metrics = { ...summarize(S, levels, { today }), stats: stats(S, levels, today) };
   if (on(levels, 'workouts')) {
     const all = dated(S).filter(w => !before || w.d < before);
-    const page = all.slice(0, Math.max(1, Math.min(100, limit)));
+    // The next page starts before a date, so a day is never split: the page runs to the end of its last day.
+    let end = Math.max(1, Math.min(100, limit));
+    while (end < all.length && all[end].d === all[end - 1].d) end++;
+    const page = all.slice(0, end);
     const notes = on(levels, 'notes');
     out.workouts = { list: page.map(w => cleanWorkout(w, { notes })), next: all.length > page.length ? page[page.length - 1].d : null };
     for (const w of page) for (const e of records(w.entries)) exIds.add(e.id);

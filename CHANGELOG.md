@@ -7,6 +7,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 ## Unreleased
 
 - A training note on Today, under Progress: why a weight goes up or backs off, a lift that keeps improving, or a Coach result waiting for you. It works with the Coach switched off, and Customize can move or hide it.
+- Trainers: "Show older" no longer skips a workout logged on the same day as the last one shown.
+- Trainers: undoing a routine your trainer removed asks first if you have since planned something else on that weekday.
+- Security updates for the packages the app and the server ship with.
 
 ## v1.4.6 (2026-11-30)
 

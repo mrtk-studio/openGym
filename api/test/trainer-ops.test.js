@@ -74,6 +74,31 @@ test('routine.remove takes it off the week too; undo brings both back', () => {
   assert.throws(() => applyOps(base(), cleanOps([{ op: 'week.set', day: 2, ids: ['nope'] }]), { by, t: 1 }), /no such routine/);
 });
 
+test('routine.remove fingerprints the weekdays it changed, so a later edit of one is noticed', () => {
+  const S = base();
+  const [rec] = applyOps(S, cleanOps([{ op: 'routine.remove', id: 'r1' }]), { by, t: 50 });
+  const fp = fingerprintOf(S, rec.touched);
+  S.week[1] = ['r2'];                                      // the member plans something else that day
+  assert.notDeepEqual(fingerprintOf(S, rec.touched), fp);
+});
+
+test('paging the workouts never drops one that shares its day with the page break', () => {
+  const S = { ...base(), workouts: [
+    { id: 'a', d: '2026-11-03', start: 1, entries: [] },
+    { id: 'b', d: '2026-11-02', start: 3, entries: [] },
+    { id: 'c', d: '2026-11-02', start: 2, entries: [] },
+    { id: 'd', d: '2026-11-01', start: 1, entries: [] },
+  ] };
+  const seen = [];
+  let before = null;
+  do {
+    const { list, next } = project(S, { workouts: 'view' }, { today: '2026-11-04', limit: 2, before }).workouts;
+    seen.push(...list.map(w => w.id));
+    before = next;
+  } while (before);
+  assert.deepEqual(seen, ['a', 'b', 'c', 'd']);
+});
+
 test('a routine.put origin is cleaned, and can only name the trainer who sends it', () => {
   const routine = { name: 'Push', ex: [{ id: 'bench' }] };
   // A library origin never comes from a trainer.
