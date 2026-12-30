@@ -65,7 +65,7 @@ export function volumeOf(S, iso) {
 /** The most-trained lift of the last twelve weeks that has a trend to show. */
 function mainLift(S, iso) {
   const since = shiftDays(iso, -LOOKBACK_DAYS)
-  const ids = new Set(S.workouts.filter(w => w.d >= since && w.d <= iso).flatMap(w => (w.entries || []).map(e => e.id)))
+  const ids = new Set(S.workouts.filter(w => w.d >= since && w.d <= iso).flatMap(w => (w.entries || []).map(e => e?.id)))
   let best = null
   for (const id of ids) {
     if (!EXIDX[id]) continue

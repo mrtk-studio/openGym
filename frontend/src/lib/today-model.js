@@ -7,6 +7,7 @@ import { effectiveRoutines, exLine, nextTrainingDay, streakWeeks, workoutDuratio
 import { dateLocale, t } from './i18n.js'
 import { MUSCLE_NAME, loadOfRoutine, musclesOf } from './muscles.js'
 import { queueOf, weekTally } from './queue.js'
+import { buildPlannedEntry } from './session-start.js'
 import { speedUnitOf } from './speed.js'
 import { progressOf, recoveryOf, volumeOf, weekDays } from './today-metrics.js'
 import { todayNote } from './today-note.js'
@@ -18,7 +19,7 @@ const heaviest = weights => Object.entries(weights).filter(([slug, w]) => w > 0 
 const capitalised = text => text.charAt(0).toUpperCase() + text.slice(1)
 
 /**
- * Today's routines, and the session that finished them, if one did. The last session logged
+ * Today's routines, those `left` to train, and the session that finished them, if one did. The last session logged
  * today wins, so a second one names itself. Only once the plan is covered, though: a freestyle
  * session on a planned day, or the rotation's first session done when its next one is today's
  * too, still leaves something to do. A queue session is never covered by an earlier workout:
@@ -29,7 +30,8 @@ export function todayStatus(S, iso) {
   const loggedToday = S.workouts.filter(w => w.d === iso)
   const queueIds = queueOf(S)?.ids || []
   const covered = id => !queueIds.includes(id) && loggedToday.some(w => routineIdsOf(w).includes(id))
-  return { routines, logged: (routines.every(r => covered(r.id)) && loggedToday.at(-1)) || null }
+  const left = routines.filter(r => !covered(r.id))
+  return { routines, left, logged: (!left.length && loggedToday.at(-1)) || null }
 }
 
 /** The usual length of this session: the median of its last five, or null before the first. */
@@ -48,6 +50,10 @@ function exerciseOf(S, cfg) {
     equipment: ex.eq ? capitalised(t(ex.eq)) : '', prescription: exLine(cfg, S.unit, speedUnitOf(S))
   }
 }
+
+/** The exercise as the session will open it: at the weight and reps the engine prescribes. */
+const opening = (S, cfg, routine) =>
+  buildPlannedEntry(S, cfg, routine, { noProg: routine.excludeFromProgression === true }).target
 
 const clock = ms => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -75,14 +81,14 @@ function sessionOf(active, now) {
  */
 export function todayModel(S, { now, user, pending }) {
   const iso = isoOf(new Date(now))
-  const { routines, logged } = todayStatus(S, iso)
+  const { routines, left, logged } = todayStatus(S, iso)
   // An open editor on a saved workout holds S.active too (lib/session-edit.js), but nobody is
   // training: the day is still whatever it was.
   const active = S.active && !S.active.editingWorkoutId ? S.active : null
   // While training, the screen is about that session, which need not be today's plan.
   const shown = active
     ? [{ name: active.name, ex: (active.entries || []).map(e => ({ ...e.target, id: e.id })) }]
-    : routines
+    : routines.map(r => ({ ...r, ex: (r.ex || []).filter(cfg => EXIDX[cfg.id]).map(cfg => opening(S, cfg, r)) }))
   const exercises = shown.flatMap(r => r.ex || []).filter(cfg => EXIDX[cfg.id])
   const state = active ? 'active'
     : !S.routines.length && !S.workouts.length ? 'new'
@@ -107,7 +113,7 @@ export function todayModel(S, { now, user, pending }) {
       rest: logged ? { title: t('Workout done'), detail: logged.name || '' } : { title: t('Rest day'), detail: '' },
       nextWorkout: next && { name: next.routines.map(r => r.name).join(' + '), whenLabel: t(DAYN[next.weekday]) },
       week: weekDays(S, iso),
-      coach: todayNote(S, { routines, pending, trained: !!logged, now })
+      coach: todayNote(S, { routines, left, pending, now })
     },
     derived: {
       week: { done, goal: planned },

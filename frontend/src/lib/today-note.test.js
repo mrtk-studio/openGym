@@ -5,7 +5,7 @@ import { NOW, bench, push, log, profile } from './today-fixtures.js'
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
 afterEach(() => vi.useRealTimers())
 
-const ctx = (over = {}) => ({ routines: [push], pending: null, trained: false, ...over })
+const ctx = (over = {}) => ({ routines: [push], left: over.routines || [push], pending: null, ...over })
 const review = changes => ({ id: 'p', kind: 'review', changes })
 const setsChange = (exId, id = 'c1') => ({ id, type: 'sets', target: { routineId: 'push', exId }, before: 3, after: 4, why: 'x' })
 const cleared = () => profile({ workouts: [log('2026-12-28', 100, 8)] })
@@ -42,11 +42,11 @@ it('ignores a Coach result of a kind it does not know', () => {
 })
 it('reports a run of rising sessions once today is trained', () => {
   const S = rising(['2026-12-21', '2026-12-23', '2026-12-28', '2026-12-30'])
-  expect(todayNote(S, ctx({ trained: true }))).toMatchObject({ source: 'history', title: 'Training note', text: 'Barbell Bench Press is up 3 sessions in a row.' })
+  expect(todayNote(S, ctx({ left: [] }))).toMatchObject({ source: 'history', title: 'Training note', text: 'Barbell Bench Press is up 3 sessions in a row.' })
 })
 it('does not call two rises a run, nor revive an old one', () => {
-  expect(todayNote(rising(['2026-12-21', '2026-12-23', '2026-12-28']), ctx({ trained: true }))).toBeNull()
-  expect(todayNote(rising(['2026-11-02', '2026-11-04', '2026-11-06', '2026-11-08']), ctx({ routines: [], trained: false }))).toBeNull()
+  expect(todayNote(rising(['2026-12-21', '2026-12-23', '2026-12-28']), ctx({ left: [] }))).toBeNull()
+  expect(todayNote(rising(['2026-11-02', '2026-11-04', '2026-11-06', '2026-11-08']), ctx({ routines: [] }))).toBeNull()
 })
 it('finds a rising lift on a rest day', () => {
   expect(todayNote(rising(['2026-12-21', '2026-12-23', '2026-12-26', '2026-12-28']), ctx({ routines: [] })).source).toBe('history')
@@ -60,4 +60,7 @@ it('welcomes someone who has logged nothing', () => {
 it('gives no weight advice for a routine kept out of progression', () => {
   const rehab = { ...push, excludeFromProgression: true }
   expect(todayNote(profile({ routines: [rehab], workouts: [log('2026-12-28', 100, 8)] }), ctx({ routines: [rehab] }))).toBeNull()
+})
+it('gives no advice about the half of a combined day already done', () => {
+  expect(todayNote(cleared(), ctx({ routines: [push, { id: 'legs', name: 'Legs', ex: [] }], left: [{ id: 'legs', name: 'Legs', ex: [] }] }))).toBeNull()
 })

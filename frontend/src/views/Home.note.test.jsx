@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { isoOf } from '../lib/format.js'
 import { setLang } from '../lib/i18n.js'
+import { CONSENT_VERSION } from '../lib/coach.js'
 import { useCoachStatus } from '../lib/coach-api.js'
 import { log, profile, push } from '../lib/today-fixtures.js'
 import Home from './Home.jsx'
@@ -49,12 +50,26 @@ it('shows the progression note with the Coach off', () => {
 it('opens the Coach when a review is waiting', () => {
   const change = { id: 'c1', type: 'sets', target: { routineId: push.id, exId: '0025' }, before: 3, after: 4, why: 'x' }
   useCoachStatus.mockReturnValue({ pending: { id: 'p', kind: 'review', changes: [change] } })
-  setS({}, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
+  setS({ coach: { consent: { agreedAt: 1, version: CONSENT_VERSION } } }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
   mount()
   expect(useCoachStatus).toHaveBeenCalledWith(true)
   expect(note().textContent).toContain('Coach has 1 suggestion for your plan.')
   act(() => note().querySelector('button').click())
   expect(nav).toHaveBeenCalledWith('/coach')
+})
+it('does not poll the Coach for someone who never agreed to it', () => {
+  setS({ coach: null }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
+  mount()
+  expect(useCoachStatus).toHaveBeenCalledWith(false)
+  expect(useCoachStatus).not.toHaveBeenCalledWith(true)
+})
+it.each([
+  ['an empty entry', [null]],
+  ['an entry without sets', [{ id: '0025' }]],
+])('keeps Home up when the history holds %s', (_, entries) => {
+  setS({ workouts: [log(yesterday(), 100, 8, { entries })] })
+  mount()
+  expect(host.querySelector('.today-row')).not.toBeNull()
 })
 it('leaves Home alone when there is no note', () => {
   setS({ workouts: [log(yesterday(), 100, 5)] })

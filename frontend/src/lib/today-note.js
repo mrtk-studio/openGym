@@ -45,7 +45,7 @@ function progressionNote(S, routines) {
 /** A lift whose estimated 1RM rose session after session, today's lifts first. */
 function runNote(S, routines, now) {
   const since = now - RUN_FRESH_DAYS * DAY
-  const recent = [...S.workouts].reverse().flatMap(w => (w.entries || []).map(e => e.id))
+  const recent = [...S.workouts].reverse().flatMap(w => (w.entries || []).map(e => e?.id))
   for (const id of new Set([...routines.flatMap(r => (r.ex || []).map(c => c.id)), ...recent])) {
     if (!EXIDX[id]) continue
     const points = e1rmSeries(S, id).sort((a, b) => a.t - b.t)
@@ -58,13 +58,14 @@ function runNote(S, routines, now) {
 }
 
 /**
- * `routines` are today's, `pending` is the Coach result waiting for an answer (useCoachStatus),
- * and `trained` says today's session is already logged, when advice about it comes too late.
+ * `routines` are today's and `left` those of them not trained yet (lib/today-model.js
+ * todayStatus): advice about a session already logged comes too late. `pending` is the Coach
+ * result waiting for an answer (useCoachStatus).
  */
-export function todayNote(S, { routines, pending, trained, now = Date.now() }) {
+export function todayNote(S, { routines, left, pending, now = Date.now() }) {
   return coachNote(S, pending)
     || (!S.workouts.length && training('start', t('Your progress will appear as you log workouts.')))
-    || (!trained && progressionNote(S, routines))
+    || progressionNote(S, left)
     || runNote(S, routines, now)
     || null
 }

@@ -25,7 +25,7 @@ it('offers the planned routine', () => {
   expect(m.state).toBe('planned')
   expect(m.existing.profile).toMatchObject({ greeting: 'Hi Robin', initial: 'R' })
   expect(m.existing.routine).toEqual({ name: 'Push', muscles: 'Chest · Shoulders · Triceps', exerciseCount: 1, durationLabel: '60 min' })
-  expect(m.existing.exercises).toEqual([expect.objectContaining({ id: '0025', name: 'Barbell Bench Press', equipment: 'Barbell', prescription: '3 × 8' })])
+  expect(m.existing.exercises).toEqual([expect.objectContaining({ id: '0025', name: 'Barbell Bench Press', equipment: 'Barbell', prescription: '3 × 8 · 102.5 kg' })])
   expect(m.derived.week).toEqual({ done: 1, goal: 1 })
   expect(m.existing.coach.source).toBe('progression')
 })
@@ -73,8 +73,20 @@ it('does not mistake editing an old workout for training', () => {
 })
 it('reports today’s routines and the session that covered them', () => {
   const done = log(ISO, 100, 8)
-  expect(todayStatus(profile({ workouts: [done] }), ISO)).toEqual({ routines: [push], logged: done })
+  expect(todayStatus(profile({ workouts: [done] }), ISO)).toEqual({ routines: [push], left: [], logged: done })
   expect(todayStatus(profile(), ISO).logged).toBeNull()
+})
+it('keeps what is left of a half-finished combined day', () => {
+  const S = profile({ routines: [push, pull], week: { 3: ['push', 'pull'] }, workouts: [log(ISO, 100, 8)] })
+  expect(todayStatus(S, ISO)).toEqual({ routines: [push, pull], left: [pull], logged: null })
+  expect(model(S).existing.coach).toBeNull()
+})
+it('shows the weight the session will open with, not the one the plan was written at', () => {
+  const at60 = { ...push, ex: [{ ...bench, weight: 60 }] }
+  const workouts = [log('2026-12-28', 100, 8)]
+  const shown = r => model(profile({ routines: [r], workouts })).existing.exercises[0].prescription
+  expect(shown(at60)).toBe('3 × 8 · 102.5 kg')
+  expect(shown({ ...at60, excludeFromProgression: true })).toBe('3 × 8 · 60 kg')
 })
 it('never changes the profile it reads', () => {
   const S = profile({ workouts: [log('2026-12-28', 100, 8)] }), before = structuredClone(S)

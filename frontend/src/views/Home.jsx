@@ -11,7 +11,7 @@ import QueueRow from '../components/QueueRow.jsx'
 import TodayNote from '../components/TodayNote.jsx'
 import { todayStatus } from '../lib/today-model.js'
 import { todayNote } from '../lib/today-note.js'
-import { coachAvailable } from '../lib/coach.js'
+import { coachAvailable, hasConsent } from '../lib/coach.js'
 import { useCoachStatus } from '../lib/coach-api.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
@@ -57,13 +57,16 @@ export default function Home() {
   const wkStart = new Date(today)
   wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
   const doneDays = new Set(S.workouts.map(w => w.d))
-  // The note works without the Coach, and an instance that has none is never asked about it.
-  const { pending } = useCoachStatus(coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }))
+  // The note works without the Coach. The status is polled only for someone who agreed to use
+  // it: nothing can be waiting for anyone else.
+  const { pending } = useCoachStatus(coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }) && hasConsent(S))
   const iso = todayISO()
   const langV = useLang()   // the note is kept between renders, but not across a language change
   const note = useMemo(() => {
-    const { routines, logged } = todayStatus(S, iso)
-    return todayNote(S, { routines, pending, trained: !!logged })
+    const { routines, left } = todayStatus(S, iso)
+    // It reads the whole history, and a backup can bring in an entry the engine cannot read.
+    // An optional line must not take the first screen down with it.
+    try { return todayNote(S, { routines, left, pending }) } catch { return null }
   }, [S, iso, pending, langV])
   // The Welcome card below already greets a profile with nothing in it.
   const welcoming = !S.routines.length && !S.active
