@@ -16,7 +16,7 @@ import { setLang } from '../lib/i18n.js'
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '',
+  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', exerciseDetailSheet: vi.fn(),
 }))
 
 const routines = [
@@ -55,8 +55,25 @@ const mount = () => act(() => root.render(<Home />))
 const chips = () => [...host.querySelectorAll('.queue .chip')]
 const chipTexts = () => chips().map(c => c.textContent)
 const status = () => host.querySelector('.queue .queue-status')?.textContent
-const todayTitle = () => host.querySelector('.today-row .ttl')?.textContent
-const card = () => [...host.querySelectorAll('.card .muted.small')].map(e => e.textContent).find(x => x.includes('this week'))
+// A planned day is the M1 hero now (components/today/TodayHero.jsx), every other state still the
+// legacy row. Both are read back into the words the row always used, so the expectations below
+// stay what they were: the routines joined, "(done)" on a covered day, "· rescheduled" on an override.
+const heroTitle = () => {
+  const h = host.querySelector('.m1-hero')
+  if (!h) return undefined
+  const names = [...h.querySelectorAll('.m1-hero-title, .m1-hero-names li')].map(e => e.textContent).join(' + ')
+  return names + (h.classList.contains('done') ? ' (done)' : '') + (h.querySelector('.m1-status')?.textContent === 'Rescheduled' ? ' · rescheduled' : '')
+}
+// Rest is its own calm hero (components/today/TodayRestHero.jsx); a freestyle workout done on it reads "(done)".
+const restTitle = () => host.querySelector('.m1-rest') ? (host.querySelector('.m1-rest-line .icn') ? 'Rest day (done)' : 'Rest day') : undefined
+const todayTitle = () => heroTitle() ?? restTitle()
+// The week's tally is on the hero's tile in every state; the running total is
+// the streak tile's. Both are read back into the line the streak card used to carry.
+const card = () => {
+  const tile = host.querySelector('.m1-tile-week .m1-metric')?.textContent
+  const total = host.querySelector('.m1-streak').textContent.replace(/^\D*\d+(?=\d+ workout)/, '').match(/\d+ workouts? total/)?.[0]
+  return tile ? `${tile} this week · ${total}` : undefined
+}
 
 describe('Home — coach week progress row', () => {
   it('replaces the weekday dots with one chip per session, in slot order, and lights the first', () => {
@@ -115,16 +132,18 @@ describe('Home — coach week progress row', () => {
     expect(status()).toBe('Next week starts ' + fmtDate(startsOn, true))
     expect(chipTexts()[0]).toBe('US W1 D1Up next')
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.today-row .ss').textContent).toMatch(/^Next session: \w+, US W1 D1$/)
+    expect(host.querySelector('.m1-next-name').textContent).toBe('US W1 D1')
+    expect(host.querySelector('.m1-when').textContent).toMatch(/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/)
   })
 
-  it('a rotation-managed queue never names a weekday on its empty gap — the row above already says what is next', () => {
+  it('a rotation-managed queue never names a weekday on its empty gap — the rest hero gives the date', () => {
     const startsOn = daysFromToday(2)
     setS({ queue: queue({ startsOn, rotationId: 'r1' }) })
     mount()
     expect(status()).toBe('Next week starts ' + fmtDate(startsOn, true))
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.today-row .ss')).toBeNull()
+    expect(host.querySelector('.m1-next-name').textContent).toBe('US W1 D1')
+    expect(host.querySelector('.m1-when').textContent).toBe(fmtDate(startsOn, true))
   })
 
   it('Rotation chosen with nothing built yet hides the weekday strip and offers an empty state instead', () => {
@@ -135,7 +154,7 @@ describe('Home — coach week progress row', () => {
     expect(host.querySelector('.queue')).toBeNull()
     expect(host.textContent).toContain('No rotation yet')
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.today-row .ss')).toBeNull()
+    expect(host.querySelector('.m1-next')).toBeNull()
   })
 
   it('a complete week says so, every chip is inert, and the day goes back to the weekday plan', () => {
@@ -198,7 +217,7 @@ describe('Home — coach week progress row', () => {
     const since = Date.now() - 10 * 86400000, start = since + 3600000
     setS({ queue: queue({ since, startsOn: daysFromToday(-9) }), workouts: [{ ...logged('d1'), d: isoOf(new Date(start)), start, end: start + 3600000 }] })
     mount()
-    expect(card()).toMatch(/^1 \/ 3 this week · 1 workout total$/)
+    expect(card()).toMatch(/^1 of 3 this week · 1 workout total$/)
   })
 
   it('the streak card counts your own day beside the coach week, planned and done', () => {
@@ -206,7 +225,7 @@ describe('Home — coach week progress row', () => {
     const core = { id: 'w-own', d: todayISO(), start: now - 3600000, end: now, routineIds: ['own'], routineId: 'own', name: 'Core', entries: [] }
     setS({ week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core] })
     mount()
-    expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 / 3')
   })
 
@@ -219,7 +238,7 @@ describe('Home — coach week progress row', () => {
       week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core],
     })
     mount()
-    expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 of 3 done this round.')
   })
 
@@ -232,8 +251,11 @@ describe('Home — coach week progress row', () => {
 })
 
 describe('Home — a session pinned to a day', () => {
-  it('a fulfilled pin — pinned to today, done on an earlier day — reads as no override on the today row', () => {
-    setS({ dayPlan: { [todayISO()]: 'd1' }, workouts: [logged('d1')] })
+  it('a fulfilled pin — pinned to today, done on an earlier day of this week — reads as no override on the today row', () => {
+    // Yesterday and today share a week that starts on Sunday, unless today is Sunday.
+    const yesterday = daysFromToday(-1), start = new Date(yesterday + 'T12:00:00').getTime()
+    const done = { ...logged('d1'), d: yesterday, start, end: start + 3600000 }
+    setS({ dayPlan: { [todayISO()]: 'd1' }, workouts: [done], weekStart: new Date().getDay() === 0 ? 1 : 0 })
     mount()
     expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
     expect(status()).toBe('Next: US W1 D2, today')
@@ -279,6 +301,42 @@ describe('Home — a session pinned to a day', () => {
     expect(status()).toBe('Next: US W1 D2 · ' + fmtDate(daysFromToday(1), true))
   })
 
+  it('a session the pass already did, planned for today in a later week, is today\'s, and the line says so', () => {
+    const start = Date.now() - 9 * 86400000
+    const old = { ...logged('d1'), d: daysFromToday(-9), start, end: start + 3600000 }
+    setS({ queue: queue({ since: start - 3600000, startsOn: daysFromToday(-9) }), dayPlan: { [todayISO()]: 'd1' }, workouts: [old] })
+    mount()
+    expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
+    expect(status()).toBe('Next: US W1 D1, today')
+    expect(todayTitle()).toBe('US W1 D1 · rescheduled')
+  })
+
+  it('with today\'s plan trained, the line names the next day the calendar plans', () => {
+    const on = daysFromToday(8)
+    const now = Date.now() - 60000
+    const today = { id: 'w-today', d: todayISO(), start: now, end: now + 1000, routineIds: ['own'], routineId: 'own', name: 'Core', entries: [] }
+    setS({ dayPlan: { [todayISO()]: 'own', [on]: 'd1' }, workouts: [today] })
+    mount()
+    expect(status()).toBe('Next: US W1 D1 · ' + fmtDate(on, true))
+  })
+
+  it('a strict pass started after a session today: that session is still due today, and the line says so', () => {
+    const since = Date.now() - 60000, start = since - 3600000
+    const before = { id: 'w-before', d: todayISO(), start, end: start + 1000, routineIds: ['d1'], routineId: 'd1', name: 'US W1 D1', entries: [] }
+    setS({ queue: queue({ since, startsOn: todayISO(), strict: true }), dayPlan: { [daysFromToday(8)]: 'd3' }, workouts: [before] })
+    mount()
+    expect(chipTexts()[0]).toBe('US W1 D1Up next')
+    expect(status()).toBe('Next: US W1 D1, today')
+  })
+
+  it('a session done today leaves today named while the next one is still due today', () => {
+    const now = Date.now() - 60000
+    const today = { id: 'w-today', d: todayISO(), start: now, end: now + 1000, routineIds: ['d1'], routineId: 'd1', name: 'US W1 D1', entries: [] }
+    setS({ dayPlan: { [daysFromToday(8)]: 'd3' }, workouts: [today] })
+    mount()
+    expect(status()).toBe('Next: US W1 D2, today')
+  })
+
   it('tapping a pinned chip starts that routine alone, today', () => {
     setS({ dayPlan: { [daysFromToday(2)]: 'd1' } })
     mount()
@@ -293,7 +351,7 @@ describe('Home — a session pinned to a day', () => {
 describe('Home — the today row follows today\'s plan, not just the last session', () => {
   const today = todayISO()
   const at = (id, start, name) => ({ id: 'w-' + id + start, d: today, start, end: start + 1000, routineIds: id ? [id] : [], routineId: id, name: name || routines.find(r => r.id === id).name, entries: [] })
-  const tag = () => host.querySelector('.today-row .tag')?.textContent
+  const tag = () => (host.querySelector('.m1-hero') ? (host.querySelector('.m1-hero.done') ? 'Done' : 'Start') : undefined)
 
   it('a queue session done today: the row offers the next one, like the progress row', () => {
     setS({ workouts: [at('d1', Date.now() - 3600000)] })

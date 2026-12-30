@@ -9,14 +9,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { startFlow } from '../sheets.jsx'
+import { startPickerSheet } from '../components/StartSheets.jsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
 vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
 }))
+
+vi.mock('../components/StartSheets.jsx', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
 
 const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '0025' }] }]
 
@@ -48,10 +51,10 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     expect(door()).toBeTruthy()
   })
 
-  it('opens the Start screen without starting anything', () => {
+  it('opens the start picker (#930) without starting anything', () => {
     setS(); mount()
     act(() => { door().dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(nav).toHaveBeenCalledWith('/workout')
+    expect(startPickerSheet).toHaveBeenCalled()
     expect(startFlow).not.toHaveBeenCalled()
   })
 
@@ -69,18 +72,21 @@ describe('Home — the way to the Start screen when a plan already owns today', 
   it('reads an open editor on a saved workout as an edit, not as a session in progress', () => {
     setS({ active: { id: 'w', name: 'Push', start: 1000, cur: 0, entries: [], editingWorkoutId: 'w' } })
     mount()
-    const row = host.querySelector('.today-row')
-    expect(row.querySelector('.ttl').textContent).toBe('Push')
-    expect(row.querySelector('.tag').textContent).toBe('Edit')
-    act(() => { row.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    const hero = host.querySelector('.m1-hero.quiet')
+    expect(hero.querySelector('.m1-hero-title').textContent).toBe('Push')
+    expect(hero.textContent).not.toContain('in progress')
+    expect(hero.querySelector('.m1-hero-cta').textContent).toBe('Edit workout')
+    act(() => { hero.querySelector('.m1-hero-cta').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(nav).toHaveBeenCalledWith('/workout')
   })
 
-  it('still reads a running session as in progress', () => {
+  it('still reads a running session as in progress, and Resume goes to the workout', () => {
     setS({ active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     mount()
-    const row = host.querySelector('.today-row')
-    expect(row.querySelector('.ttl').textContent).toBe('Push (in progress)')
-    expect(row.querySelector('.tag').textContent).toBe('Resume')
+    const hero = host.querySelector('.m1-hero.m1-active')
+    expect(hero.querySelector('.m1-hero-title').textContent).toBe('Push')
+    expect(hero.getAttribute('aria-label')).toBe('Workout in progress')
+    act(() => { hero.querySelector('.m1-hero-cta').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(nav).toHaveBeenCalledWith('/workout')
   })
 })

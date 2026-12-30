@@ -71,7 +71,7 @@ describe('Plan — How you train', () => {
   it('nothing saved: Fixed Week with the weekdays, and no rotation buttons of its own', () => {
     mount()
     expect(selectedMode()).toBe('Fixed Week')
-    expect(headings()).toContain('This week')
+    expect(headings()).toContain('Every week')
     expect(subtitle()).toBe('Your weekly routine')
     expect(rows()).toEqual([])
     // the old duplicate controls are gone: the mode control is the one way in and out
@@ -87,7 +87,7 @@ describe('Plan — How you train', () => {
     remount()
     expect(selectedMode()).toBe('Rotation')
     expect(headings()).toContain('The loop')
-    expect(headings()).not.toContain('This week')
+    expect(headings()).not.toContain('Every week')
     expect(host.textContent).toContain('No rotation yet.')
     // the subtitle stops saying "weekly" once you train in a loop
     expect(subtitle()).toBe('Your routines in a loop')
@@ -167,12 +167,14 @@ describe('Plan — the loop', () => {
     expect(host.textContent).toContain('1 of 2 done this round.')
   })
 
-  it('adding a routine offers only the ones not in the loop, and saves the pass', () => {
+  it('adding offers a rest day and every routine, the ones in the loop already as a repeat (#536)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
     const items = menuSheet.mock.calls[0][0].items
-    expect(items.map(i => i.label)).toEqual(['C'])
-    act(() => items[0].onClick())
+    expect(items.map(i => i.label)).toEqual(['Rest day', 'A', 'B', 'C'])
+    expect(items[1].sub).toMatch(/adds it again/)
+    expect(items[3].sub).toBeUndefined()
+    act(() => items[3].onClick())
     expect(mocks.S.queue.ids).toEqual(['a', 'b', 'c'])
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
   })
@@ -306,7 +308,7 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(mocks.S.queue).toBe(null)
     expect(mocks.S.scheduleMode).toBe('week')
     remount()
-    expect(headings()).toContain('This week')
+    expect(headings()).toContain('Every week')
     pickMode('Rotation')
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
   })
@@ -325,15 +327,17 @@ describe('Plan — someone else’s queue, and a broken one', () => {
 })
 
 describe('Plan — Schedule extras', () => {
-  it('links to the weekly muscle volume in Stats', () => {
-    mount()
-    click(byLabel('Weekly muscle volume') || [...host.querySelectorAll('.plan-link button')][0])
-    expect(mocks.nav).toHaveBeenCalledWith('/stats?focus=weekly-volume')
+  it('leads with today: its routine opens the editor, and the week’s dots are there', () => {
+    mount({ week: { [new Date().getDay()]: ['c'] } })
+    expect(host.querySelector('.m1-hero-title').textContent).toBe('C')
+    click(byLabel('Open routine'))
+    expect(mocks.nav).toHaveBeenCalledWith('/plan/r/c')
+    expect(host.querySelectorAll('.m1-tile-week .wday').length).toBe(7)
   })
 
-  it('has no volume link before there is a routine (Stats has no card to show then)', () => {
+  it('has no card for today on a rest day', () => {
     mount({ routines: [], week: {} })
-    expect(host.querySelector('.plan-link')).toBe(null)
+    expect(host.querySelector('.m1-hero')).toBe(null)
   })
 
   it('switches to Routines and remembers it for next time', () => {
@@ -351,10 +355,50 @@ describe('Plan — Schedule extras', () => {
     expect(host.querySelector('.plan-mode')).toBeTruthy()
   })
 
-  it('one Plan menu holds share, print, import and the starter plans', () => {
+  it('one Plan menu holds share, print, import, the QR scanner, the starter plans and the programmes', () => {
     mount()
     click(byLabel('Plan options'))
     const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
-    expect(items.map(i => i.label)).toEqual(['Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Load starter plan'])
+    expect(items.map(i => i.label)).toEqual(['Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Scan a QR code', 'Load starter plan', 'Routine from a past workout', 'Programmes'])
+    // #1010: off until there is a workout to start from.
+    expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
+  })
+})
+
+// #536: a loop with rest days and a routine more than once. The editor shows the whole saved loop;
+// the running segment carries the states, a rest is a row of its own.
+describe('Plan — rest days and repeats in the loop (#536)', () => {
+  it('a routine already in the loop goes in again, and the loop runs as segments', () => {
+    mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
+    click(byLabel('Add routine to the rotation'))
+    act(() => menuSheet.mock.calls[0][0].items.find(i => i.label === 'A').onClick())
+    expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'a'])
+    expect(mocks.S.queue.ids).toEqual(['a', 'b'])
+    remount()
+    expect(names()).toEqual(['A', 'B', 'A'])
+  })
+
+  it('a rest day is a row of its own, and the running segment has the states', () => {
+    mount({ queue: live({ rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'rest', 'c'], at: 0 } })
+    expect(names()).toEqual(['A', 'B', 'Rest day', 'C'])
+    const ss = rows().map(r => r.querySelector('.ss').textContent)
+    expect(ss[0]).toBe('Up next')
+    expect(ss[2]).toBe('A day off before the next one')
+    expect(rows()[2].className).toContain('is-rest')
+  })
+
+  it('taking out one of two places takes out only that one', () => {
+    mount({ queue: live({ rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'a', 'rest'], at: 0 } })
+    click(byLabel('Edit'))
+    // A routine that is in the loop twice says its place, so the two buttons differ (P4).
+    expect([...host.querySelectorAll('button.plan-minus')].map(b => b.getAttribute('aria-label'))).toEqual(['Remove 1. A', 'Remove B', 'Remove 3. A', 'Remove Rest day'])
+    click(host.querySelector('button.plan-minus[aria-label="Remove 1. A"]'))   // the first one
+    expect(mocks.S.rotation.sequence).toEqual(['b', 'a', 'rest'])
+  })
+
+  it('while a rest runs, the loop says so', () => {
+    const tomorrow = isoOf(new Date(Date.now() + 86400000))
+    mount({ queue: live({ rotationId: 'r1', ids: ['c'], startsOn: tomorrow }), rotation: { ...saved, sequence: ['a', 'b', 'rest', 'c'], at: 3 } })
+    expect(host.textContent).toContain('Rest day. The loop goes on ' + fmtDate(tomorrow, true) + '.')
   })
 })

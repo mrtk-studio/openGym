@@ -3,13 +3,27 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
+import { nameIn, said } from '../lib/a11y-name.js'
 import {
   dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
+  dayOverrideSheet, exerciseDetailSheet,
 } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Row, Section, Segmented } from '../components/ui.jsx'
+import EmptyState from '../components/EmptyState.jsx'
+import { SeasonDeco } from '../components/Seasonal.jsx'
+import { Button, Segmented } from '../components/ui.jsx'
+import ScreenHeader from '../components/ScreenHeader.jsx'
+import ExercisePics from '../components/ExercisePics.jsx'
+import TodayHero from '../components/today/TodayHero.jsx'
+import WeekTile from '../components/today/WeekTile.jsx'
+import { focusLine } from '../components/today/focus.js'
+import { effectiveRoutines } from '../lib/history.js'
+import { sessionSummary } from '../lib/today-session.js'
+import { usualMinutes } from '../lib/today-progress.js'
+import { weekStrip } from '../lib/week-strip.js'
+import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -19,13 +33,19 @@ import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import { coachAvailable } from '../lib/coach.js'
-import { queueOf, queueView } from '../lib/queue.js'
+import { queueOf, queueView, weekTally } from '../lib/queue.js'
 import { deriveSessionName } from '../lib/session-merge.js'
+import { programmeChip } from '../lib/programmes.js'
 import { markUndone, undoMarks } from '../lib/sync-merge.js'
 import {
   scheduleModeOf, queueRecovery, rotationIds, saveRotation, startNewPass, startPass, stopPass,
-  chooseRotation, chooseFixedWeek,
+  chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
+import { isOn } from '../lib/modules.js'
+import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { isFavRoutine } from '../lib/routine-favs.js'
+import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
+import { routineSources } from '../lib/session-routines.js'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -65,23 +85,26 @@ export function undoDeleteRoutine(snap) {
  *  round over; so while the loop is still what the removal left, Undo puts the loop, the round and
  *  the swept pins back as they were. Once something else changed the loop, it just slots the
  *  routine back in at its old place, through the same save an edit uses. */
-export function takeOutOfLoop(id, setSeq, seq, label) {
-  const at = seq.indexOf(id)
-  if (at < 0) return false
+export function takeOutOfLoop(idOrAt, setSeq, seq, label) {
+  // By position: a loop may hold a routine twice, or several rest days (#536). An id means its
+  // first place, as before.
+  const at = typeof idOrAt === 'number' ? idOrAt : seq.indexOf(idOrAt)
+  if (at < 0 || at >= seq.length) return false
+  const id = seq[at]
   const before = useStore.getState().S
   const snap = structuredClone({ rotation: before.rotation ?? null, queue: before.queue ?? null, dayPlan: before.dayPlan ?? {} })
-  setSeq(seq.filter(x => x !== id))
+  setSeq(seq.filter((x, i) => i !== at))
   const after = useStore.getState().S
   const mark = loopMark(after)
   const marks = undoMarks(before, after)
-  const name = before.routines.find(r => r.id === id)?.name ?? id
+  const name = id === REST ? t('Rest day') : before.routines.find(r => r.id === id)?.name ?? id
   useUI.getState().toast(t('“{0}” is out of the loop.', name), { action: t('Undo'), onAction: () => undoTakeOut({ id, at, label, snap, mark, marks }) })
   return true
 }
 // What the loop looked like right after a removal: the saved loop, the pass and the mode switch.
 const loopMark = S => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
 export function undoTakeOut({ id, at, label, snap, mark, marks }) {
-  if (!useStore.getState().S.routines.some(r => r.id === id)) {
+  if (id !== REST && !useStore.getState().S.routines.some(r => r.id === id)) {
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
@@ -102,15 +125,17 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
     const ours = scheduleModeOf(s) === 'rotation' && (!s.queue || (!!q && !!s.rotation && q.rotationId === s.rotation.id))
     if (!ours) {
       const seq = Array.isArray(s.rotation?.sequence) ? s.rotation.sequence : null
-      if (seq && !seq.includes(id)) {
+      if (seq && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
         const next = seq.slice()
         next.splice(Math.min(at, next.length), 0, id)
         s.rotation = { ...s.rotation, sequence: next }
       }
       return
     }
-    const ids = q?.ids ?? rotationIds(s)
-    if (ids.includes(id)) return
+    const full = sequenceOf(s)
+    const looped = full.length && !isSimpleSequence(full)
+    const ids = looped ? full : q?.ids ?? rotationIds(s)
+    if (!looped && id !== REST && ids.includes(id)) return
     const next = ids.slice()
     next.splice(Math.min(at, next.length), 0, id)
     saveRotation(s, next, s.queue?.label || s.rotation?.label || label)
@@ -121,8 +146,12 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
 // The flash a row lands with when a swipe brought it (a duplicate, an undo): one per new value.
 let flashSeq = 0
 
+// How many muscles a routine's line names, the same as on Today.
+const NAMED_MUSCLES = 3
+
 export default function Plan() {
   const nav = useNavigate()
+  useM1Canvas()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const config = useStore(s => s.config)
@@ -135,11 +164,11 @@ export default function Plan() {
     try { localStorage.setItem(PLAN_VIEW_KEY, v) } catch { /* private mode: the view just isn't remembered */ }
   }
 
-  /* The Coach's way in from Plan: its own button in the header (a banner over the week was too
+  /* The Coach's way in from Plan: its own round button in the header (a banner over the week was too
      loud, the last entry of the share menu too hidden). Gated by the same predicate every other
      Coach surface uses, so an instance without the feature sees exactly the header it would have
      without it. */
-  const showCoach = coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
+  const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
 
   // Share, print, import and starter plans: one menu behind the header button, so the
   // two views below are only about the plan itself.
@@ -152,25 +181,31 @@ export default function Plan() {
         { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
         { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
+        { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
         { icon: 'clipboard', label: t('Load starter plan'), onClick: starterPlanSheet },
+        { icon: 'history', label: t('Routine from a past workout'), disabled: !routineSources(S.workouts, 1).length, onClick: () => routineFromWorkoutSheet(id => nav('/plan/r/' + id)) },
+        { icon: 'calendar', label: t('Programmes'), sub: t('Your routines as a block of weeks, with starter programmes to try.'), onClick: () => nav('/plan/programmes') },
       ],
     })
   }
   const pickFile = ev => { const f = ev.target.files[0]; ev.target.value = ''; importPlanFile(f) }
 
   const mode = scheduleModeOf(S)
+  // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
+  const progChip = programmeChip(S)
 
-  return <div className="narrow plan">
-    <div className="hdr">
-      <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
-      <div className="hdr-actions">
-        {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
-        <button className="iconbtn" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
-      </div>
-    </div>
+  return <div className="narrow plan m1v">
+    <ScreenHeader title={t('Plan')} sub={mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')} deco={<SeasonDeco spot="header-bats" />}>
+      <button className="iconbtn" data-tour="tab-library" onClick={() => nav('/library')} aria-label={t('Exercises')} title={t('Exercises')}><Icon name="dumbbell" /></button>
+      <button className="iconbtn" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
+      {showCoach && <button className="iconbtn" onClick={() => nav('/coach')} aria-label={t('Coach')} title={t('Coach')}><Icon name="sparkles" /></button>}
+    </ScreenHeader>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
-    <Segmented className="plan-views" value={view} onChange={setView}
+    <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
       options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
+    {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
+      <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
+    </button>}
     {view === 'routines'
       ? <Routines S={S} update={update} nav={nav} />
       : <Schedule S={S} update={update} nav={nav} mode={mode} />}
@@ -179,15 +214,30 @@ export default function Plan() {
 
 /* ================================ Schedule ================================ */
 
+// An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
+// empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
+function newRoutine(update, nav) {
+  const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
+  update(s => { s.routines.push(r) })
+  nav('/plan/r/' + r.id)
+}
+
 function Schedule({ S, update, nav, mode }) {
   const [editLoop, setEditLoop] = useState(false)
+  const [week, setWeek] = useState(0)   // the week the card shows, in weeks from this one
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
      sequence — S.rotation is only a definition, so the pass is the truth whenever it exists.
      Every edit writes straight through saveRotation: an edit IS the save (and, for a queue
      somebody else wrote, the adoption), so there is no half-edited state to lose. `since` and
      `startsOn` carry over, so progress already logged survives a reorder. */
   const liveQ = queueOf(S)
-  const seq = liveQ?.ids ?? rotationIds(S)
+  // A loop with rest days or a routine twice (#536) is edited as the whole saved sequence; its
+  // pass is only the running segment of it. A simple loop shows its pass, as it always has.
+  const fullSeq = sequenceOf(S)
+  const ownLoop = !liveQ || (!!S.rotation && liveQ.rotationId === S.rotation.id)
+  const looped = ownLoop && fullSeq.length > 0 && !isSimpleSequence(fullSeq)
+  const seq = looped ? fullSeq : liveQ?.ids ?? rotationIds(S)
+  const seg = looped && liveQ ? segmentAt(fullSeq, S.rotation?.at) : null
   // A loop the app makes has no name of its own: Home shows it as 'Rotation' in the language on
   // screen. Stored as text, it stayed in the language it was made in (QA 2026-10-06).
   const seqLabel = liveQ?.label || S.rotation?.label || ''
@@ -225,13 +275,17 @@ function Schedule({ S, update, nav, mode }) {
     }
   })
   const loopReorder = useListReorder(seq.length, (from, to) => setSeq(moved(seq, from, to)))
-  const takeOut = id => takeOutOfLoop(id, setSeq, seq, seqLabel)
+  const takeOut = at => takeOutOfLoop(at, setSeq, seq, seqLabel)
   const swipe = workoutControls(S).swipeSets && !external
+  // Any routine, also one already in the loop (A → B → C → B), and rest days (#536).
   const addToSeq = () => menuSheet({
     title: t('Add to the rotation'),
-    items: S.routines.filter(r => !seq.includes(r.id)).map(r => ({
-      icon: glyphOf(r.emoji), label: r.name, onClick: () => setSeq([...seq, r.id]),
-    })),
+    items: [
+      ...(seq.length ? [{ icon: 'moon', label: t('Rest day'), sub: t('A day off before the next one'), onClick: () => setSeq([...seq, REST]) }] : []),
+      ...S.routines.map(r => ({
+        icon: glyphOf(r.emoji), label: r.name, sub: seq.includes(r.id) ? t('Already in the loop: adds it again') : undefined, onClick: () => setSeq([...seq, r.id]),
+      })),
+    ],
   })
   // The only path from a coach-written queue into a managed one: behind a confirmation that says
   // what happens — the coach gives up control: this app owns the queue and refills it itself, and a
@@ -253,17 +307,19 @@ function Schedule({ S, update, nav, mode }) {
   const todayDow = new Date().getDay()
   const routineOf = id => S.routines.find(x => x.id === id)
   const dayRoutines = d => [].concat(S.week[d] || []).map(routineOf).filter(Boolean)
-  // One weekday: what is on it at a glance, and a tap to change it (dayAssignSheet picks one
-  // routine, several for a combined day, or a rest day).
+  // One weekday: its routine and the first exercises as pictures, and a tap to change it
+  // (dayAssignSheet picks one routine, several for a combined day, or a rest day).
   const dayRow = (d, rs = dayRoutines(d)) => {
-    return <div key={d} className="item plan-day" data-day={d} aria-label={t(DAYN[d])} {...tappable(() => dayAssignSheet(d))}>
-      <span className={'plan-day-n' + (d === todayDow ? ' today' : '')} aria-hidden="true">{t(DAYS[d])}</span>
-      <span className={'lrow-i' + (rs.length ? '' : ' rest')}><Icon name={rs.length ? glyphOf(rs[0].emoji) : 'moon'} /></span>
+    const name = rs.length ? deriveSessionName(rs.map(r => r.name)) : t('Rest day')
+    const count = rs.length === 1 ? exCount(rs[0].ex.length) : rs.length ? routineCount(rs.length) : null
+    const today = d === todayDow
+    return <div key={d} className={'item plan-day' + (rs.length ? '' : ' rest')} data-day={d} aria-label={[t(DAYN[d]), name, count].filter(Boolean).join(', ')} {...tappable(() => dayAssignSheet(d))}>
       <div className="grow">
-        <div className="tt">{rs.length ? deriveSessionName(rs.map(r => r.name)) : t('Rest day')}</div>
-        <div className="ss">{rs.length === 1 ? exCount(rs[0].ex.length) : rs.length ? routineCount(rs.length) : t('Tap to plan something')}</div>
+        <div className={'plan-day-n' + (today ? ' today' : '')}>{t(DAYN[d])}{today && ', ' + t('Today').toLocaleLowerCase(getLang())}</div>
+        {rs.length > 0 && <div className="tt">{name}</div>}
       </div>
-      <Icon name="chevronRight" className="chev" />
+      {rs.length ? <><ExercisePics exercises={rs.flatMap(r => r.ex)} /><Icon name="chevronRight" className="chev" /></>
+        : <><span className="ss">{name}</span><Icon name="plus" className="chev" /></>}
     </div>
   }
   // Beside a loop, a weekday shows only what it adds to it: a routine that is in the loop already
@@ -275,23 +331,23 @@ function Schedule({ S, update, nav, mode }) {
     : { done: t('Done'), next: t('Up next'), later: t('Later') }[item.state]
   const editing = editLoop && !external
 
-  return <>
-    <Section className="plan-mode" footer={mode === 'rotation'
-      ? t('Routines in a loop. Whatever is next stays next until you train it, whatever the day.')
-      : t('The same routines on the same weekdays, every week.')}>
-      <Row icon="repeat" iconTint="var(--orange)" title={t('How you train')}>
-        {/* A planner's own queue is not this app's to switch off: text, not a control. */}
-        {external
-          ? <span className="small dim plan-mode-locked">{t('Rotation')} · {t('Externally managed')}</span>
-          : <Segmented className="seg-inline" value={mode} onChange={setMode}
-              options={[{ value: 'week', label: t('Fixed Week') }, { value: 'rotation', label: t('Rotation') }]} />}
-      </Row>
-    </Section>
+  // What today holds, by the same rules as Home: a loop's next session, a reschedule and a
+  // combined day are already in it.
+  const todays = effectiveRoutines(S, todayISO())
+  const sum = todays.length ? sessionSummary(todays, S.customEx, NAMED_MUSCLES) : null
+  const openToday = () => (todays.length === 1 ? nav('/plan/r/' + todays[0].id) : menuSheet({
+    title: t('Choose a routine'),
+    items: todays.map(r => ({ icon: glyphOf(r.emoji), label: r.name, onClick: () => nav('/plan/r/' + r.id) })),
+  }))
+  const tally = mode === 'week' && S.routines.length > 0 ? weekTally(S, todayISO()) : null
 
-    {!S.routines.length && <div className="empty plan-empty">
-      <div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Make one, or grab the starter plan to get going.')}
-      <div style={{ marginTop: 12 }}><Button icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button></div>
-    </div>}
+  return <>
+    {!S.routines.length && <EmptyState className="plan-empty" icon="clipboard" title={t('No routines yet.')} text={t('Make one, or grab the starter plan to get going.')}>
+      <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
+      <Button variant="plain" icon="plus" onClick={() => newRoutine(update, nav)}>{t('New routine')}</Button>
+      {/* Workouts but no routines, an imported history mostly (#1010): start from those. */}
+      {routineSources(S.workouts, 1).length > 0 && <Button variant="plain" icon="history" onClick={() => routineFromWorkoutSheet(id => nav('/plan/r/' + id))}>{t('From a past workout')}</Button>}
+    </EmptyState>}
 
     {/* A queue payload that arrived unusable: a fix-up, shown whichever way you train. Giving it
         up also gives up S.scheduleMode='rotation', or the loop would sit there with no queue. */}
@@ -302,10 +358,14 @@ function Schedule({ S, update, nav, mode }) {
       </div>
     </div>}
 
+    {sum && <TodayHero names={todays.map(r => r.name)} count={sum.count} focus={sum.muscles} exercises={todays.flatMap(r => r.ex)}
+      side={t('Today')} cta={t('Open routine')} onStart={openToday} onOpenExercise={ex => exerciseDetailSheet(ex)} />}
+    {tally && <WeekTile done={tally.done} planned={tally.planned} {...weekStrip(S, week)} onDay={iso => dayOverrideSheet(iso)}
+      onPrev={() => setWeek(w => w - 1)} onNext={() => setWeek(w => w + 1)} />}
+
     {mode === 'week' ? <>
-      <h4 className="sec">{t('This week')}</h4>
-      <div className="list plan-week">{weekOrder(ws).map(d => dayRow(d))}</div>
-      <p className="sect-f">{t('Want two routines on one day? Tap the day and pick both.')}</p>
+      <h4 className="sec">{t('Every week')}</h4>
+      <div className="list plan-week" data-tour="plan-week">{weekOrder(ws).map(d => dayRow(d))}</div>
     </> : <div className="rotation">
       <div className="row between plan-sec-h">
         <h4 className="sec">{t('The loop')}{external && <span className="tag" style={{ marginInlineStart: 8 }}>{t('Externally managed')}</span>}</h4>
@@ -313,37 +373,45 @@ function Schedule({ S, update, nav, mode }) {
             adopt it first ("Use this rotation" below), never a tap on one of its rows. */}
         {!external && <div className="row plan-sec-acts" style={{ gap: 6 }}>
           {seq.length > 0 && <button className="plan-textbtn" aria-pressed={editLoop} onClick={() => setEditLoop(e => !e)}>{editLoop ? t('Done') : t('Edit')}</button>}
-          <Button size="sm" variant="tinted" icon="plus" aria-label={t('Add routine to the rotation')}
-            disabled={S.routines.every(r => seq.includes(r.id))} onClick={addToSeq}>{t('Add')}</Button>
+          <Button size="sm" variant="tinted" icon="plus" data-tour="plan-loop-add" aria-label={t('Add routine to the rotation')}
+            disabled={!S.routines.length} onClick={addToSeq}>{t('Add')}</Button>
         </div>}
       </div>
       {seq.length ? <div className="list plan-loop" ref={loopReorder.listRef}>
         {seq.map((id, i) => {
-          const r = routineOf(id)
-          const item = qv?.items[i]
+          const rest = id === REST
+          const r = rest ? null : routineOf(id)
+          // In a loop with rests or repeats the pass is the running segment: only its rows have
+          // a state, the rest of the loop is still ahead.
+          const item = seg ? (i >= seg.start && i < seg.start + seg.ids.length ? qv?.items[i - seg.start] : null) : qv?.items[i]
+          const key = looped ? i + ':' + id : id
           // The loop's swipe is remove-only (v1.3.11): a routine is in the loop once, so there is
           // nothing to copy. The row the reorder measures is the swipe's outer element.
-          const reorderProps = { 'data-reorder-row': '', style: loopReorder.rowStyle(i) }
-          const row = <div {...(swipe ? {} : { key: id, ...reorderProps })} className={'item rotation-row' + (item?.state === 'done' ? ' is-done' : '')}>
-            {editing && <button className="plan-minus" aria-label={t('Remove {0}', r?.name ?? id)} title={t('Remove')}
-              onClick={() => takeOut(id)}><Icon name="minus" /></button>}
+          const reorderProps = { 'data-reorder-row': '', 'data-reorder-key': looped ? undefined : id, style: loopReorder.rowStyle(i), ...(external ? {} : loopReorder.press(i)) }
+          const name = rest ? t('Rest day') : r?.name ?? id
+          // A loop may hold a routine or a rest day more than once: its place tells them apart (P4).
+          const sayName = seq.filter(x => x === id).length > 1 ? `${i + 1}. ${name}` : name
+          const row = <div key={swipe ? undefined : key} {...(swipe ? {} : reorderProps)} className={'item rotation-row' + (item?.state === 'done' ? ' is-done' : '') + (rest ? ' is-rest' : '')}>
+            {editing && <button className="plan-minus" aria-label={t('Remove {0}', said(sayName))} title={t('Remove')}
+              onClick={() => takeOut(i)}><Icon name="minus" /></button>}
             <span className={'plan-order' + (item?.state === 'next' ? ' next' : '')}>{item?.state === 'done' ? <Icon name="check" /> : i + 1}</span>
-            <span className="lrow-i"><Icon name={glyphOf(r?.emoji)} /></span>
             <div className="grow" style={{ minWidth: 0 }}>
-              <div className="tt">{r?.name ?? id}</div>
-              <div className="ss">{item ? stateWord(item) : r ? exCount(r.ex.length) : ''}</div>
+              <div className="tt">{name}</div>
+              <div className="ss">{item ? stateWord(item) : rest ? t('A day off before the next one') : r ? exCount(r.ex.length) : ''}</div>
             </div>
-            {editing && seq.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', r?.name ?? id)} title={t('Drag to reorder')}
+            {!editing && !rest && <ExercisePics exercises={r?.ex} />}
+            {editing && seq.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', said(sayName))} title={t('Drag to reorder')}
               {...loopReorder.handle(i)}><Icon name="chevronsUpDown" /></button>}
           </div>
           return swipe
-            ? <SwipeRow key={id} {...reorderProps} className="swrow-item" deleteLabel={t('Remove')} deleteIcon="minus"
-              onDelete={() => takeOut(id)}>{row}</SwipeRow>
+            // The row the reorder measures and holds wraps the swipe, which keeps its own pointer handlers.
+            ? <div key={key} {...reorderProps}><SwipeRow canSwipe={() => !loopReorder.lifted()} className="swrow-item" deleteLabel={t('Remove')} deleteName={t('Remove {0}', said(sayName))} deleteIcon="minus"
+              onDelete={() => takeOut(i)}>{row}</SwipeRow></div>
             : row
         })}
       </div> : <div className="empty">{t('No rotation yet. Add routines in the order you want to train them. The first one you haven’t logged stays up next.')}</div>}
       {seq.length > 0 && <p className="sect-f">
-        {qv ? (qv.waiting ? t('Next round starts {0}.', fmtDate(qv.startsOn, true)) : t('{0} of {1} done this round.', doneCount, qv.items.length)) + ' ' : ''}
+        {qv ? (qv.waiting ? (looped ? t('Rest day. The loop goes on {0}.', fmtDate(qv.startsOn, true)) : t('Next round starts {0}.', fmtDate(qv.startsOn, true))) : t('{0} of {1} done this round.', doneCount, qv.items.length)) + ' ' : ''}
         {external ? '' : editing ? t('Drag to reorder. Tap the minus to take one out.') : t('Trained out of order? Just pick another routine on Home.')}
       </p>}
       <div className="row" style={{ gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
@@ -366,36 +434,73 @@ function Schedule({ S, update, nav, mode }) {
       </>}
     </div>}
 
-    {/* Weekly muscle volume is analysis: it moved to Stats, next to Muscle balance. Stats only
-        shows that card once there is a routine, so the link waits for one too. */}
-    {S.routines.length > 0 && <Section className="plan-link">
-      <Row icon="chart" iconTint="var(--indigo)" title={t('Weekly muscle volume')} subtitle={t('Now in Stats, next to Muscle balance')}
-        accessory="chevron" onClick={() => nav('/stats?focus=weekly-volume')} />
-    </Section>}
+    {/* Set once and then left alone, so it closes the page. The same switch as Settings'. */}
+    <h4 className="sec">{t('How you train')}</h4>
+    <section className="m1-tile plan-mode" data-tour="plan-mode">
+      {/* a cobweb in the card's empty top corner, in season (components/Seasonal.jsx) */}
+      <SeasonDeco spot="plan-card" />
+      {/* A planner's own queue is not this app's to switch off: text, not a control. */}
+      {external
+        ? <span className="plan-mode-locked">{t('Rotation')} · {t('Externally managed')}</span>
+        : <Segmented value={mode} onChange={setMode}
+            options={[{ value: 'week', label: t('Fixed Week') }, { value: 'rotation', label: t('Rotation') }]} />}
+      <p>{mode === 'rotation'
+        ? t('Routines in a loop. Whatever is next stays next until you train it, whatever the day.')
+        : t('The same routines on the same weekdays, every week.') + ' ' + t('Want two routines on one day? Tap the day and pick both.')}</p>
+    </section>
   </>
 }
 
 /* ================================ Routines ================================ */
 
+/**
+ * One list of Plan's routines (all of them, the Favourites, or one folder) that a hold reorders
+ * (lib/use-list-reorder.js), the way every list in the app moves. A move puts the routine where
+ * the one it was dropped on sits in S.routines, so the routines of other folders keep their place.
+ */
+function HeldRoutines({ list, className, data, update, children }) {
+  const ids = list.map(r => r.id)
+  const r = useListReorder(list.length, (from, to) => update(s => {
+    const a = s.routines.findIndex(x => x.id === ids[from]), b = s.routines.findIndex(x => x.id === ids[to])
+    if (a < 0 || b < 0 || a === b) return
+    const [m] = s.routines.splice(a, 1)
+    s.routines.splice(b, 0, m)
+  }))
+  return <div className={className} ref={r.listRef} {...data}>{list.map((x, i) =>
+    <div key={x.id} data-reorder-row data-reorder-key={x.id} style={r.rowStyle(i)} {...r.press(i)}>{children(x, () => !r.lifted())}</div>)}</div>
+}
+
+/** One folder's routines in Edit: the minus deletes, the handle moves it inside its folder. */
+function EditRoutines({ list, update, sub, remove, folder }) {
+  const ids = list.map(r => r.id)
+  const r = useListReorder(list.length, (from, to) => update(s => {
+    const a = s.routines.findIndex(x => x.id === ids[from]), b = s.routines.findIndex(x => x.id === ids[to])
+    if (a < 0 || b < 0 || a === b) return
+    const [m] = s.routines.splice(a, 1)
+    s.routines.splice(b, 0, m)
+  }))
+  return <div className="list routine-list plan-routines is-editing" ref={r.listRef} data-folder={folder || undefined}>{list.map((x, i) =>
+    <div key={x.id} data-reorder-row data-reorder-key={x.id} className="item plan-routine" style={r.rowStyle(i)} {...r.press(i)}>
+      <button className="plan-minus" aria-label={t('Delete {0}', x.name)} title={t('Delete routine')} onClick={() => remove(x)}><Icon name="minus" /></button>
+      <div className="grow"><div className="tt">{x.name}</div><div className="ss">{sub(x)}</div></div>
+      {list.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', x.name)} title={t('Drag to reorder')}
+        {...r.handle(i)}><Icon name="chevronsUpDown" /></button>}
+    </div>)}</div>
+}
+
 function Routines({ S, update, nav }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState(null)
+  // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
+  const [openFolders, setOpenFolders] = useState({})
+  const toggleFolder = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
   const swipe = workoutControls(S).swipeSets
   const routines = S.routines
   // The order of this list is the order of `S.routines`, and every other screen reads the same
   // array (the Start screen, the day sheets, the routine pickers), so moving a routine here moves
-  // it everywhere (#142). Reordering lives behind Edit, like on an iPhone.
-  const reorder = useListReorder(routines.length, (from, to) => update(s => {
-    if (to < 0 || to >= s.routines.length) return
-    const [m] = s.routines.splice(from, 1)
-    s.routines.splice(to, 0, m)
-  }))
+  // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
 
-  const addRoutine = () => {
-    const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
-    update(s => { s.routines.push(r) })
-    nav('/plan/r/' + r.id)
-  }
+  const addRoutine = () => newRoutine(update, nav)
   // The same delete as RoutineEdit's "Delete routine" button (lib/routines.js), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
   const remove = r => deleteRoutineWithUndo(r.id)
@@ -417,43 +522,75 @@ function Routines({ S, update, nav }) {
   // The weekdays a routine is on, short, in the order the week runs.
   const order = weekOrder(weekStartOf(S))
   const daysOf = id => order.filter(d => [].concat(S.week[d] || []).includes(id)).map(d => t(DAYS[d]))
-  const sub = r => [exCount(r.ex.length), daysOf(r.id).join(', ')].filter(Boolean).join(' · ')
+  const focus = r => focusLine(r.ex.length, sessionSummary([r], S.customEx, NAMED_MUSCLES).muscles)
+  // A routine a trainer assigned or changed says who (docs/TRAINERS.md, `_by`).
+  const by = r => r._by?.kind === 'trainer' && r._by.name ? t('from {0}', r._by.name) : null
+  const sub = r => [exCount(r.ex.length), daysOf(r.id).join(', '), by(r)].filter(Boolean).join(' · ')
+  const card = r => {
+    const min = usualMinutes(S.workouts, [r.id])
+    const side = [daysOf(r.id).join(', '), min > 0 && t('About {0} min', min)].filter(Boolean).join(' · ')
+    return <div className="item plan-routine plan-card" {...tappable(() => nav('/plan/r/' + r.id))}>
+      <div className="m1-hero-top"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>{side && <span className="m1-hero-side">{side}</span>}</div>
+      <div className="ss">{[focus(r), by(r)].filter(Boolean).join(' · ')}</div>
+      <ExercisePics exercises={r.ex} max={6} className="m1-pics" />
+    </div>
+  }
 
   return <>
-    <div className="row between plan-sec-h plan-routines-bar">
-      {routines.length > 0
-        ? <button className="plan-textbtn" aria-pressed={edit} onClick={() => setEdit(e => !e)}>{edit ? t('Done') : t('Edit')}</button>
-        : <span />}
-      <Button size="sm" variant="tinted" icon="plus" onClick={addRoutine}>{t('New routine')}</Button>
-    </div>
     {routines.length ? <>
       {edit
-        ? <div className="list routine-list plan-routines is-editing" ref={reorder.listRef}>{routines.map((r, i) =>
-          <div key={r.id} data-reorder-row className="item plan-routine" style={reorder.rowStyle(i)}>
-            <button className="plan-minus" aria-label={t('Delete {0}', r.name)} title={t('Delete routine')} onClick={() => remove(r)}><Icon name="minus" /></button>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-            <div className="grow"><div className="tt">{r.name}</div><div className="ss">{sub(r)}</div></div>
-            {routines.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', r.name)} title={t('Drag to reorder')}
-              {...reorder.handle(i)}><Icon name="chevronsUpDown" /></button>}
-          </div>)}</div>
-        : <div className="list routine-list plan-routines">{routines.map(r => {
-          const row = <div key={r.id} className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-            <div className="grow"><div className="tt">{r.name}</div><div className="ss">{sub(r)}</div></div>
-            <Icon name="chevronRight" className="chev" /></div>
+        // Edit keeps the folders (#1534): each one under its header, open and not folding while
+        // you edit, a drag moving a routine within its folder as the hold does outside Edit.
+        ? groupRoutines(routines).map(g => {
+          if (!g.routines.length) return null
+          const list = <EditRoutines key={'e' + g.folder} list={g.routines} update={update} sub={sub} remove={remove} folder={g.folder} />
+          if (!g.folder) return list
+          return <div key={'ef' + g.folder} className="plan-folder-sect">
+            <div className="plan-folder is-static" role="heading" aria-level={4}>
+              <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
+            </div>
+            {list}
+          </div>
+        })
+        // Starred routines first, under Favourites (#327, lib/routine-favs.js): out of their
+        // folder while starred, so each routine shows once. Edit still orders S.routines itself.
+        : [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
+          ...groupRoutines(routines.filter(r => !isFavRoutine(r)))].map(g => {
+          if (!g.routines.length) return null
+          const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
+          const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
+            data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
+          const row = card(r)
           // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
           // toward the end duplicates. Edit's minus and the routine's own page stay the way in
           // for a keyboard and a screen reader.
           return swipe
-            ? <SwipeRow key={r.id} className="swrow-item" copyLabel={t('Duplicate')}
-              onDelete={() => remove(r)} onCopy={() => duplicate(r)}
+            ? <SwipeRow className="swrow-item" copyLabel={t('Duplicate')} deleteName={t('Delete {0}', said(r.name))} copyName={nameIn(r.name, t('Duplicate'))}
+              onDelete={() => remove(r)} onCopy={() => duplicate(r)} canSwipe={canSwipe}
               flash={flash?.id === r.id ? flash.n : 0}>{row}</SwipeRow>
             : row
-        })}</div>}
-      <p className="sect-f">{edit ? t('Drag to reorder. Tap the minus to delete.') : t('Tap a routine to edit it. Reorder and delete are behind Edit.')}</p>
+        }}</HeldRoutines>
+          if (g.fav) return <div key="favs" className="plan-folder-sect plan-favs">
+            <h4 className="sec plan-favs-h"><Icon name="starFill" className="fav-star" />{t('Favourites')}</h4>
+            {list}
+          </div>
+          if (!g.folder) return list
+          // A folder's header folds its routines away; where it was left is remembered here.
+          return <div key={'f' + g.folder} className="plan-folder-sect">
+            <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggleFolder(g.folder, !open)}>
+              <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
+              <Icon name="chevronRight" className="chev" />
+            </button>
+            {list}
+          </div>
+        })}
+      {edit && <p className="sect-f">{t('Drag to reorder. Tap the minus to delete.')}</p>}
     </> : <>
-      <div className="empty"><div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Make one, or grab the starter plan to get going.')}</div>
-      <Button icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
+      <EmptyState icon="clipboard" title={t('No routines yet.')} text={t('Make one, or grab the starter plan to get going.')}>
+        <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
+      </EmptyState>
     </>}
+    <button type="button" className="m1-hero-cta plan-new" data-tour="plan-new" onClick={addRoutine}><Icon name="plus" /><span>{t('New routine')}</span></button>
+    {routines.length > 0 && <button className="plan-textbtn plan-edit" aria-pressed={edit} onClick={() => setEdit(e => !e)}>{edit ? t('Done') : t('Edit or reorder routines')}</button>}
   </>
 }

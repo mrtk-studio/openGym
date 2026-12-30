@@ -34,40 +34,40 @@ describe('instance default language', () => {
     expect(shown()).toBe('en')   // nothing to go on before the config
     const before = clone(useStore.getState().S)
 
-    api.mockResolvedValueOnce({ invite_only: false, allow_guest: true, default_lang: 'pt-BR' })
+    api.mockResolvedValueOnce({ invite_only: false, allow_guest: true, default_lang: 'fr' })
     await useStore.getState().refreshConfig()
-    expect(shown()).toBe('pt-BR')
+    expect(shown()).toBe('fr')
     expect(useStore.getState().S).toEqual(before)
   })
 
   it('the next boot uses the default this device last saw, before the config answers', async () => {
-    nav(['de-DE'])
-    api.mockResolvedValueOnce({ invite_only: false, default_lang: 'pt-BR' })
+    nav(['fr-FR'])
+    api.mockResolvedValueOnce({ invite_only: false, default_lang: 'en' })
     await useStore.getState().refreshConfig()
     useStore.setState({ S: freshState(), config: null })
-    expect(shown()).toBe('pt-BR')   // not the browser's German first
+    expect(shown()).toBe('en')   // not the browser's language first
     // An instance known to have none: the browser's language at once.
     api.mockResolvedValueOnce({ invite_only: false })
     await useStore.getState().refreshConfig()
     useStore.setState({ config: null })
-    expect(shown()).toBe('de')
+    expect(shown()).toBe('fr')
   })
 
   it('without DEFAULT_LANG a fresh copy follows the browser when the app speaks it', () => {
-    nav(['de-DE', 'en'])
+    nav(['fr-FR', 'en'])
     useStore.setState({ S: freshState(), config: { invite_only: false, allow_guest: true } })
-    expect(shown()).toBe('de')
+    expect(shown()).toBe('fr')
   })
 
   it('an existing copy with lang "en" and no mark is left in English', () => {
-    nav(['de-DE'])
-    useStore.setState({ S: { ...clone(DEF), lang: 'en' }, config: { default_lang: 'pt-BR' } })
+    nav(['fr-FR'])
+    useStore.setState({ S: { ...clone(DEF), lang: 'en' }, config: { default_lang: 'fr' } })
     expect(shown()).toBe('en')
   })
 
   it('a language picked in Settings wins over DEFAULT_LANG from then on', () => {
-    useStore.setState({ S: freshState(), config: { default_lang: 'pt-BR' } })
-    expect(shown()).toBe('pt-BR')
+    useStore.setState({ S: freshState(), config: { default_lang: 'fr' } })
+    expect(shown()).toBe('fr')
     // What the Settings picker does.
     useStore.getState().update(s => { s.lang = 'en'; s.langAuto = false })
     expect(shown()).toBe('en')

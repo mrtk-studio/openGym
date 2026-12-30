@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 // Issue #511: the Exercise progress card gets the Body weight card's 1M / 3M / 1Y / All range.
-// It cuts every chart mode to the range, starts on All, keeps "Best:" all-time, and says so when
+// It lives in the sheet behind the page's exercise card. It cuts every chart mode to the range, starts on All, keeps "Best:" all-time, and says so when
 // the range holds fewer than two workouts instead of drawing a lone dot.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats, { BodyWeightSheet, ExerciseProgressSheet } from './Stats.jsx'
+import { pickFrom } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
@@ -37,18 +38,19 @@ function mount(workouts) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Stats />))
+  act(() => root.render(<><Stats /><ExerciseProgressSheet /><BodyWeightSheet /></>))
 }
-// The exercise card's chart is the last one drawn; the body weight chart has no colour of its own.
-const exChart = () => mocks.charts.filter(c => c.color === 'var(--blue)' || c.series).at(-1)
-const exCard = () => [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Exercise progress')
+// The exercise chart (150 tall) is the last one drawn; Body weight's is 160 and Effort's 140.
+const exChart = () => mocks.charts.filter(c => c.h === 150).at(-1)
+const exCard = () => [...host.querySelectorAll('.m1-detail')].find(c => c.querySelector('h3')?.textContent === 'Exercise progress')
 const press = (scope, label) => act(() => [...scope.querySelectorAll('.seg button')].find(b => b.textContent === label).click())
 
 describe('Stats: exercise progress date range', () => {
   it('starts on All and cuts the top-set line to the picked range, Best staying all-time', () => {
     mount([session(400, 100), session(200, 90), session(60, 70), session(10, 75), session(3, 80)])
     const card = exCard()
-    expect([...card.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['Top set', 'All'])
+    expect([...card.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['All'])
+    expect([...card.querySelectorAll('.lrow-v')].map(v => v.textContent)).toContain('Top set')
     expect(exChart().points.map(p => p.y)).toEqual([100, 90, 70, 75, 80])
 
     press(card, '1M')
@@ -61,12 +63,12 @@ describe('Stats: exercise progress date range', () => {
   it('applies to the other chart modes too', () => {
     mount([session(400, 100), session(200, 90), session(60, 70), session(10, 75), session(3, 80)])
     const card = exCard()
-    press(card, 'Est. 1RM')
+    pickFrom(card, 'Chart', 'Est. 1RM')
     const all = exChart().points.length
     press(card, '1M')
     expect(all).toBe(5)
     expect(exChart().points).toHaveLength(2)
-    press(card, 'Per set')
+    pickFrom(card, 'Chart', 'Per set')
     const chart = exChart()
     expect(chart.points).toHaveLength(2)
     expect(chart.series.every(s => s.points.length === 2)).toBe(true)
@@ -85,7 +87,7 @@ describe('Stats: exercise progress date range', () => {
 
   it('leaves the body weight range alone', () => {
     mount([session(400, 100), session(200, 90), session(5, 80)])
-    const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
+    const bwCard = [...host.querySelectorAll('.m1-detail')].find(c => c.querySelector('h3')?.textContent === 'Body weight')
     press(exCard(), '1M')
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])
   })

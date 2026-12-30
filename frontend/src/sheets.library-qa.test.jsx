@@ -89,13 +89,13 @@ describe('editing a custom exercise named like a catalogue one', () => {
 })
 
 describe('the exercise detail sheet', () => {
-  it('does not tag a muscle the exercise gets no credit for', () => {
+  it('does not name a muscle the exercise gets no credit for', () => {
     const bench = EXIDX['0025']
     expect(bench.muscleWeights.biceps).toBe(0)
     exerciseDetailSheet(bench)
-    const tags = [...renderTop().querySelectorAll('.tag')].map(t => t.textContent.trim())
-    expect(tags).toEqual(expect.arrayContaining(['Triceps']))
-    expect(tags).not.toContain('Biceps')
+    const facts = renderTop().querySelector('.exdetail-facts').textContent
+    expect(facts).toContain('Triceps')
+    expect(facts).not.toContain('Biceps')
   })
 
   it('lets a long name wrap instead of pushing the star out', () => {
