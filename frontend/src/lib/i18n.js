@@ -5,22 +5,24 @@
 
 import { useSyncExternalStore } from 'react'
 import {
-  LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
+  LANGS, OFFERED_LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
   getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText, getVersion,
-  baseLang, derivePack, _setLangState, exerciseNameClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
+  baseLang, derivePack, _setLangState, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
 } from './i18n-core.js'
 
 export {
-  LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, baseLang
+  LANGS, OFFERED_LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
+  getLang, dateLocale, t, tn, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, baseLang
 }
 
 // Vite code-splits locale, instruction and exercise-name packs via import.meta.glob. They are
 // lazy, so the production bundle ships English only until another language is selected.
-const localePacks = import.meta.glob('../locales/*.js')
-const instrPacks = import.meta.glob('../instr/*.js')
-const exerciseNamePacks = import.meta.glob('../exercise-names/*.js')
-const descPacks = import.meta.glob('../exercise-desc/*.js')
+// A production build carries the offered languages only (OFFERED_LANGS in i18n-core.js); Vite needs
+// the paths written out.
+const localePacks = import.meta.env.PROD ? import.meta.glob('../locales/fr.js') : import.meta.glob('../locales/*.js')
+const instrPacks = import.meta.env.PROD ? import.meta.glob(['../instr/fr.js', '../instr/en.js']) : import.meta.glob('../instr/*.js')
+const exerciseNamePacks = import.meta.env.PROD ? import.meta.glob('../exercise-names/fr.js') : import.meta.glob('../exercise-names/*.js')
+const descPacks = import.meta.env.PROD ? import.meta.glob(['../exercise-desc/fr.js', '../exercise-desc/en.js']) : import.meta.glob('../exercise-desc/*.js')
 
 // English steps and descriptions, plus the language's own descriptions where it has some: fetched
 // the first time any screen asks for an exercise's details (i18n-core askDetails), and again for
@@ -65,20 +67,23 @@ export async function setLang(l, showEn, enOnly) {
   lastShowEn = show
   lastEnOnly = only
   const base = baseLang(l)
-  let dict = {}, instr = null, exerciseNames = null
-  try { dict = base === 'en' ? {} : (await localePacks['../locales/' + base + '.js']()).default } catch (e) { dict = {} }
-  try { instr = base === 'en' || !INSTR_LANGS.includes(base) ? null : (await instrPacks['../instr/' + base + '.js']()).default } catch (e) { instr = null }
-  try {
-    exerciseNames = base === 'en' || !EXERCISE_NAME_LANGS.includes(base)
-      ? null
-      : (await exerciseNamePacks['../exercise-names/' + base + '.js']()).default
-  } catch (e) { exerciseNames = null }
+  // The three packs are fetched side by side: one after the other, a start in any language but
+  // English waited three round trips before Home could draw.
+  const pack = async (packs, key, fallback) => { try { return (await packs[key]()).default } catch (e) { return fallback } }
+  const [dict, instr, exerciseNames] = await Promise.all([
+    base === 'en' ? {} : pack(localePacks, '../locales/' + base + '.js', {}),
+    base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
+    base === 'en' || !EXERCISE_NAME_LANGS.includes(base) ? null : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null),
+  ])
   _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(l, exerciseNames), show, only)
   if (detailsLoaded) loadDetails()
   document.documentElement.lang = l
   document.documentElement.dir = RTL_LANGS.has(l) ? 'rtl' : 'ltr'
   notify()
 }
+
+/** Called after every language change (the Apple Watch link sends the watch its new words). */
+export function onLangChange(fn) { subs.add(fn); return () => subs.delete(fn) }
 
 // Re-renders the subscribing component (and its children) whenever the language changes.
 export function useLang() {

@@ -65,6 +65,9 @@ afterEach(() => {
   registerCustom([])
 })
 
+// Works / Also / Equipment, each a line of names (sheets.jsx MuscleFacts).
+const facts = h => [...h.querySelectorAll('.exdetail-facts dd')].map(e => e.textContent.trim())
+
 describe('muscle names in the rows and tags (QA C9)', () => {
   it('picker row shows the display name, not the map id', () => {
     seed(custom())
@@ -74,22 +77,22 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Glutes · barbell')
   })
 
-  it('config sheet tags read like the detail sheet, for a custom exercise and for power clean', () => {
+  it('config sheet facts read like the detail sheet, for a custom exercise and for power clean', () => {
     seed(custom())
     exConfigSheet(EXIDX.cqa1, null, vi.fn())
-    const tags = h => [...h.querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags(renderTop())).toEqual(['Glutes', 'barbell', 'Forearms', 'Hip flexors'])
+    const tags = facts
+    expect(tags(renderTop())).toEqual(['Glutes 56%', 'Forearms 22%, Hip flexors 22%', 'barbell'])
     // #207 Olympic lifts list their secondaries as map ids ('forearm', 'deltoids').
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    expect(tags(renderTop())).toEqual(['hamstrings', 'barbell', 'Calves', 'Forearms', 'Shoulders'])
+    expect(tags(renderTop())).toEqual(['Quads 16%, Glutes 16%, Hamstrings 16%, Traps 16%', 'Calves 6%, Forearms 6%, Front delts 6%', 'barbell'])
   })
 
   it('translates them in German too — "forearm" was staying English', () => {
     _setLangState('de', de, null, null)
     seed(custom())
     exConfigSheet(EXIDX['0648'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Beinbeuger', 'Langhantel', 'Waden', 'Unterarme', 'Schultern'])
+    const tags = facts(renderTop())
+    expect(tags).toEqual(['Quadrizeps 16%, Gesäß 16%, Beinbeuger 16%, Trapez 16%', 'Waden 6%, Unterarme 6%, Vordere Schulter 6%', 'Langhantel'])
     exercisePicker(vi.fn())
     const host = renderTop()
     act(() => type(host.querySelector('input.input'), 'QA Custom'))
@@ -99,15 +102,16 @@ describe('muscle names in the rows and tags (QA C9)', () => {
   // The dataset's cardio target "cardiovascular system" is both a map id and a translated key
   // of its own. Routing it through MUSCLE_NAME must not cost it its translation: the 29
   // built-in cardio exercises read "Herz-Kreislauf" in German, never "Cardiovascular system".
-  it('keeps the cardio target translated (burpee, de)', () => {
+  // (Marching on the spot, since burpees count reps now, #717.)
+  it('keeps the cardio target translated (marching on the spot, de)', () => {
     _setLangState('de', de, null, null)
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => type(host.querySelector('input.input'), 'burpee'))
-    expect(rowFor(host, 'burpee').querySelector('.ss').textContent).toBe('Herz-Kreislauf · Körpergewicht')
-    exConfigSheet(EXIDX['1160'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Cardio', 'Herz-Kreislauf', 'Körpergewicht'])
+    act(() => type(host.querySelector('input.input'), 'marching on spot'))
+    expect(rowFor(host, 'marching on spot').querySelector('.ss').textContent).toBe('Herz-Kreislauf · Körpergewicht')
+    exConfigSheet(EXIDX['4420'], null, vi.fn())
+    const tags = facts(renderTop())
+    expect(tags).toEqual(['Herz-Kreislauf 38%', 'Hüftbeuger 15%, Quadrizeps 15%, Waden 15%', 'Körpergewicht'])
   })
 
   it('Muscles explorer row names the target the same way', () => {

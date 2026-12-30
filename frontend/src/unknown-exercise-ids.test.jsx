@@ -20,11 +20,11 @@ import Plan from './views/Plan.jsx'
 import RoutineEdit from './views/RoutineEdit.jsx'
 import Workout from './views/Workout.jsx'
 import History from './views/History.jsx'
-import Stats from './views/Stats.jsx'
+import Stats, { ExerciseProgressSheet } from './views/Stats.jsx'
 import Library from './views/Library.jsx'
 import StructuralBalance from './views/StructuralBalance.jsx'
 
-vi.mock('./lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('./lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -150,7 +150,8 @@ describe('exercise ids this build does not know', () => {
 
   it('Stats draws it, and its exercise picker leaves out the id it has no name for', () => {
     seed()
-    const host = render(<Stats />)
+    render(<Stats />)
+    const host = render(<ExerciseProgressSheet />)
     // Exercise progress opens on the known lift: an id with no name to show is left out of
     // the picker (Stats.jsx exHist), not charted as a bare number.
     expect(host.textContent).toContain('Barbell Full Squat · 100 kg')

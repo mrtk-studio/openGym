@@ -14,12 +14,10 @@
 // languages — and the state is synced: a derived language stored in it would be pushed by one
 // device, pulled by the other, re-derived there and pushed back, round after round. `lang` is
 // only written when someone picks one in Settings, which also clears the mark.
-import { LANGS } from './i18n-core.js'
+import { OFFERED_LANGS } from './i18n-core.js'
 
-const KEYS = Object.keys(LANGS)
-
-/** A language tag ('pt-BR', 'pt_br', 'de-AT', 'en-US') as one of LANGS' keys, or null. */
-export function matchLocale(tag) {
+/** A language tag ('pt-BR', 'pt_br', 'de-AT', 'en-US') as one of the offered languages, or null. */
+export function matchLocale(tag, KEYS = OFFERED_LANGS) {
   if (typeof tag !== 'string') return null
   const want = tag.trim().replace(/_/g, '-').toLowerCase()
   if (!want) return null
@@ -36,7 +34,7 @@ export function matchLocale(tag) {
 export function autoLang(S, config, navLangs = []) {
   if (!S || S.langAuto !== true) return null
   return matchLocale(config?.default_lang)
-    || (navLangs || []).map(matchLocale).find(Boolean)
+    || (navLangs || []).map(l => matchLocale(l)).find(Boolean)
     || 'en'
 }
 
@@ -51,14 +49,29 @@ function cachedDefaultLang() {
   try { return localStorage.getItem(CACHE_KEY) } catch { return null }
 }
 
+// The language picked on the very first screen (#1037: the welcome screen of the phone apps, the
+// sign-in screen on the web), before there is a profile to put it in. It belongs to this device,
+// like the browser's languages, and outranks them and the instance default for a copy that never
+// picked one in Settings. Never synced; Settings → Language still wins once used.
+const PICK_KEY = 'gym_lang_pick'
+export function rememberLangPick(l) {
+  try { if (matchLocale(l)) localStorage.setItem(PICK_KEY, l); else localStorage.removeItem(PICK_KEY) } catch { /* ignore */ }
+}
+export function langPick() {
+  try { return matchLocale(localStorage.getItem(PICK_KEY)) } catch { return null }
+}
+
 /**
  * The language to show this copy in, on this device: its own `lang`, or for a copy that never
  * picked one, what autoLang says. Before the config is in, the default this device last saw
  * stands in for it; with none seen yet the copy's stored language is used unchanged.
  */
 export function effectiveLang(S, config, navLangs = browserLangs()) {
-  const own = (S && typeof S.lang === 'string' && S.lang) || 'en'
+  // A profile saved in a language this app does not offer reads in English.
+  const own = matchLocale(S?.lang) || 'en'
   if (!S || S.langAuto !== true) return own
+  const pick = langPick()
+  if (pick) return pick
   let cfg = config
   if (!cfg) {
     const seen = cachedDefaultLang()

@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import Stats from './Stats.jsx'
+import Stats, { ExerciseProgressSheet } from './Stats.jsx'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
@@ -32,8 +32,9 @@ function mount(settings) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Stats />))
-  return mocks.charts.find(c => c.color === 'var(--blue)')
+  act(() => root.render(<><Stats /><ExerciseProgressSheet /></>))
+  // the exercise chart: the one not in the profile's weight unit (that is Body weight's)
+  return mocks.charts.filter(c => c.unit !== mocks.S.unit).at(-1)
 }
 
 describe('Stats — cardio speed', () => {
