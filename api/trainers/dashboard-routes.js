@@ -24,6 +24,7 @@ import { OrgError } from './org-store.js';
 import { CATEGORY_IDS, cleanScopes, rank } from './scopes.js';
 import { summarize, project, customNames, progressPhotos } from './projections.js';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from './ops.js';
+import { routineInUnitOf } from './units.js';
 import { originFor } from '../origin.js';
 
 const DAY = 86400000;
@@ -251,14 +252,17 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         const a = perms.can(user, 'apply', { memberId: mid }, 'plans');
         const s = a.ok ? a : perms.can(user, 'suggest', { memberId: mid }, 'plans');
         if (!s.ok) { results.push({ memberId: mid, name, outcome: 'skipped', reason: s.status === 403 ? 'level' : 'not-shared' }); continue; }
+        // Each member's copy is in their own weight unit.
+        const theirs = state.read(mid);
+        const memberOps = ops.map(o => (o.op === 'routine.put' ? { ...o, routine: routineInUnitOf(o.routine, own, theirs) } : o));
         try {
           if (a.ok) {
-            applyFor(member, ops, by, { grantId: a.via });
+            applyFor(member, memberOps, by, { grantId: a.via });
             if (message) log.addInbox(mid, { kind: 'comment', from: by, grantId: a.via, text: message, about: routine.name });
             notify.push(mid, 'change', [user.name]);
             results.push({ memberId: mid, name, outcome: 'applied' });
           } else {
-            suggest(member, ops, by, s.via, message);
+            suggest(member, memberOps, by, s.via, message);
             results.push({ memberId: mid, name, outcome: 'suggested' });
           }
         } catch (e) {

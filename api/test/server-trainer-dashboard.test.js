@@ -30,7 +30,7 @@ const USERS = [
 const today = new Date().toISOString().slice(0, 10);
 const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
-async function start(t, env = {}, lea = {}) {
+async function start(t, env = {}, lea = {}, marco = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-dash-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS.map(u => ({ ...u, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }));
@@ -47,7 +47,7 @@ async function start(t, env = {}, lea = {}) {
   fs.writeFileSync(path.join(dataDir, 'state-u_marco.json'), JSON.stringify({
     unit: 'kg', _rev: 1,
     routines: [{ id: 'm1', name: 'Full body', ex: [{ id: 'squat' }, { id: 'c_landmine', photo: 'abc' }], photo: 'x' }],
-    customEx: [{ id: 'c_landmine', name: 'Landmine press', photo: 'f00d', video: 'beef', muscles: ['shoulders'] }]
+    customEx: [{ id: 'c_landmine', name: 'Landmine press', photo: 'f00d', video: 'beef', muscles: ['shoulders'] }], ...marco
   }));
   fs.writeFileSync(path.join(dataDir, 'state-u_tim.json'), JSON.stringify({ unit: 'kg', _rev: 1, workouts: [] }));
   const child = spawn(process.execPath, ['server.js'], {
@@ -85,6 +85,22 @@ async function connected(h, scopes) {
   assert.equal((await call('u_marco', 'POST', '/api/trainer/requests/answer', { id: conn.id, accept: true })).status, 200);
   return { gym, conn, consent: preview.consent };
 }
+
+test('an assigned routine lands in the member\'s own weight unit, applied or suggested', async t => {
+  const lb = { unit: 'lb', routines: [{ id: 'm1', name: 'Full body', ex: [{ id: 'squat', weight: 135, inc: 5 }] }] };
+  for (const plans of ['apply', 'suggest']) {
+    const h = await start(t, {}, {}, lb);
+    await connected(h, { plans });
+    const as = (await h.call('u_marco', 'POST', '/api/trainer/assign', { memberIds: ['u_lea'], routineId: 'm1' })).body;
+    assert.equal(as.results[0].outcome, plans === 'apply' ? 'applied' : 'suggested');
+    const item = (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.kind === 'suggest');
+    if (plans === 'suggest') assert.equal((await h.call('u_lea', 'POST', '/api/sharing/inbox/answer', { id: item.id, accept: true })).status, 200);
+    const [ex] = h.state('u_lea').routines.find(r => r.name === 'Full body').ex;
+    assert.equal(ex.weight, 61.25);
+    assert.equal(ex.inc, 2.5);
+    assert.equal(h.state('u_marco').routines[0].ex[0].weight, 135);
+  }
+});
 
 test('connect, share, read, assign, suggest, comment, undo, lead, disconnect: 403', async t => {
   const h = await start(t);
