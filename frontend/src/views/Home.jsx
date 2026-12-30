@@ -8,7 +8,7 @@ import { streakInfo } from '../lib/streak.js'
 import { StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, weekStartOf } from '../lib/format.js'
-import { t, tn, dateLocale } from '../lib/i18n.js'
+import { t, tn, dateLocale, useLang } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, exerciseHistorySheet, starterPlanSheet, bwDeltaColor, weighInsSheet, exerciseDetailSheet, workoutDetailSheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -29,6 +29,11 @@ import TodayHeader from '../components/today/TodayHeader.jsx'
 import TodayPrimary from '../components/today/TodayPrimary.jsx'
 import WeekTile from '../components/today/WeekTile.jsx'
 import TodayProgress from '../components/today/TodayProgress.jsx'
+import TodayNote from '../components/today/TodayNote.jsx'
+import { todayNote } from '../lib/today-note.js'
+import { hasConsent } from '../lib/coach.js'
+import { useCoachStatus } from '../lib/coach-api.js'
+import { useCoachGate } from '../lib/use-coach-gate.js'
 import { weekStrip } from '../lib/week-strip.js'
 import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import { exerciseProgress, usualMinutes, volumeOfWeek } from '../lib/today-progress.js'
@@ -113,6 +118,19 @@ export default function Home() {
   // The streak with its best run and freezes (lib/streak.js), read back from the workouts.
   const todayKey = todayISO()
   const streak = useMemo(() => streakInfo(S, todayKey), [S.workouts, S.weekStart, S.streakRule, S.recoverySessions, S.recoveryStreak, S.activities, S.activityStreak, todayKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The note under Progress works without the Coach. Its status is polled only for someone who
+  // agreed to use it: nothing can be waiting for anyone else.
+  const coachOn = useCoachGate().ok && hasConsent(S)
+  const status = useCoachStatus(coachOn)
+  const pending = coachOn ? status.pending : null   // the last answer outlives a Coach switched off
+  const leftIds = todayRoutines.filter(r => !coveredToday(r.id)).map(r => r.id).join()
+  const langV = useLang()   // the note is kept between renders, but not across a language change
+  const note = useMemo(() => {
+    const ids = leftIds.split(',')
+    // It reads the whole history, and an import can bring in an entry the engine cannot read.
+    // An optional line must not take the first screen down with it.
+    try { return todayNote(S, { routines: todayRoutines, left: todayRoutines.filter(r => ids.includes(r.id)), pending }) } catch { return null }
+  }, [S, todayKey, leftIds, pending, langV]) // eslint-disable-line react-hooks/exhaustive-deps
   // Settings → Modules (lib/modules.js): what a module switched off hides here.
   const on = id => isOn(S, id)
 
@@ -244,6 +262,8 @@ export default function Home() {
           {/* The muscle with the most room this week (Settings → Look & Home), straight to its card in Stats. */}
           {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}
         </TodayProgress> },
+        // One short note: why today's weight changes, a lift that keeps rising, a Coach result waiting.
+        { id: 'note', node: !newUser && note && <TodayNote note={note} onOpen={to => nav(to)} /> },
         // Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home.
         { id: 'recap', node: <RecapHomeCard S={S} /> },
         // What has rested and what is still recovering, kindly (lib/recovery-hint.js).

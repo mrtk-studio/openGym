@@ -3949,6 +3949,8 @@ button.m1-tile:active{transform:scale(.985)}
 .m1-tile-recovery .m1-metric,.m1-tile-recovery .m1-tile-note{font-size:0.9375rem;color:var(--m1-muted);font-variant-numeric:tabular-nums;text-align:end}
 /* Progress: one exercise's last sessions, then two numbers side by side. */
 .m1-sec{font-family:var(--font-text);font-size:1.0625rem;font-weight:500;letter-spacing:0;color:var(--m1-text);margin:28px 4px 12px}
+.m1-note p{margin:0;font-size:0.9375rem;line-height:1.5;overflow-wrap:anywhere}
+.m1-note-go{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:4px 0 -8px;padding:0;background:none;color:var(--m1-muted);font-size:0.875rem;font-weight:500}
 .m1-pg-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:0.9375rem;font-weight:500}
 .m1-pg-top>:first-child{display:inline-block;min-width:0;overflow-wrap:anywhere}
 .m1-pg-change{flex:none;font-size:0.875rem;font-weight:400;color:var(--m1-muted)}

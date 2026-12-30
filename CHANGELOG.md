@@ -4,6 +4,10 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- A training note on Today, under Progress: why a weight goes up or backs off, a lift that keeps improving, or a Coach result waiting for you. It works with the Coach switched off, and Customize can move or hide it.
+
 ## v1.4.6 (2026-11-30)
 
 - Advent calendar: a present every Saturday. On 5 December openGym's little sister, openNutrition, says hello, with the way to the openGym Discord, where its news lands in #announcements. On the 12th the Christmas 2026 app icon, only for whoever opens that door, and theirs to keep. On the 19th the festive flame for your streak, a flame in a Santa hat. Door 24 is a thank-you to everyone who helped openGym along this year.

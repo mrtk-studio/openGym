@@ -17,6 +17,8 @@ export const PAGES = {
   home: [
     // The Progress section of Today: an exercise's best weights, the streak and the week's volume.
     { id: 'streak', label: 'Progress' },
+    // One short line about today's training, or a Coach result waiting (lib/today-note.js).
+    { id: 'note', label: 'Training note' },
     { id: 'recap', label: 'Your week' },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
