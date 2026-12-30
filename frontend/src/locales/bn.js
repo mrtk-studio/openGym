@@ -2321,6 +2321,7 @@ export default {
   'Your sports watch, calling you back.': 'আপনার স্পোর্টস ঘড়ি আপনাকে ফিরে ডাকছে।',
   'Coach wants you back on the bar.': 'কোচ আপনাকে আবার বারে চান।',
   'Gentle, for headphones or a quiet room.': 'মৃদু, হেডফোন বা শান্ত ঘরের জন্য।',
+  '{0}: {1}': '{0}: {1}',
   'Training note': 'ট্রেনিং নোট',
   'Your progress will appear as you log workouts.': 'ওয়ার্কআউট লগ করলে আপনার অগ্রগতি এখানে দেখা যাবে।',
   'Your workout review is ready.': 'আপনার ওয়ার্কআউটের রিভিউ তৈরি।',

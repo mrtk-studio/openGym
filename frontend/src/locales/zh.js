@@ -2242,6 +2242,7 @@ export default {
   'Your sports watch, calling you back.': '你的运动手表在叫你回来。',
   'Coach wants you back on the bar.': '教练等你回到杠铃前。',
   'Gentle, for headphones or a quiet room.': '轻柔，适合耳机或安静的房间。',
+  '{0}: {1}': '{0}：{1}',
   'Training note': '训练笔记',
   'Your progress will appear as you log workouts.': '记录训练后，你的进步会显示在这里。',
   'Your workout review is ready.': '你的训练点评已就绪。',

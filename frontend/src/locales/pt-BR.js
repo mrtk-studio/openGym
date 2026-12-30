@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  '{0}: {1}': '{0}: {1}',
   'Training note': 'Nota de treino',
   'Your progress will appear as you log workouts.': 'Seu progresso vai aparecer conforme você registrar treinos.',
   'Your workout review is ready.': 'A análise do seu treino está pronta.',

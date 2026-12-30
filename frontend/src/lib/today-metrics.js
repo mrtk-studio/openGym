@@ -32,11 +32,16 @@ export function weekDays(S, iso) {
   })
 }
 
-/** How long ago the main muscle of today's first exercise was last trained. */
+const leadMuscle = cfg => {
+  const ex = EXIDX[cfg.id]
+  const slug = ex && Object.entries(musclesOf(ex)).sort((a, b) => b[1] - a[1])[0]?.[0]
+  return slug === 'cardiovascular system' ? null : slug
+}
+
+/** How long ago the main muscle of today's first exercise was last trained. Cardio has none. */
 export function recoveryOf(S, routines, now) {
-  const exercise = EXIDX[routines[0]?.ex?.[0]?.id]
-  if (!exercise) return null
-  const slug = Object.entries(musclesOf(exercise)).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const slug = routines.flatMap(r => r.ex || []).map(leadMuscle).find(Boolean)
+  if (!slug) return null
   const last = latestMuscleTraining(S.workouts)[slug]
   if (last == null) return null
   const hours = Math.max(0, Math.floor((now - last) / HOUR))
@@ -47,13 +52,16 @@ export function recoveryOf(S, routines, now) {
   }
 }
 
-/** Weight moved this week so far, against last week up to the same weekday. */
+/**
+ * Weight moved this week so far, against last week up to the same weekday. Today counts only
+ * once it is trained: until then last week's session on this weekday would read as a drop.
+ */
 export function volumeOf(S, iso) {
   const start = isoOf(startOfWeek(iso, weekStartOf(S)))
   const between = (from, to) => S.workouts.filter(w => w.d >= from && w.d <= to).reduce((sum, w) => sum + workoutVolume(w), 0)
   const volume = between(start, iso)
   if (!volume) return null
-  const before = between(shiftDays(start, -7), shiftDays(iso, -7))
+  const before = between(shiftDays(start, -7), shiftDays(iso, S.workouts.some(w => w.d === iso) ? -7 : -8))
   const percent = before ? Math.round((volume / before - 1) * 100) : 0
   return {
     valueLabel: volume >= 10000 ? fmtNum(Math.round(volume / 100) / 10) + 'K ' + S.unit : fmtVol(volume, S.unit),

@@ -57,6 +57,14 @@ it('opens the Coach when a review is waiting', () => {
   act(() => note().querySelector('button').click())
   expect(nav).toHaveBeenCalledWith('/coach')
 })
+it('drops the Coach card when the Coach is switched off', () => {
+  useCoachStatus.mockReturnValue({ pending: { id: 'p', kind: 'create' } })
+  setS({ coach: { consent: { agreedAt: 1, version: CONSENT_VERSION } } }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
+  mount()
+  expect(note().textContent).toContain('Your plan is ready')
+  act(() => useStore.setState({ config: {} }))
+  expect(note().textContent).toContain('Training note')
+})
 it('does not poll the Coach for someone who never agreed to it', () => {
   setS({ coach: null }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
   mount()
@@ -87,6 +95,7 @@ it('follows the language, whose pack lands after the first render', async () => 
   mount()
   await act(() => setLang('fr'))
   expect(note().textContent).toContain('Note d’entraînement')
+  expect(note().textContent).toMatch(/ : Toutes les répétitions/)
   expect(note().textContent).not.toContain('Every rep')
   await act(() => setLang('en'))
 })

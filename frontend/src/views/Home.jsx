@@ -59,7 +59,9 @@ export default function Home() {
   const doneDays = new Set(S.workouts.map(w => w.d))
   // The note works without the Coach. The status is polled only for someone who agreed to use
   // it: nothing can be waiting for anyone else.
-  const { pending } = useCoachStatus(coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }) && hasConsent(S))
+  const coachOn = coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }) && hasConsent(S)
+  const status = useCoachStatus(coachOn)
+  const pending = coachOn ? status.pending : null   // the last answer outlives a Coach switched off
   const iso = todayISO()
   const langV = useLang()   // the note is kept between renders, but not across a language change
   const note = useMemo(() => {

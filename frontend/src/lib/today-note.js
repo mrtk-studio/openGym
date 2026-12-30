@@ -5,6 +5,7 @@
 import { applicable, markStale } from './coach.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameText } from './format.js'
+import { workoutAt } from './history.js'
 import { t, tn } from './i18n.js'
 import { e1rmSeries } from './onerm.js'
 import { buildPlannedEntry } from './session-start.js'
@@ -34,7 +35,7 @@ function progressionNote(S, routines) {
       if (!EXIDX[cfg.id]) continue
       const { plan } = buildPlannedEntry(S, cfg, routine, { noProg })
       if (!plan.why || (plan.kind !== 'deload' && plan.kind !== 'up')) continue
-      const note = () => training('progression', exerciseNameText(EXIDX[cfg.id]) + ': ' + t(...plan.why))
+      const note = () => training('progression', t('{0}: {1}', exerciseNameText(EXIDX[cfg.id]), t(...plan.why)))
       if (plan.kind === 'deload') return note()
       up = up || note()
     }
@@ -45,7 +46,7 @@ function progressionNote(S, routines) {
 /** A lift whose estimated 1RM rose session after session, today's lifts first. */
 function runNote(S, routines, now) {
   const since = now - RUN_FRESH_DAYS * DAY
-  const recent = [...S.workouts].reverse().flatMap(w => (w.entries || []).map(e => e?.id))
+  const recent = S.workouts.filter(w => workoutAt(w) >= since).reverse().flatMap(w => (w.entries || []).map(e => e?.id))
   for (const id of new Set([...routines.flatMap(r => (r.ex || []).map(c => c.id)), ...recent])) {
     if (!EXIDX[id]) continue
     const points = e1rmSeries(S, id).sort((a, b) => a.t - b.t)

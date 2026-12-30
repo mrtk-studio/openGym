@@ -2242,6 +2242,7 @@ export default {
   'Your sports watch, calling you back.': 'Ta montre de sport te rappelle.',
   'Coach wants you back on the bar.': 'Le coach te veut de retour à la barre.',
   'Gentle, for headphones or a quiet room.': 'Tout doux, pour un casque ou une pièce calme.',
+  '{0}: {1}': '{0} : {1}',
   'Training note': 'Note d’entraînement',
   'Your progress will appear as you log workouts.': 'Tes progrès apparaîtront au fil de tes séances.',
   'Your workout review is ready.': 'Le bilan de ta séance est prêt.',

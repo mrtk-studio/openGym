@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { todayModel, todayStatus } from './today-model.js'
+import { fmtDate } from './format.js'
 import { NOW, ISO, bench, push, log, profile } from './today-fixtures.js'
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
@@ -64,6 +65,11 @@ it('shows the running session even when it is not today’s plan', () => {
   const m = model(profile({ week: {}, active: running({ name: 'Freestyle' }) }))
   expect(m.state).toBe('active')
   expect(m.existing.routine).toMatchObject({ name: 'Freestyle', exerciseCount: 1 })
+})
+it('dates a past workout being logged instead of timing it', () => {
+  const m = model(profile({ active: running({ backfill: true, d: '2026-12-20', start: NOW - 864e6 }) }))
+  expect(m.state).toBe('active')
+  expect(m.session.elapsed).toBe(fmtDate('2026-12-20', true))
 })
 it('survives a running session with no exercise yet', () => {
   expect(model(profile({ active: running({ entries: [] }) })).session).toMatchObject({ exercise: '', set: 0, totalSets: 0, totalExercises: 0 })

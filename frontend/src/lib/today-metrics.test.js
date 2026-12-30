@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { weekDays, recoveryOf, volumeOf, progressOf } from './today-metrics.js'
+import { EXIDX } from './exercises.js'
+import { musclesOf } from './muscles.js'
 import { NOW, ISO, bench, push, log, profile } from './today-fixtures.js'
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW) })
@@ -21,6 +23,12 @@ it('reports time since the lead muscle was trained', () => {
   expect(since('2026-12-27')).toEqual({ muscle: 'Chest', elapsedLabel: '72h', source: 'workout-history-derived' })
   expect(since('2026-12-25').elapsedLabel).toBe('5d')
 })
+it('looks past a deleted exercise and cardio for the lead muscle', () => {
+  const S = profile({ workouts: [log('2026-12-27', 100, 8)] })
+  const cardio = Object.values(EXIDX).find(e => Object.entries(musclesOf(e)).sort((a, b) => b[1] - a[1])[0]?.[0] === 'cardiovascular system')
+  expect(recoveryOf(S, [{ ...push, ex: [{ id: 'gone' }, { id: cardio.id }, bench] }], NOW).muscle).toBe('Chest')
+  expect(recoveryOf(S, [{ ...push, ex: [{ id: cardio.id }] }], NOW)).toBeNull()
+})
 it('has no recovery context without history or a routine', () => {
   expect(recoveryOf(profile(), [push], NOW)).toBeNull()
   expect(recoveryOf(profile({ workouts: [log('2026-12-27', 100, 8)] }), [], NOW)).toBeNull()
@@ -30,6 +38,12 @@ it('compares volume with the same part of last week', () => {
   // Last Friday's session falls after the same weekday, so it must not count.
   const S = profile({ workouts: [log('2026-12-21', 100, 8), log('2026-12-25', 200, 8), log('2026-12-28', 110, 8)] })
   expect(volumeOf(S, ISO)).toEqual({ valueLabel: '2,640 kg', exactLabel: '2,640 kg', changeLabel: '+10%' })
+})
+it('does not hold an untrained morning against last week’s session', () => {
+  // Last Wednesday was trained; this Wednesday has not been yet.
+  const before = [log('2026-12-21', 100, 8), log('2026-12-23', 100, 8), log('2026-12-28', 100, 8)]
+  expect(volumeOf(profile({ workouts: before }), ISO).changeLabel).toBe('0%')
+  expect(volumeOf(profile({ workouts: [...before, log(ISO, 150, 8)] }), ISO).changeLabel).toBe('+25%')
 })
 it('shortens a large volume and keeps the exact one', () => {
   expect(volumeOf(profile({ workouts: [log('2026-12-28', 1184, 8)] }), ISO)).toMatchObject({ valueLabel: '28.4K kg', exactLabel: '28,416 kg' })

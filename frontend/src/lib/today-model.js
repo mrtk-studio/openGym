@@ -2,7 +2,7 @@
 // the state and the clock it is handed, writes nothing, and leaves training decisions to the
 // engine (today-metrics.js, today-note.js). Whatever the profile has no data for is null.
 import { EXIDX } from './exercises.js'
-import { DAYN, exerciseNameText, isoOf } from './format.js'
+import { DAYN, exerciseNameText, fmtDate, isoOf } from './format.js'
 import { effectiveRoutines, exLine, nextTrainingDay, streakWeeks, workoutDuration } from './history.js'
 import { dateLocale, t } from './i18n.js'
 import { MUSCLE_NAME, loadOfRoutine, musclesOf } from './muscles.js'
@@ -67,7 +67,8 @@ function sessionOf(active, now) {
   const sets = work(current)
   const open = sets.findIndex(s => !s.done)
   return {
-    elapsed: clock(now - active.start),
+    // A past workout being logged has a day, not a running clock (as the workout screen shows it).
+    elapsed: active.backfill ? fmtDate(active.d, true) : clock(now - active.start),
     exercise: current && EXIDX[current.id] ? exerciseNameText(EXIDX[current.id]) : '',
     set: open < 0 ? sets.length : open + 1, totalSets: sets.length,
     completedExercises: entries.filter(e => work(e).length && work(e).every(s => s.done)).length,

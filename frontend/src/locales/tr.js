@@ -2242,6 +2242,7 @@ export default {
   'Your sports watch, calling you back.': 'Spor saatin seni geri çağırıyor.',
   'Coach wants you back on the bar.': 'Koç seni bara geri bekliyor.',
   'Gentle, for headphones or a quiet room.': 'Sakin, kulaklık ya da sessiz bir oda için.',
+  '{0}: {1}': '{0}: {1}',
   'Training note': 'Antrenman notu',
   'Your progress will appear as you log workouts.': 'Antrenman kaydettikçe ilerlemen burada görünecek.',
   'Your workout review is ready.': 'Antrenman değerlendirmen hazır.',

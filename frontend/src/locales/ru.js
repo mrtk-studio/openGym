@@ -2246,6 +2246,7 @@ export default {
   'Your sports watch, calling you back.': 'Ваши спортивные часы зовут вас обратно.',
   'Coach wants you back on the bar.': 'Тренер ждёт вас обратно у штанги.',
   'Gentle, for headphones or a quiet room.': 'Тихий, для наушников или спокойного зала.',
+  '{0}: {1}': '{0}: {1}',
   'Training note': 'Заметка о тренировке',
   'Your progress will appear as you log workouts.': 'Прогресс появится здесь, когда вы начнёте записывать тренировки.',
   'Your workout review is ready.': 'Разбор вашей тренировки готов.',

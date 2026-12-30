@@ -2245,6 +2245,7 @@ export default {
   'Your sports watch, calling you back.': 'A sportórád visszahív.',
   'Coach wants you back on the bar.': 'Az edző visszavár a rúdhoz.',
   'Gentle, for headphones or a quiet room.': 'Halk, fülhallgatóhoz vagy csendes helyre.',
+  '{0}: {1}': '{0}: {1}',
   'Training note': 'Edzésjegyzet',
   'Your progress will appear as you log workouts.': 'A fejlődésed itt jelenik meg, ahogy edzéseket rögzítesz.',
   'Your workout review is ready.': 'Az edzésed értékelése elkészült.',
