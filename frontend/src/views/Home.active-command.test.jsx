@@ -6,7 +6,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
-import { startFlow } from '../sheets.jsx'
+import { startFlow, exerciseDetailSheet } from '../sheets.jsx'
 import { todayISO, isoOf } from '../lib/format.js'
 import { exOr } from '../lib/exercises.js'
 import { exerciseNameFor } from '../lib/i18n.js'
@@ -54,13 +54,13 @@ describe('Active Today — the live command center', () => {
   it('says a workout is in progress, in the M1 hero, and not as the legacy row', () => {
     setS(); mount()
     expect(host.querySelector('.today').dataset.todayState).toBe('active')
-    expect(q('.m1-kicker').textContent).toBe('Workout in progress')
+    expect(hero().getAttribute('aria-label')).toBe('Workout in progress')
     expect(host.querySelector('.today-row')).toBeNull()
   })
 
   it('shows the picture of the exercise the marker is on', () => {
     setS({ active: session({ cur: 1, entries: [entry(BENCH, [row(true)]), entry('0025', [row(false)])] }) }); mount()
-    expect(q('.m1-now img.thumb').getAttribute('src')).toContain('0025')
+    expect(q('.m1-strip .now img.thumb').getAttribute('src')).toContain('0025')
   })
 
   it('names the running session, not today’s scheduled routine', () => {
@@ -81,56 +81,56 @@ describe('Active Today — the live command center', () => {
 
   it('shows exercises done over total, from what each exercise has logged', () => {
     setS({ active: session({ entries: [entry(BENCH, [row(true)]), entry(SQUAT, [row(true), row(false)]), entry(ROW, [row(false)]), entry(BENCH, [row(true)])] }) }); mount()
-    expect(q('.m1-prog-label').textContent).toBe('2 / 4 exercises')
+    expect(q('.m1-seg').getAttribute('aria-label')).toBe('2 / 4 exercises')
     const fills = [...hero().querySelectorAll('.m1-seg b')].map(b => b.style.width)
     expect(fills).toEqual(['100%', '50%', '0%', '100%'])
   })
 
   it('counts a skipped exercise as not done and the ones after it as done', () => {
     setS({ active: session({ cur: 2, entries: [entry(BENCH, [row(true)]), entry(SQUAT, [row(false)]), entry(ROW, [row(true)])] }) }); mount()
-    expect(q('.m1-prog-label').textContent).toBe('2 / 3 exercises')
+    expect(q('.m1-seg').getAttribute('aria-label')).toBe('2 / 3 exercises')
   })
 
   it('is not thrown by a reorder: the same exercises give the same count, the bar follows them', () => {
     const a = [entry(BENCH, [row(true)]), entry(SQUAT, [row(false), row(false)])]
     setS({ active: session({ cur: 0, entries: a }) }); mount()
-    const before = q('.m1-prog-label').textContent
+    const before = q('.m1-seg').getAttribute('aria-label')
     act(() => { useStore.setState(s => ({ S: { ...s.S, active: session({ cur: 1, entries: [...a].reverse() }) } })) })
-    expect(q('.m1-prog-label').textContent).toBe(before)
+    expect(q('.m1-seg').getAttribute('aria-label')).toBe(before)
     expect([...hero().querySelectorAll('.m1-seg b')].map(b => b.style.width)).toEqual(['0%', '100%'])
   })
 
   it('counts a replacement added beside a logged exercise as one more exercise', () => {
     setS({ active: session({ cur: 1, entries: [entry(BENCH, [row(true)]), entry(SQUAT, [row(false)])] }) }); mount()
-    expect(q('.m1-prog-label').textContent).toBe('1 / 2 exercises')
+    expect(q('.m1-seg').getAttribute('aria-label')).toBe('1 / 2 exercises')
   })
 
   it('uses one continuous bar once there are too many exercises for segments', () => {
     const many = Array.from({ length: 14 }, (_, i) => entry(BENCH, [row(i < 7)]))
     setS({ active: session({ entries: many }) }); mount()
-    expect(q('.m1-prog-label').textContent).toBe('7 / 14 exercises')
+    expect(q('.m1-seg').getAttribute('aria-label')).toBe('7 / 14 exercises')
     expect(hero().querySelectorAll('.m1-seg i')).toHaveLength(1)
     expect(q('.m1-seg b').style.width).toBe('50%')
   })
 
   it('names the exercise the marker is on and its next open set out of the work sets', () => {
     setS(); mount()
-    expect(q('.m1-now .m1-kicker').textContent).toBe('Current')
-    expect(q('.m1-now-name').textContent).toBe(nameOf(BENCH))
-    expect(q('.m1-now-set').textContent).toBe('Set 3 / 4')
+    expect(q('.m1-strip .now .m1-strip-s').textContent).toBe('Now')
+    expect(q('.m1-strip .now .m1-strip-n').textContent).toBe(nameOf(BENCH))
+    expect(q('.m1-now-set').textContent).toBe('Exercise 1 of 3, set 3 of 4')
   })
 
   it('follows the marker to another exercise', () => {
     setS({ active: session({ cur: 1 }) }); mount()
-    expect(q('.m1-now-name').textContent).toBe(nameOf(SQUAT))
-    expect(q('.m1-now-set').textContent).toBe('Set 1 / 2')
+    expect(q('.m1-strip .now .m1-strip-n').textContent).toBe(nameOf(SQUAT))
+    expect(q('.m1-now-set').textContent).toBe('Exercise 2 of 3, set 1 of 2')
   })
 
   it('reads a warm-up as a warm-up and says so when the exercise is finished, rather than inventing a set', () => {
     setS({ active: session({ entries: [entry(BENCH, [row(false, { phase: 'warmup' }), row(false)])] }) }); mount()
-    expect(q('.m1-now-set').textContent).toBe('Warm-up')
+    expect(q('.m1-now-set').textContent).toBe('Exercise 1 of 1 · Warm-up')
     act(() => { useStore.setState(s => ({ S: { ...s.S, active: session({ entries: [entry(BENCH, [row(true), row(true)])] }) } })) })
-    expect(q('.m1-now-set').textContent).toBe('All sets done')
+    expect(q('.m1-now-set').textContent).toBe('Exercise 1 of 1 · All sets done')
   })
 
   it('shows no current block for a session with no exercises yet', () => {
@@ -165,17 +165,12 @@ describe('Active Today — editing and backfill are not live', () => {
       act(() => { h.querySelector('.m1-hero-cta').click() })
       expect(nav).toHaveBeenCalledWith('/workout')
     })
-
-  it('does not fold the week for them — only a live session does', () => {
-    setS({ active: session({ backfill: true }) }); mount()
-    expect(host.querySelector('details.m1-g-week')).toBeNull()
-  })
 })
 
 describe('Active Today — what sits beneath the hero', () => {
   it('keeps This Week, with the same tally Planned shows, and an unfinished workout does not add to it', () => {
     setS({ week: { [WD]: ['r1'], [(WD + 1) % 7]: ['r1'] } }); mount()
-    expect(tile().querySelector('.m1-metric').textContent).toBe('0 / 2')
+    expect(tile().querySelector('.m1-metric').textContent).toBe('0 of 2')
     expect(host.querySelector('.m1-tile-recovery')).toBeNull()
   })
 
@@ -183,26 +178,25 @@ describe('Active Today — what sits beneath the hero', () => {
     const H = 3600000
     setS({ workouts: [{ id: 'w', d: '2020-01-01', start: Date.now() - 80 * H, end: Date.now() - 72 * H, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [entry(BENCH, [row(true), row(true), row(true)])] }] }); mount()
     expect(host.querySelector('.m1-tile-recovery')).toBeNull()
-    expect(host.textContent).not.toContain('Hours since trained')
+    expect(host.textContent).not.toContain('since trained')
   })
 
-  it('folds the legacy week strip under a live session, closed, with its days still there', () => {
+  it('keeps the week’s days open under a live session', () => {
     setS(); mount()
-    const fold = host.querySelector('details.m1-g-week')
-    expect(fold).not.toBeNull(); expect(fold.open).toBe(false)
-    expect(fold.querySelector('summary').textContent).toBe('Week')
-    expect(fold.querySelectorAll('.week .wday')).toHaveLength(7)
+    expect(tile().querySelectorAll('.week .wday')).toHaveLength(7)
+  })
+
+  it('opens the exercise whose picture was tapped, and leaves the session alone', () => {
+    setS(); mount()
+    const before = JSON.stringify(useStore.getState().S.active)
+    act(() => { host.querySelectorAll('.m1-strip button')[1].click() })
+    expect(exerciseDetailSheet).toHaveBeenCalledWith(expect.objectContaining({ id: SQUAT }))
+    expect(JSON.stringify(useStore.getState().S.active)).toBe(before)
   })
 
   it('keeps the check-in, body weight and streak reachable', () => {
     setS({ weighIn: undefined, workouts: [{ id: 'w', d: '2020-01-01', start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [] }] }); mount()
     expect(host.textContent).toContain('Check in'); expect(host.textContent).toContain('Body weight'); expect(host.textContent).toMatch(/workouts? total/)
-  })
-
-  it('leaves the other states’ week strip unfolded', () => {
-    setS({ active: null }); mount()
-    expect(host.querySelector('details.m1-g-week')).toBeNull()
-    expect(host.querySelectorAll('.today-secondary .m1-g-week .week .wday')).toHaveLength(7)
   })
 })
 
@@ -215,23 +209,23 @@ describe('This Week — a coach queue / rotation', () => {
   it('tallies the queue’s sessions on the planned hero’s tile: one done of two', () => {
     setS({ active: null, week: {}, queue: queue(), workouts: [logged('r1', 'Push')] }); mount()
     expect(host.querySelector('.today').dataset.todayState).toBe('planned')
-    expect(metric()).toBe('1 / 2')
+    expect(metric()).toBe('1 of 2')
   })
 
   it('adds your own weekday routines beside the queue', () => {
     setS({ active: null, week: { [WD]: ['r1'] }, queue: queue({ ids: ['r2'] }) }); mount()
     // r1 on today's weekday is an own day, r2 the queue's one session
-    expect(metric()).toBe('0 / 2')
+    expect(metric()).toBe('0 of 2')
   })
 
   it('a rotation-managed queue tallies the same way', () => {
     setS({ active: null, week: {}, queue: queue({ rotationId: 'rot' }), rotation: { id: 'rot', sequence: ['r1', 'r2'], label: 'W1' }, scheduleMode: 'rotation', workouts: [logged('r1', 'Push')] }); mount()
-    expect(metric()).toBe('1 / 2')
+    expect(metric()).toBe('1 of 2')
   })
 
   it('shows the same tally on the Active tile', () => {
     setS({ week: {}, queue: queue(), workouts: [logged('r1', 'Push')] }); mount()
     expect(host.querySelector('.today').dataset.todayState).toBe('active')
-    expect(metric()).toBe('1 / 2')
+    expect(metric()).toBe('1 of 2')
   })
 })

@@ -49,26 +49,23 @@ const page = () => host.querySelector('.today')
 const rest = () => host.querySelector('.m1-rest')
 const when = () => host.querySelector('.m1-when').textContent
 const nextNames = () => [...host.querySelectorAll('.m1-next-name, .m1-next-names li')].map(e => e.textContent)
-const nextMeta = () => host.querySelector('.m1-next-meta').textContent
 const rec = () => host.querySelector('.m1-tile-recovery')
 const button = s => [...host.querySelectorAll('button')].find(b => b.textContent.includes(s))
 const trained = (ex, agoH) => ({ id: 'w' + agoH, d: '2020-01-01', start: Date.now() - (agoH + 1) * H, end: Date.now() - agoH * H, routineIds: ['x'], routineId: 'x', name: 'Old', entries: [{ id: ex, sets: [1, 2, 3].map(() => ({ done: true, w: 50, r: 8 })) }] })
 
 describe('Rest Today — the next session', () => {
-  it('is calm: its own surface with "Recover.", no Action Red hero and no This Week tile', () => {
+  it('is calm: its own surface, no Action Red hero', () => {
     setS(); mount()
     expect(page().dataset.todayState).toBe('rest')
-    expect(rest().querySelector('.m1-kicker').textContent).toBe('Rest day')
-    expect(rest().querySelector('.m1-rest-title').textContent).toBe('Recover.')
+    expect(rest().querySelector('.m1-rest-title').textContent).toBe('Rest day')
+    expect(rest().querySelector('.m1-rest-line').textContent).toBe('No workout scheduled today.')
     expect(host.querySelector('.m1-hero')).toBeNull()
-    expect(host.querySelector('.m1-tile-week')).toBeNull()
   })
 
-  it('says tomorrow for tomorrow’s session, with its name, count and focus', () => {
+  it('says tomorrow for tomorrow’s session, with its name', () => {
     setS(); mount()
     expect(when()).toBe('Tomorrow')
     expect(nextNames()).toEqual(['Pull'])
-    expect(nextMeta()).toContain('4 exercises'); expect(nextMeta()).toContain('Chest')
   })
 
   it('names the weekday when the next session is several days away', () => {
@@ -76,10 +73,9 @@ describe('Rest Today — the next session', () => {
     expect(when()).toBe(WEEKDAYS[wdIn(3)])
   })
 
-  it('combines several routines on the next training day, summing their exercises', () => {
+  it('combines several routines on the next training day', () => {
     setS({ routines: [mk('r1', 'Pull', 4), mk('r2', 'Core', 3, QUAD)], week: { [wdIn(1)]: ['r1', 'r2'] } }); mount()
     expect(nextNames()).toEqual(['Pull + Core'])
-    expect(nextMeta()).toContain('7 exercises')
   })
 
   it('gives long names a line each', () => {
@@ -136,8 +132,7 @@ describe('Rest Today — the next session', () => {
 
   it('keeps the week strip, open, and today in it assignable', () => {
     setS(); mount()
-    expect(host.querySelector('details.m1-g-week')).toBeNull()
-    expect(host.querySelectorAll('.today-secondary .week .wday')).toHaveLength(7)
+    expect(host.querySelectorAll('.m1-tile-week .week .wday')).toHaveLength(7)
     act(() => { host.querySelector('.wday.today').click() })
     expect(dayOverrideSheet).toHaveBeenCalledWith(todayISO())
   })
@@ -147,7 +142,7 @@ describe('Rest Today — recovery for the next session’s muscles', () => {
   it('shows hours since the next session’s main muscle was last trained', () => {
     setS({ workouts: [trained(CHEST, 72)] }); mount()
     expect(rec().querySelector('.m1-tile-title').textContent).toBe('Chest')
-    expect(rec().querySelector('.m1-metric').textContent).toBe('72H')
+    expect(rec().querySelector('.m1-metric').textContent).toBe('72 h since trained')
   })
 
   it('is about the next session, not about whatever was trained last', () => {
@@ -193,9 +188,9 @@ describe('New User Today', () => {
     setNew(); mount()
     expect(page().dataset.todayState).toBe('new-user')
     const w = host.querySelector('.m1-welcome')
-    expect(w.querySelector('.m1-kicker').textContent).toBe('Welcome')
+    expect(w.getAttribute('aria-label')).toBe('Welcome')
     expect(w.querySelector('.m1-welcome-title').textContent).toBe("Let's build your first week.")
-    expect([...w.querySelectorAll('.m1-steps li')].map(li => li.textContent)).toEqual(['01Choose a routine', '02Choose your training days', '03Start your first workout'])
+    expect([...w.querySelectorAll('.m1-steps li')].map(li => li.textContent)).toEqual(['1Choose a routine', '2Choose your training days', '3Start your first workout'])
     expect(w.querySelectorAll('.m1-welcome-cta')).toHaveLength(1)
   })
 

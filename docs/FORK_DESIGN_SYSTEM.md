@@ -276,10 +276,11 @@ Recommended initial order:
 
 1. greeting/context header
 2. Hero Training Card
-3. two-column weekly consistency + readiness row
-4. Progress section with one meaningful lift/progression card
-5. secondary volume/streak or recovery modules
-6. Coach insight when useful
+3. the week as one full-width card: the count, and seven tappable day dots
+4. recovery as one row (time since a muscle was trained, never a score)
+5. Progress: one lift's last sessions, then streak and volume side by side
+6. quiet rows for everything else (another workout, check-in, body weight)
+7. Coach insight, once there is a real one to show
 
 The screen should adapt when data is missing.
 
@@ -289,7 +290,8 @@ The hero becomes a purposeful planning/start state, not an empty error.
 
 ### Active workout
 
-The hero becomes Resume and exposes elapsed/session context.
+The hero becomes Resume: the clock where the usual duration was, one segment per exercise, and the
+exercise pictures with the current one marked Now.
 
 ### Rest day
 
@@ -329,10 +331,10 @@ Workout mode is not a dashboard. It is an operational interface.
 
 Priorities, in order:
 
-1. current exercise
+1. current exercise, led by its demonstration
 2. current set
 3. weight/reps/duration input
-4. previous performance
+4. previous performance, on one line
 5. complete-set action
 6. rest state
 7. next exercise/context

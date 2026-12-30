@@ -59,16 +59,21 @@ const old = w => ({ ...w, d: '2020-01-01' })
 describe('Planned Today — the training hero', () => {
   it('shows the session identity, its exercise count and the muscles it works', () => {
     setS(); mount()
-    expect(hero().querySelector('.m1-kicker').textContent).toBe("Today's training")
+    expect(hero().getAttribute('aria-label')).toBe("Today's training")
     expect(names()).toEqual(['Push'])
     expect(meta()).toContain('5 exercises')
-    expect(meta()).toContain('Chest')
+    expect(meta()).toBe('5 exercises for chest, shoulders and triceps')
   })
 
-  it('is the fixed M1 hero, not the legacy row, and says nothing about duration', () => {
+  it('is the fixed M1 hero, not the legacy row, and says nothing about duration without history', () => {
     setS(); mount()
     expect(host.querySelector('.today-row')).toBeNull()
     expect(hero().textContent).not.toMatch(/\bmin\b|minutes|duration/i)
+  })
+
+  it('says how long the session usually takes, once it has been logged', () => {
+    setS({ workouts: [old(finished('r1', CHEST, 72))] }); mount()
+    expect(hero().querySelector('.m1-hero-side').textContent).toBe('About 60 min')
   })
 
   it('sums the exercises of every effective routine and joins short names into one title', () => {
@@ -123,24 +128,24 @@ describe('Planned Today — the training hero', () => {
 })
 
 describe('Planned Today — This Week', () => {
-  const tile = () => [week().querySelector('.m1-metric').textContent, week().querySelector('.m1-tile-label').textContent]
+  const tile = () => week().querySelector('.m1-week-top p').textContent
+  const doneDots = () => week().querySelectorAll('.wday .dot.done').length
 
   it('shows done over planned from weekTally', () => {
     setS({ week: { [WD]: ['r1'], [(WD + 1) % 7]: ['r1'], [(WD + 2) % 7]: ['r1'] } }); mount()
-    expect(tile()).toEqual(['0 / 3', 'Workouts'])
-    expect(week().querySelector('.m1-bar i').style.width).toBe('0%')
+    expect(tile()).toBe('0 of 3 workouts this week')
+    expect(doneDots()).toBe(0)
   })
 
   it('counts this week’s logged workouts', () => {
     setS({ week: { [WD]: ['r1'], [(WD + 1) % 7]: ['r1'] }, workouts: [finished('r1', CHEST, 30), finished('r1', CHEST, 52)] }); mount()
-    expect(tile()[0]).toBe('2 / 2')
-    expect(week().querySelector('.m1-bar i').style.width).toBe('100%')
+    expect(tile()).toBe('2 of 2 workouts this week')
+    expect(doneDots()).toBe(1) // both were logged on today's date
   })
 
-  it('with nothing planned this week shows the count alone, no denominator and no bar', () => {
+  it('with nothing planned this week shows the count alone, no denominator', () => {
     setS({ week: {}, dayPlan: { [todayISO()]: 'r1' } }); mount()
-    expect(tile()).toEqual(['0', 'Workouts'])
-    expect(week().querySelector('.m1-bar')).toBeNull()
+    expect(tile()).toBe('0 workouts this week')
   })
 })
 
@@ -148,14 +153,12 @@ describe('Planned Today — Recovery Context', () => {
   it('shows hours since the session’s main muscle was last trained, from the log', () => {
     setS({ workouts: [old(finished('r1', CHEST, 72))] }); mount()
     expect(rec().querySelector('.m1-tile-title').textContent).toBe('Chest')
-    expect(rec().querySelector('.m1-metric').textContent).toBe('72H')
-    expect(rec().querySelector('.m1-tile-label').textContent).toBe('Hours since trained')
+    expect(rec().querySelector('.m1-metric').textContent).toBe('72 h since trained')
   })
 
   it('switches to days once the gap is long', () => {
     setS({ workouts: [old(finished('r1', CHEST, 24 * 9))] }); mount()
-    expect(rec().querySelector('.m1-metric').textContent).toBe('9D')
-    expect(rec().querySelector('.m1-tile-label').textContent).toBe('Days since trained')
+    expect(rec().querySelector('.m1-metric').textContent).toBe('9 days since trained')
   })
 
   it('has an intentional empty state with no history — no number, no score', () => {
@@ -174,7 +177,7 @@ describe('Planned Today — Recovery Context', () => {
 describe('Planned Today — the rest of Today is still there', () => {
   it('keeps the supporting modules below the command center', () => {
     setS({ workouts: [{ id: 'w', d: '2020-01-01', start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [] }] }); mount()
-    expect(host.querySelectorAll('.today-secondary .week .wday')).toHaveLength(7)
+    expect(host.querySelectorAll('.m1-tile-week .week .wday')).toHaveLength(7)
     expect(host.textContent).toContain('Check in')
     expect(host.textContent).toMatch(/workouts? total/)
   })

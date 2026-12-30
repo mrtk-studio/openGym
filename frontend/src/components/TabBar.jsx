@@ -69,22 +69,22 @@ export default function TabBar({ onStart }) {
 
   return (
     <nav id="tabbar">
-      <Tab active={lit === 'today'} icon="house" label={t('Today')} dot={trouble} onClick={() => nav('/home')} />
+      <Tab active={lit === 'today'} icon="sun" label={t('Today')} dot={trouble} onClick={() => nav('/home')} />
       <Tab active={lit === 'plan'} icon="calendar" label={t('Plan')} onClick={() => nav('/plan')} />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
           were on — the marker is kept in S.active.cur and never moves on its own (#21). The
-          glyph is always play: start and resume are one concept, and an exercise is a dumbbell.
+          glyph is a dumbbell, and play once there is something to resume.
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
       <button className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
         aria-label={running ? t('Resume') : undefined}>
-        <span className="cir"><Icon name="play" /></span>
+        <span className="cir"><Icon name={S.active ? 'play' : 'dumbbell'} /></span>
         {running ? <span className="tab-time"><Elapsed start={S.active.start} /></span>
           : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Train')}</span>}
       </button>
-      <Tab active={lit === 'progress'} icon="chart" label={t('Progress')} onClick={() => nav('/stats')} />
+      <Tab active={lit === 'progress'} icon="chartLine" label={t('Progress')} onClick={() => nav('/stats')} />
       <Tab active={lit === 'coach'} icon="sparkles" label={t('Coach')} onClick={openCoach} />
     </nav>
   )

@@ -13,7 +13,7 @@ export default function WorkoutNextUp({ names, superset, onGo }) {
   return <button type="button" className="m1-next-up" onClick={onGo} aria-label={t('Up next') + ': ' + names.map(n => n.text).join(' + ')}>
     <span className="m1-nu-pics" aria-hidden="true">{names.slice(0, 2).map((n, i) => n.ex && <Thumb key={i} ex={n.ex} />)}</span>
     <span className="m1-nu-body">
-      <span className="m1-kicker">{t('Up next')}{superset && <> · {t('Superset')}</>}</span>
+      <span className="m1-kicker">{t('Next')}{superset && <> · {t('Superset')}</>}</span>
       {superset
         ? <ul className="m1-nu-names">{names.map((n, i) => <li key={i} className={n.cls}>{n.text}</li>)}</ul>
         : <span className={'m1-nu-name ' + names[0].cls}>{names[0].text}</span>}

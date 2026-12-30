@@ -78,7 +78,7 @@ describe('ordinary sets', () => {
   it('moves forward and never becomes an Undo: the next tap completes the next set, the first stays done', () => {
     mount([entry(BENCH, [row(), row(), row()])])
     tap(go())
-    expect(txt('.m1-cur-val')).toContain('Set 2 / 3')
+    expect(txt('.m1-cur-val')).toContain('Set 2 of 3')
     expect(go().textContent).toBe('Complete set')
     tap(go())
     expect(doneOf()).toEqual([true, true, false])
@@ -90,7 +90,7 @@ describe('ordinary sets', () => {
     tap(go())
     tap(all('[role="checkbox"]')[0])
     expect(doneOf()).toEqual([false, false])
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
   })
 
   it('its steppers edit the same row the grid shows — one value, two views', () => {
@@ -115,7 +115,7 @@ describe('ordinary sets', () => {
     expect(txt('.m1-cur-val')).toBe('Warm-up')
     tap(go())
     expect(doneOf()).toEqual([true, false, false])
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
   })
 
   it('a bodyweight exercise names the load as added weight', () => {
@@ -210,14 +210,14 @@ describe('timed sets', () => {
     act(() => { vi.advanceTimersByTime(31000) })
     expect(doneOf()).toEqual([true, false])
     expect(work()).toBeNull()
-    expect(txt('.m1-cur-val')).toContain('Set 2 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 2 of 2')
     expect(go().textContent).toBe('Start set')
     expect(go().disabled).toBe(false)
   })
 
   it('a timed left/right pair: Start set for the left, then the right — one set number', () => {
     mount([entry(BENCH, pair(false, false), { target: { mode: 'time', sec: 30, side: true } }), entry(SQUAT, [row()])])
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 1')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 1')
     expect(txt('.m1-cur-side')).toContain('Left')
     tap(go())
     act(() => { vi.advanceTimersByTime(31000) })
@@ -242,7 +242,7 @@ describe('per side: one side at a time, left then right', () => {
     tap(go())
     expect(doneOf()[0]).toEqual([true, true, true])
     expect(go().textContent).toBe('Complete left')
-    expect(txt('.m1-cur-val')).toContain('Set 2 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 2 of 2')
   })
   it('edits the open side’s own numbers', () => {
     mount([entry(BENCH, [sideSet(true, false)], { target: side })])
@@ -318,27 +318,16 @@ describe('other views are unchanged', () => {
 })
 
 describe('the media strip', () => {
-  it('starts compact, expands, and collapses — without touching the profile or the session', () => {
+  it('has a pause button on the picture, and the picture opens the details, without touching the session', () => {
     mount([entry(BENCH, [row()])])
-    const box = () => container.querySelector('.m1-media')
-    const tog = () => container.querySelector('.m1-media .giftoggle')
-    expect(box()).toBeTruthy()
-    expect(box().classList.contains('open')).toBe(false)
-    expect(tog().textContent).toBe('Expand'); expect(tog().getAttribute('aria-expanded')).toBe('false')
+    const pp = () => container.querySelector('.m1-media .exmedia-pp')
     const before = JSON.stringify(useStore.getState().S)
-    tap(tog())
-    expect(box().classList.contains('open')).toBe(true)
-    expect(tog().textContent).toBe('Minimize'); expect(tog().getAttribute('aria-expanded')).toBe('true')
-    tap(tog())
-    expect(box().classList.contains('open')).toBe(false)
+    expect(pp().getAttribute('aria-label')).toBe('Pause')
+    tap(pp())
+    expect(pp().getAttribute('aria-label')).toBe('Play')
+    expect(container.querySelector('.m1-media .exmedia-open').getAttribute('aria-label')).toMatch(/^Details: /)
+    expect(container.querySelector('.m1-media .giftoggle')).toBeNull()
     expect(JSON.stringify(useStore.getState().S)).toBe(before)
-    expect(useStore.getState().S.gifSize).toBe('full')
-  })
-  it('keeps the full media reachable: the media element is there in both states', () => {
-    mount([entry(BENCH, [row()])])
-    expect(container.querySelector('.m1-media .exmedia')).toBeTruthy()
-    tap(container.querySelector('.m1-media .giftoggle'))
-    expect(container.querySelector('.m1-media.open .exmedia')).toBeTruthy()
   })
   it('an exercise with no media has no strip and no toggle', () => {
     const ex = { id: 'c-1', n: 'Cable thing', custom: true, bp: 'chest', eq: 'cable', tg: 'pectorals' }

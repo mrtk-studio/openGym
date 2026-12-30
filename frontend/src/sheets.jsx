@@ -945,29 +945,23 @@ function OneRM({ ex }) {
 // A muscle the catalogue credits with nothing (a bench press's biceps, #359) is not one it trains,
 // so it is not shown as a tag either; "By muscle" already leaves the exercise out.
 const trainedBy = ex => { const weights = muscleWeightsOf(ex); return slug => weights[slug] !== 0 }
-// The detail page's tags: body part, main muscles, equipment, then up to three helpers. A word
-// says once what it says: the body part "Chest" and the main muscle "Chest" of a bench press
-// were two tags (QA 10-06), and a helper never repeats a main muscle.
-export function detailTags(ex) {
+// The detail page's three facts: the main muscles (the body part when the catalogue names none), up
+// to three helpers, and the equipment. A word says once what it says: a helper never repeats a main
+// muscle (QA 10-06).
+export function detailFacts(ex) {
   const seen = new Set()
-  const out = []
-  const add = (label, extra) => {
+  const names = list => list.filter(label => {
     const k = String(label || '').trim().toLocaleLowerCase()
-    if (!k || seen.has(k)) return false
-    seen.add(k)
-    out.push({ key: out.length, label, ...extra })
-    return true
+    return k && !seen.has(k) && seen.add(k)
+  })
+  const muscle = s => t(MUSCLE_NAME[s] || s)
+  const main = names(ex.bp === 'cardio' ? [muscle('cardiovascular system')]
+    : (ex.primaries?.length ? ex.primaries : (ex.tg ? [ex.tg] : [])).filter(trainedBy(ex)).map(muscle))
+  return {
+    works: main.length ? main : names([t(ex.bp)]),
+    also: names((ex.secondaries?.length ? ex.secondaries : smOf(ex)).filter(trainedBy(ex)).map(muscle)).slice(0, 3),
+    equipment: names([ex.eq && t(ex.eq)]),
   }
-  add(t(ex.bp), { acc: true })
-  if (ex.bp === 'cardio') add(t(MUSCLE_NAME['cardiovascular system']), { icon: 'figureStrength' })
-  else for (const s of (ex.primaries?.length ? ex.primaries : (ex.tg ? [ex.tg] : [])).filter(trainedBy(ex))) add(t(MUSCLE_NAME[s] || s), { icon: 'figureStrength' })
-  add(t(ex.eq), { icon: 'kettlebell' })
-  let helpers = 0
-  for (const s of (ex.secondaries?.length ? ex.secondaries : smOf(ex)).filter(trainedBy(ex))) {
-    if (helpers >= 3) break
-    if (add(t(MUSCLE_NAME[s] || s))) helpers++
-  }
-  return out
 }
 
 function ExerciseDetail({ ex, close }) {
@@ -976,6 +970,7 @@ function ExerciseDetail({ ex, close }) {
   const last = lastEntryFor(st, ex.id)
   const best = bestWeightFor(st, ex.id, currentDbLoad(st, ex.id))
   const fav = isFav(st, ex.id)
+  const facts = detailFacts(ex)
   const flipFav = () => {
     let on = false
     update(s => { on = toggleFav(s, ex.id) })
@@ -988,11 +983,14 @@ function ExerciseDetail({ ex, close }) {
         aria-label={fav ? t('Remove from favourites') : t('Add to favourites')} onClick={flipFav}>
         <Icon name={fav ? 'starFill' : 'star'} />
       </button>
+      <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
     </div>
-    <Media ex={ex} />
-    <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
-      {detailTags(ex).map(tg => <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>)}
-    </div>
+    <Media ex={ex} player />
+    <dl className="exdetail-facts">
+      {[[t('Works'), facts.works], [t('Also'), facts.also], [t('Equipment'), facts.equipment]].map(([k, v]) => v.length > 0 && <div key={k}>
+        <dt>{k}</dt><dd>{v.join(', ')}</dd>
+      </div>)}
+    </dl>
     {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     {/* How it is done comes straight after the picture; records, plan and calculators follow. */}
     {instrFor(ex).length > 0 && <><h4 className="sec">{t('How to')}{getLang() !== 'en' && !instrTranslated(ex) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}

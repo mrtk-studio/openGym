@@ -4,7 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
-  'Recover.': 'Recupere.',
+  '{0} workout this week': '{0} treino nesta semana',
+  '{0} workouts this week': '{0} treinos nesta semana',
+  'No workout scheduled today.': 'Nenhum treino programado para hoje.',
   "Let's build your first week.": 'Vamos montar sua primeira semana.',
   'Choose a routine': 'Escolha uma rotina',
   'Choose your training days': 'Escolha seus dias de treino',
@@ -14,7 +16,6 @@ export const PT_BR_OVERRIDES = {
   'Workout completed today.': 'Treino de hoje concluído.',
   'Workout in progress': 'Treino em andamento',
   'Editing a saved workout': 'Editando um treino salvo',
-  'Log a few sessions and your recovery shows up here.': 'Registre algumas sessões e sua recuperação aparece aqui.',
   'The Coach is not turned on for this server. Ask its admin to enable it.': 'O Coach não está ativado neste servidor. Peça ao administrador para ativá-lo.',
   '{0} set brings an {1} with it. Switch on Effort per set in Settings to see it.': '{0} série traz um {1} junto. Ative “Esforço por série” nas Configurações para ver.',
   'Add to this set': 'Adicionar a esta série',

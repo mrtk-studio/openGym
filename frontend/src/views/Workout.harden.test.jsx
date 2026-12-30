@@ -55,13 +55,14 @@ const hist = { workouts: [{ id: 'w', d: '2026-09-16', start: Date.parse('2026-09
 describe('Cards: the DOM reads in the order the screen does', () => {
   it('name, current set, last time, action, then the sets, then the tags — no CSS order needed', () => {
     mount([entry(BENCH, [row(), row()]), entry(SQUAT, [row()])], {}, hist)
-    const chain = ['.xb-name', '.m1-cur', '.m1-lt', '.m1-act', '.xb-sets', '.xb-tags']
+    const chain = ['.xb-name', '.m1-cur', '.m1-act-vals', '.m1-lt', '.m1-act-go', '.xb-sets', '.xb-tags']
     for (let i = 0; i < chain.length - 1; i++) expect(before(chain[i], chain[i + 1]), chain[i] + ' before ' + chain[i + 1]).toBe(true)
   })
   it('Tab meets the controls top to bottom: the action’s buttons before the grid’s, the progression line after it', () => {
     mount([entry(BENCH, [row(), row()])], {}, hist)
     expect(before('.m1-act-go', '.xb-sets')).toBe(true)
-    expect(before('.refline', '.m1-act')).toBe(true)
+    expect(before('.m1-act-vals', '.refline')).toBe(true)
+    expect(before('.refline', '.m1-act-go')).toBe(true)
   })
   it('List and Compact keep their old order (tags first)', () => {
     mount([entry(BENCH, [row()])], { workoutView: 'list' })

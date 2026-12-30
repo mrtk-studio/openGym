@@ -49,8 +49,7 @@ const lastRows = () => all('.m1-lt-rows li').map(li => li.textContent)
 describe('Current Set strip', () => {
   it('numbers the open set out of the work sets', () => {
     mount([entry(BENCH, [row(true), row(), row()])])
-    expect(txt('.m1-cur')).toContain('Current')
-    expect(txt('.m1-cur')).toContain('Set 2 / 3')
+    expect(txt('.m1-cur')).toContain('Set 2 of 3')
     expect(container.querySelector('.m1-cur').dataset.kind).toBe('here')
   })
   it('says warm-up for a warm-up row', () => {
@@ -59,7 +58,7 @@ describe('Current Set strip', () => {
   })
   it('names the open side of a per-side row', () => {
     mount([entry(BENCH, [sideRow(true, false), sideRow(false, false)], { target: perSide })])
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
     expect(txt('.m1-cur-side')).toContain('Right')
   })
   it('a finished marked exercise says so and names where the work is, not a set that is not on the card', () => {
@@ -72,15 +71,16 @@ describe('Current Set strip', () => {
   })
   it('follows cur but never writes it', () => {
     mount([entry(BENCH, [row()]), entry(SQUAT, [row(), row()])], { cur: 1 })
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
     expect(useStore.getState().S.active.cur).toBe(1)
   })
 })
 
 describe('Last Time block', () => {
-  it('lists last time’s sets one per row, with the reference switch as its head', () => {
+  it('lists last time’s sets in order, the one that matches your set standing out, with the reference switch as its head', () => {
     mount([entry(BENCH, [row()])], {}, { workouts: past(BENCH, [{ w: 215, r: 8, done: true }, { w: 220, r: 8, done: true }, { w: 220, r: 7, done: true }]) })
-    expect(lastRows()).toEqual(['1215 × 8', '2220 × 8', '3220 × 7'])
+    expect(lastRows()).toEqual(['215 × 8', '220 × 8', '220 × 7'])
+    expect(all('.m1-lt-rows .now').map(e => e.textContent)).toEqual(['215 × 8'])
     expect(container.querySelector('.m1-lt .refline')).toBeTruthy()
   })
   it('is omitted entirely with no history', () => {
@@ -122,7 +122,7 @@ describe('Next Up', () => {
   it('names the next exercise and is Next when tapped', () => {
     mount([entry(BENCH, [row()]), entry(SQUAT, [row()])])
     expect(up()).toBeTruthy()
-    expect(up().textContent).toContain('Up next')
+    expect(up().textContent).toContain('Next')
     tap(up())
     expect(useStore.getState().S.active.cur).toBe(1)
   })
@@ -160,7 +160,7 @@ describe('the shell in editing and backfill sessions', () => {
   it('editing a saved workout shows the shell with no live-only language, and Next Up still works', () => {
     mount([entry(BENCH, [row(), row()]), entry(SQUAT, [row()])], { editingWorkoutId: 'saved', d: '2026-03-01' })
     expect(container.querySelector('.m1-xb')).toBeTruthy()
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
     tap(container.querySelector('.m1-next-up'))
     expect(useStore.getState().S.active.cur).toBe(1)
     expect(container.textContent).not.toMatch(/Rest timer|Resume/)
@@ -168,7 +168,7 @@ describe('the shell in editing and backfill sessions', () => {
   it('backfill shows the same shell', () => {
     mount([entry(BENCH, [row(), row()]), entry(SQUAT, [row()])], { backfill: true })
     expect(container.querySelector('.m1-xb')).toBeTruthy()
-    expect(txt('.m1-cur-val')).toContain('Set 1 / 2')
+    expect(txt('.m1-cur-val')).toContain('Set 1 of 2')
     expect(container.querySelector('.m1-next-up')).toBeTruthy()
   })
 })

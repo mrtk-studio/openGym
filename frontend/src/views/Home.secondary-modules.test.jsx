@@ -40,7 +40,7 @@ describe('Today — the supporting group', () => {
   it('is one grouped surface, not a stack of cards', () => {
     setS(); mount()
     expect(host.querySelectorAll('.today-secondary .card')).toHaveLength(0)
-    expect(group().querySelector('.m1-g-week')).not.toBeNull()
+    expect(group().querySelectorAll('.m1-row').length).toBeGreaterThan(0)
   })
 
   it('body weight is a compact row without the chart, and keeps Log, Goal and All weigh-ins', () => {
@@ -60,7 +60,7 @@ describe('Today — the supporting group', () => {
   })
 })
 
-describe('Today — the streak row', () => {
+describe('Today — the streak tile', () => {
   const streak = () => host.querySelector('.m1-streak')
 
   it('is not there with nothing logged: no streak to show, no calendar to open', () => {
@@ -68,7 +68,7 @@ describe('Today — the streak row', () => {
     expect(streak()).toBeNull()
   })
 
-  it('shows the total, opens the calendar, and leaves the week fraction to the tile on Planned', () => {
+  it('shows the total, opens the calendar, and leaves the week fraction to the week card', () => {
     setS({ workouts: [wk('2020-01-01')] }); mount()
     expect(host.querySelector('.today').dataset.todayState).toBe('planned')
     expect(streak().textContent).toContain('1 workout total')
@@ -77,15 +77,9 @@ describe('Today — the streak row', () => {
     expect(calendarSheet).toHaveBeenCalled()
   })
 
-  it('keeps the week fraction on a rest day, where no tile carries it', () => {
-    setS({ week: { [(WD + 1) % 7]: ['r1'] }, workouts: [wk('2020-01-01')] }); mount()
-    expect(host.querySelector('.today').dataset.todayState).toBe('rest')
-    expect(streak().textContent).toMatch(/0 \/ 1 this week/)
-  })
-
   it('names a streak when there is one', () => {
     setS({ week: { [(WD + 1) % 7]: ['r1'] }, workouts: [wk(todayISO())] }); mount()
-    expect(streak().textContent).toMatch(/1 week streak/)
+    expect(streak().querySelector('.m1-stat-v').textContent).toBe('1')
   })
 })
 

@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
-import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf } from '../lib/history.js'
+import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, setUnits, doneUnits, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf } from '../lib/history.js'
 import { fmtNum, fmtPlate, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { clampIncline, hasIncline, inclineFits, inclineFrom, INCLINE_STEP } from '../lib/incline.js'
@@ -57,6 +57,23 @@ import { withMeaning, historyAs, dbLoadFor, entryDbLoad, bellsIn, ownedWeightsFo
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
 // and the second logged it at one second.
 const HOLD_KEY_GRACE_MS = 1500
+
+// How much of each numbered work set is done, 0..1: a timed left/right pair is one set, as its number says.
+const setMarks = sets => {
+  const by = new Map()
+  sets.forEach((s, i) => {
+    if (isWarmupRow(s)) return
+    const no = setNumberAt(sets, i), m = by.get(no) || { done: 0, of: 0 }
+    by.set(no, { done: m.done + doneUnits(s), of: m.of + setUnits(s) })
+  })
+  return [...by.values()].map(m => m.done / m.of)
+}
+
+// The one muscle named under the exercise: its main one, as the details sheet says it, else the body part.
+const targetName = ex => {
+  const m = ex.primaries?.[0] || ex.tg || ex.bp
+  return m ? t(MUSCLE_NAME[m] || m) : null
+}
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -266,15 +283,18 @@ function ExerciseBlock({ entryIdx, compact, dense, m1, editing, onToggle, onTogg
     {/* Each set on its own left-to-right island. In Arabic the first one followed the label's
         direction and read 8×60, while those after a Latin "RIR" read 60×8. A set that carries
         words of a right-to-left script keeps its own direction, still isolated (RTL_LETTER). */}
-    <span>{ref ? <>{refLabel} (<time dateTime={ref.d} title={fmtDate(ref.d, true, true)}>{refAgo}</time>)<span className="sep">: </span>{refSets.map((l, i) => <Fragment key={i}>{i ? <span className="sep">, </span> : ''}<bdi dir={refDir(l)}>{l}</bdi></Fragment>)}</> : refText}</span>
+    <span>{ref ? <>{refLabel}<span className="ref-ago"> (<time dateTime={ref.d} title={fmtDate(ref.d, true, true)}>{refAgo}</time>)</span><span className="sep">: </span>{refSets.map((l, i) => <Fragment key={i}>{i ? <span className="sep">, </span> : ''}<bdi dir={refDir(l)}>{l}</bdi></Fragment>)}</> : refText}</span>
     <Icon name="history" />
   </button> : null
   // Cards draw the sets it lists as rows under it (components/workout/WorkoutLastTime.jsx); the
   // button above stays the one switch and the one accessible name, as a caption. Other views keep
   // the line as it was. Cardio reads as one line, not a table.
   const refSingle = !!ref && modeOf({ ...(ref.target || {}), id: entry.id }) === 'cardio'
+  // One line has no room for each set's effort; the button's name and the history keep it.
+  const plainSet = s => { const { rir, rpe, sides, ...rest } = s; return sides ? { ...rest, sides: Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, plainSet(v)])) } : rest }
+  const cardRows = ref ? (refBest ? [ref.set] : ref.sets).map(s => setLabel(entry.id, plainSet(s), ref.target, speedUnitOf(S))) : []
   const lastTime = refLine && m1 && !compact && !dense
-    ? <WorkoutLastTime head={refLine} rows={ref ? refSets : []} single={refSingle} dirOf={refDir} />
+    ? <WorkoutLastTime head={refLine} rows={cardRows} at={!refBest && m1.view?.kind === 'here' && m1.view.label.no ? m1.view.label.no - 1 : -1} single={refSingle} dirOf={refDir} />
     : refLine
   // Zero added weight must stay editable: a bodyweight set can become weighted
   // later, or return to zero without losing its load control (issue #460).
@@ -688,29 +708,33 @@ function ExerciseBlock({ entryIdx, compact, dense, m1, editing, onToggle, onTogg
     const { i, side } = m1.view
     const s = entry.sets[i]
     if (!s) return null
-    const field = (key, label, value, step) => ({ key, label, value, dec: wc.steppers ? () => step(-1) : undefined, inc: wc.steppers ? () => step(1) : undefined })
+    const field = (key, label, value, step, unit) => ({ key, label, unit, value, dec: wc.steppers ? () => step(-1) : undefined, inc: wc.steppers ? () => step(1) : undefined })
     const go = (label, icon, onClick, disabled) => ({ label, icon, onClick, disabled })
     const loadHd = loadCol.hd
-    if (cardio) return <WorkoutCurrentAction mode="cardio" fields={[field('min', col1.hd, fmtNum(s.min ?? 0), d => bump(s, i, col1, d))]}
+    // A plain load is its unit; added weight, assistance and a bell's meaning keep their heading.
+    const plain = !bw && !isAssisted(ex) && bells === 'as'
+    const loadField = (v, step) => field('w', loadHd, fmtNum(v ?? 0), step, plain ? S.unit : undefined)
+    const repField = (v, step) => field('r', repCol.hd, fmtNum(v ?? 0), step, plain ? t('reps') : undefined)
+    if (cardio) return <WorkoutCurrentAction lastTime={lastTime} mode="cardio" fields={[field('min', col1.hd, fmtNum(s.min ?? 0), d => bump(s, i, col1, d))]}
       button={go(t('Complete'), 'check', () => onToggle(i))} />
     if (timed) {
       if (S.active.backfill) return null
       const held = !!working && working.owner?.idx === entryIdx && working.owner?.i === i
-      return <WorkoutCurrentAction mode="time" fields={[field('sec', col1.hd, fmtNum(s.sec ?? 0), d => bump(s, i, col1, d))]}
+      return <WorkoutCurrentAction lastTime={lastTime} mode="time" fields={[field('sec', col1.hd, fmtNum(s.sec ?? 0), d => bump(s, i, col1, d))]}
         button={{ ...go(held ? t('Hold in progress') : t('Start set'), held ? null : 'play', () => onStartTimed(i), !!working), working: held }} />
     }
     if (perSide && isSideSet(s) && side) {
       const sd = s.sides[side]
       const special = dropsOf(sd).length > 0 || clustersOf(sd).length > 0
-      return <WorkoutCurrentAction mode="side" effort={effortFor(sd, i, side)}
+      return <WorkoutCurrentAction lastTime={lastTime} mode="side" effort={effortFor(sd, i, side)}
         summary={special ? setLabel(entry.id, s, entry.target, speedUnit) : undefined}
-        fields={special ? [] : [field('w', loadHd, fmtNum(sd.w ?? 0), d => sideBump(i, side, loadCol, d)), field('r', repCol.hd, fmtNum(sd.r ?? 0), d => sideBump(i, side, repCol, d))]}
+        fields={special ? [] : [loadField(sd.w, d => sideBump(i, side, loadCol, d)), repField(sd.r, d => sideBump(i, side, repCol, d))]}
         button={go(side === 'L' ? t('Complete left') : t('Complete right'), 'check', () => onToggleSide(i, side))} />
     }
     const special = isDropSet(s) || isRestPauseSet(s)
-    return <WorkoutCurrentAction mode={special ? 'special' : 'reps'} effort={effortFor(s, i)}
+    return <WorkoutCurrentAction lastTime={lastTime} mode={special ? 'special' : 'reps'} effort={effortFor(s, i)}
       summary={special ? setLabel(entry.id, s, entry.target, speedUnit) : undefined}
-      fields={special ? [] : [field('w', loadHd, fmtNum(s.w ?? 0), d => bump(s, i, loadCol, d)), field('r', repCol.hd, fmtNum(s.r ?? 0), d => bump(s, i, repCol, d))]}
+      fields={special ? [] : [loadField(s.w, d => bump(s, i, loadCol, d)), repField(s.r, d => bump(s, i, repCol, d))]}
       button={go(t('Complete set'), 'check', () => onToggle(i))} />
   })()
   const Root = m1 ? M1Block : Fragment
@@ -756,7 +780,7 @@ function ExerciseBlock({ entryIdx, compact, dense, m1, editing, onToggle, onTogg
     {/* Cards: the Animations setting still decides (Small is the thumbnail beside the name, Off is
         none); at Full the animation is a strip with Expand rather than the full-height block. */}
     {!dense && !thumb && (m1 && !compact && S.gifSize !== 'off' && S.gifSize !== 'mini' && hasWorkoutMedia(ex)
-      ? <WorkoutMediaPeek ex={ex} key={entry.id} />
+      ? <WorkoutMediaPeek ex={ex} key={entry.id} onOpen={() => exerciseDetailSheet(ex)} />
       : <Media ex={ex} key={entry.id} compact={compact} minimizable />)}
     <div className="row between exhd" style={{ marginBottom: 6 }}>
       {thumb && <WorkoutThumb ex={ex} onExpand={() => update(s => { s.gifSize = 'full' })} />}
@@ -783,8 +807,9 @@ function ExerciseBlock({ entryIdx, compact, dense, m1, editing, onToggle, onTogg
     {/* compact view drops everything from here to the sets card — it is all still on the ⋯ menu
         (note, details, history, bar weight, progression) or is display-only (tags, "last time"). */}
     {ordered ? <>
-      {m1?.show && <WorkoutCurrentSet view={m1.view} name={m1.name} />}
-      {lastTime}
+      {m1?.show && <WorkoutCurrentSet view={m1.view} name={m1.name} muscle={targetName(ex)}
+        marks={cardio ? [] : setMarks(entry.sets)} />}
+      {!actionNode && lastTime}
       {actionNode}
       {notesEl}
       {planLine}
@@ -1911,6 +1936,9 @@ function ActiveWorkout() {
   const chipRow = wc.exerciseChips && A.entries.length > 0
     ? <WorkoutChips entries={A.entries} cur={cur} onPick={pickChip} />
     : null
+  // Where you are among the exercises. Cards keep it under the card, by the way to the next one, so the
+  // picture leads; every other view has it on top.
+  const placeRow = chipRow || <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>
 
   // Hardware keys (issue #133, lib/workout-keys.js): Space or Enter ticks the next set, ← and →
   // switch exercise. The listener is added once and calls the handler of the latest render, so
@@ -2029,7 +2057,7 @@ function ActiveWorkout() {
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}
-    <div className={'whdr' + (listMode ? ' stick' : '')} ref={hdrRef}>
+    <div className={'whdr' + (listMode ? ' stick' : cardsM1 ? ' cards' : '')} ref={hdrRef}>
     {/* ⌄ leaves the screen and keeps the session running (the tab bar's Resume brings it back);
         in the editor of a saved workout it is the ✕ that closes the editor. Discard is in the ⋯
         menu now, and Finish is a labelled pill rather than a check that looked like a set tick: it
@@ -2107,7 +2135,7 @@ function ActiveWorkout() {
     ) : <>
       {/* The chips stand in for "Exercise 2 / 5": the number is on the current chip, and the
           others say what is done and what is waiting (#323). */}
-      {chipRow || <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>}
+      {!cardsM1 && placeRow}
       <SwipeCards index={unitIdx} count={units.length} revision={A}
         timerKey={timer && `${timer.endsAt}:${timer.forIdx ?? ''}`} workKey={work?.endsAt}
         onNavigate={navigateUnit} renderPreview={direction => {
@@ -2159,6 +2187,7 @@ function ActiveWorkout() {
         <ExerciseBlock entryIdx={cur} m1={m1For(cur)} onPairPrev={onPairPrev} onPairNext={onPairNext} {...blockProps(cur)} />
       )}
       </SwipeCards>
+      {cardsM1 && <div className="m1-place">{placeRow}</div>}
     </>) : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout. Add your first exercise and off you go.')}</div>}
 
     <div style={{ height: 12 }} />

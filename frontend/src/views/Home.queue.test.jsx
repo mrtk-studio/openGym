@@ -62,17 +62,16 @@ const heroTitle = () => {
   const h = host.querySelector('.m1-hero')
   if (!h) return undefined
   const names = [...h.querySelectorAll('.m1-hero-title, .m1-hero-names li')].map(e => e.textContent).join(' + ')
-  return names + (h.classList.contains('done') ? ' (done)' : '') + (h.querySelector('.m1-status').textContent === 'Rescheduled' ? ' · rescheduled' : '')
+  return names + (h.classList.contains('done') ? ' (done)' : '') + (h.querySelector('.m1-status')?.textContent === 'Rescheduled' ? ' · rescheduled' : '')
 }
 // Rest is its own calm hero (components/today/TodayRestHero.jsx); a freestyle workout done on it reads "(done)".
 const restTitle = () => host.querySelector('.m1-rest') ? (host.querySelector('.m1-rest-line .icn') ? 'Rest day (done)' : 'Rest day') : undefined
 const todayTitle = () => heroTitle() ?? restTitle()
-// The week's tally is on the hero's tile (a rest day keeps it in the streak row); the running total is
-// the streak row's. Both are read back into the line the streak card used to carry.
+// The week's tally is on the hero's tile in every state; the running total is
+// the streak tile's. Both are read back into the line the streak card used to carry.
 const card = () => {
   const tile = host.querySelector('.m1-tile-week .m1-metric')?.textContent
-  const row = host.querySelector('.m1-streak')
-  const total = (row.querySelector('.m1-row-t').textContent + ' ' + row.querySelector('.m1-row-sub').textContent).match(/\d+ workouts? total/)?.[0]
+  const total = host.querySelector('.m1-streak').textContent.replace(/^\D*\d+(?=\d+ workout)/, '').match(/\d+ workouts? total/)?.[0]
   return tile ? `${tile} this week · ${total}` : undefined
 }
 
@@ -218,7 +217,7 @@ describe('Home — coach week progress row', () => {
     const since = Date.now() - 10 * 86400000, start = since + 3600000
     setS({ queue: queue({ since, startsOn: daysFromToday(-9) }), workouts: [{ ...logged('d1'), d: isoOf(new Date(start)), start, end: start + 3600000 }] })
     mount()
-    expect(card()).toMatch(/^1 \/ 3 this week · 1 workout total$/)
+    expect(card()).toMatch(/^1 of 3 this week · 1 workout total$/)
   })
 
   it('the streak card counts your own day beside the coach week, planned and done', () => {
@@ -226,7 +225,7 @@ describe('Home — coach week progress row', () => {
     const core = { id: 'w-own', d: todayISO(), start: now - 3600000, end: now, routineIds: ['own'], routineId: 'own', name: 'Core', entries: [] }
     setS({ week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core] })
     mount()
-    expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 / 3')
   })
 
@@ -239,7 +238,7 @@ describe('Home — coach week progress row', () => {
       week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core],
     })
     mount()
-    expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 of 3 done this round.')
   })
 

@@ -20,8 +20,9 @@ export const TRAINED_MIN_SETS = 1
  *   count  exercises across every routine on the day
  *   focus  up to FOCUS_MAX muscle slugs, the most programmed first (effective planned sets via
  *          the same load model the muscle map uses); [] when no exercise carries muscle data
+ *   muscles  the same ranking up to `named` long, only when asked for: what the hero's line names
  */
-export function sessionSummary(routines, customEx = []) {
+export function sessionSummary(routines, customEx = [], named = 0) {
   const exercises = Object.fromEntries((customEx || []).map(e => [e.id, e]))
   const load = {}
   let count = 0
@@ -29,7 +30,8 @@ export function sessionSummary(routines, customEx = []) {
     count += (r.ex || []).length
     for (const [slug, sets] of Object.entries(loadOfRoutine(r, exercises))) load[slug] = (load[slug] || 0) + sets
   }
-  return { count, focus: rankOf(load).worked.slice(0, FOCUS_MAX) }
+  const { worked } = rankOf(load)
+  return { count, focus: worked.slice(0, FOCUS_MAX), ...(named ? { muscles: worked.slice(0, named) } : {}) }
 }
 
 /**

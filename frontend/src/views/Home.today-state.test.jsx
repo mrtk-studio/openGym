@@ -46,7 +46,7 @@ const state = () => page().dataset.todayState
 const mode = () => page().dataset.todayMode
 const hero = () => host.querySelector('.m1-hero')
 const heroNames = () => [...hero().querySelectorAll('.m1-hero-title, .m1-hero-names li')].map(e => e.textContent)
-const heroStatus = () => hero().querySelector('.m1-status').textContent
+const heroStatus = () => hero().querySelector('.m1-status')?.textContent
 const cta = () => hero().querySelector('.m1-hero-cta')
 const text = el => el.textContent
 const buttonByText = s => [...host.querySelectorAll('button')].find(b => b.textContent.includes(s))
@@ -68,7 +68,7 @@ describe('Today — the state of the day', () => {
   it('a planned day names its routine, offers Start, and starts through the combined-session flow', () => {
     setS(); mount()
     expect(state()).toBe('planned')
-    expect(heroNames()).toEqual(['Push']); expect(heroStatus()).toBe('Scheduled')
+    expect(heroNames()).toEqual(['Push']); expect(heroStatus()).toBeUndefined()
     expect(host.querySelector('.today-row')).toBeNull()
     expect(cta().textContent).toBe('Start workout')
     act(() => { cta().click() })
@@ -92,7 +92,7 @@ describe('Today — the state of the day', () => {
   it('a rest day says so, names the next session, and today stays assignable from the week strip', () => {
     setS({ week: { [(WD + 2) % 7]: ['r1'] } }); mount()
     expect(state()).toBe('rest')
-    expect(host.querySelector('.m1-rest-title').textContent).toBe('Recover.')
+    expect(host.querySelector('.m1-rest-title').textContent).toBe('Rest day')
     expect(host.querySelector('.m1-next-name').textContent).toBe('Push')
     act(() => { host.querySelector('.wday.today').click() })
     expect(dayOverrideSheet).toHaveBeenCalledWith(todayISO())
@@ -111,7 +111,7 @@ describe('Today — an open session', () => {
   it('a live session is active/live, "in progress", and Resume goes to the workout', () => {
     setS({ active: live() }); mount()
     expect(state()).toBe('active'); expect(mode()).toBe('live')
-    expect(host.querySelector('.m1-hero.m1-active .m1-kicker').textContent).toBe('Workout in progress')
+    expect(host.querySelector('.m1-hero.m1-active').getAttribute('aria-label')).toBe('Workout in progress')
     expect(host.querySelector('.m1-hero-title').textContent).toBe('Push')
     act(() => { host.querySelector('.m1-hero-cta').click() })
     expect(nav).toHaveBeenCalledWith('/workout'); expect(startFlow).not.toHaveBeenCalled()
@@ -151,7 +151,7 @@ describe('Today — completed today', () => {
 
   it('a freestyle session on a planned day does not count as covering the plan', () => {
     setS({ workouts: [{ ...loggedToday('x', 'Freestyle'), routineIds: [], routineId: null }] }); mount()
-    expect(hero().classList.contains('done')).toBe(false); expect(heroStatus()).toBe('Scheduled')
+    expect(hero().classList.contains('done')).toBe(false); expect(heroStatus()).toBeUndefined()
   })
 
   it('a workout logged on a rest day reads as done, with its name', () => {
@@ -204,12 +204,12 @@ describe('Today — what moved below the primary slot is still there', () => {
     setS({ weighIn: undefined, workouts: [{ id: 'w', d: '2020-01-01', start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [] }] }); mount()
     const order = [...page().children].map(c => c.className)
     expect(order[1]).toContain('today-primary')
-    expect(host.querySelectorAll('.today-secondary .week .wday')).toHaveLength(7)
+    expect(host.querySelectorAll('.m1-tile-week .week .wday')).toHaveLength(7)
     expect(host.textContent).toContain('Check in')
     expect(host.textContent).toContain('Body weight')
     expect(host.textContent).toMatch(/workouts? total/)
     act(() => { host.querySelector('button[aria-label="Next week"]').click() })
-    expect(host.querySelector('.today-secondary .small.muted').textContent).not.toBe('This week')
+    expect(host.querySelector('.m1-week-top').textContent).not.toContain('this week')
   })
 
   it('check-in goes to /checkin and the gear to /settings', () => {
@@ -218,6 +218,16 @@ describe('Today — what moved below the primary slot is still there', () => {
     expect(nav).toHaveBeenCalledWith('/checkin')
     act(() => { host.querySelector('.today-hdr .iconbtn').click() })
     expect(nav).toHaveBeenCalledWith('/settings')
+  })
+
+  it('greets by the time of day, and a signed-in name gets its initial, which opens the account page', () => {
+    setS(); mount()
+    expect(host.querySelector('.today-hdr h1').textContent).toMatch(/^Good (morning|afternoon|evening)$/)
+    expect(host.querySelector('.today-me')).toBeNull()
+    act(() => { useStore.setState({ user: { name: 'Robin' } }) })
+    expect(host.querySelector('.today-hdr h1').textContent).toMatch(/, Robin$/)
+    act(() => { host.querySelector('.today-me').click() })
+    expect(nav).toHaveBeenCalledWith('/settings/account')
   })
 
   it('a week-strip day still opens its day sheet', () => {

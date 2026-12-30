@@ -22,7 +22,9 @@ const prefersReducedMotion = () => typeof matchMedia === 'function' && !!matchMe
 // future workouts (issue #12). Settings can also turn workout media off entirely
 // (gifSize 'off') — then nothing renders here and the exercise card closes up, exactly like
 // an exercise without media. Any other/legacy value behaves as 'full'.
-function BuiltinMedia({ ex, id, compact, minimizable }) {
+// `player` (the workout's picture and the details sheet) draws a round pause button and the credit on
+// the picture instead of the tap hint; with `onOpen` a tap on the picture itself opens the details.
+function BuiltinMedia({ ex, id, compact, minimizable, player, onOpen }) {
   // Someone who asked their system for less motion gets the still first; a tap plays it.
   const [playing, setPlaying] = useState(() => !prefersReducedMotion())
   // 'gif' → the animation failed, the still is showing; 'all' → the still failed too. Media is
@@ -64,7 +66,14 @@ function BuiltinMedia({ ex, id, compact, minimizable }) {
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
-      {!mini && !failed && (
+      {player && failed !== 'all' && <>
+        {onOpen && <button type="button" className="exmedia-open" aria-label={t('Details') + ': ' + exerciseNameFor(ex)} onClick={e => { e.stopPropagation(); onOpen() }} />}
+        <a className="exmedia-credit" href="https://gymvisual.com/" target="_blank" rel="noopener" onClick={e => e.stopPropagation()}><bdi dir="ltr">© Gym visual</bdi></a>
+        {!failed && <button type="button" className="exmedia-pp" aria-label={playing ? t('Pause') : t('Play')} onClick={e => { e.stopPropagation(); onTap() }}>
+          <Icon name={playing ? 'pause' : 'play'} />
+        </button>}
+      </>}
+      {!player && !mini && !failed && (
         <span className="gifhint">
           <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
         </span>

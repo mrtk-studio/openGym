@@ -91,14 +91,14 @@ describe('the connection dot on Home', () => {
   })
 })
 
-// v1.3.11 icon sweep: one icon per concept. Every tab carries its name under the icon, Start is a
-// play button whether or not a session runs. M1: Today · Plan · Train · Progress · Coach.
+// v1.3.11 icon sweep: one icon per concept. Every tab carries its name under the icon, Train is a
+// dumbbell, and play once a session is open to resume. M1: Today · Plan · Train · Progress · Coach.
 describe('the tab icons and labels', () => {
   const icon = el => el.querySelector('svg')?.getAttribute('data-icon')
   const label = el => el.querySelector('span:last-child').textContent
   it('labels every tab and uses one icon per concept', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
-    expect(tabs().map(icon)).toEqual(['house', 'calendar', 'play', 'chart', 'sparkles'])
+    expect(tabs().map(icon)).toEqual(['sun', 'calendar', 'dumbbell', 'chartLine', 'sparkles'])
     expect(tabs().map(label)).toEqual(['Today', 'Plan', 'Train', 'Progress', 'Coach'])
 
     act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })

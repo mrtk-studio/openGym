@@ -82,7 +82,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     mount()
     const hero = host.querySelector('.m1-hero.m1-active')
     expect(hero.querySelector('.m1-hero-title').textContent).toBe('Push')
-    expect(hero.querySelector('.m1-kicker').textContent).toBe('Workout in progress')
+    expect(hero.getAttribute('aria-label')).toBe('Workout in progress')
     act(() => { hero.querySelector('.m1-hero-cta').dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(nav).toHaveBeenCalledWith('/workout')
   })

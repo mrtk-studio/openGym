@@ -1,14 +1,30 @@
 import { t } from '../../lib/i18n.js'
 import { fmtNum } from '../../lib/format.js'
+import { tappable } from '../../lib/use-sheet-keyboard.js'
+import Icon from '../Icon.jsx'
 
-// This week's workouts against the plan. The values are Home's weekTally; with nothing planned
-// (a week of freestyle sessions) there is no denominator, so the tile shows the count alone.
-export default function WeekTile({ done, planned }) {
-  const pct = planned > 0 ? Math.min(100, Math.round((done / planned) * 100)) : 0
-  return <div className="m1-tile m1-tile-week">
-    <div className="m1-kicker">{t('This week')}</div>
-    <div className="m1-metric">{fmtNum(done)}{planned > 0 && <span className="m1-metric-of"> / {fmtNum(planned)}</span>}</div>
-    <div className="m1-tile-label">{t('Workouts')}</div>
-    {planned > 0 && <div className="m1-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>}
-  </div>
+// The week as a row of dots: filled is trained, the red ring is today, a dashed ring is planned.
+// Above it this week's workouts against the plan (Home's weekTally); with nothing planned there is
+// no denominator, so it is the count alone. The arrows browse other weeks, a day opens its sheet.
+//
+//   done, planned   this week's tally
+//   days     [{ key, letter, label, today, state }]   state: done | noted | ovr | plan | ''
+//   range    the shown week's dates once it is not this one
+//   children stands in for the dots when a queue or a rotation runs the week
+export default function WeekTile({ done, planned, days, range, onDay, onPrev, onNext, children }) {
+  const [before, after] = (planned > 0 || done !== 1 ? t('{0} workouts this week', '\u0000') : t('{0} workout this week', '\u0000')).split('\u0000')
+  return <section className="m1-tile m1-tile-week">
+    <div className="m1-week-top">
+      <p>{range || <>{before}<b className="m1-metric">{planned > 0 ? t('{0} of {1}', fmtNum(done), fmtNum(planned)) : fmtNum(done)}</b>{after}</>}</p>
+      {!children && <span className="m1-week-nav">
+        <button type="button" onClick={onPrev} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
+        <button type="button" onClick={onNext} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
+      </span>}
+    </div>
+    {children || <div className="week">
+      {days.map(d => <div key={d.key} className={'wday' + (d.today ? ' today' : '')} aria-label={d.label} {...tappable(() => onDay(d.key))}>
+        <div className={'dot' + (d.state ? ' ' + d.state : '')} /><div className="lbl">{d.letter}</div>
+      </div>)}
+    </div>}
+  </section>
 }
