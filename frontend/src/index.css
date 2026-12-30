@@ -948,7 +948,7 @@ body.chips-dragging *{cursor:inherit}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
 /* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
+.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff center/contain no-repeat}
 
 /* the link to a video or a guide (#246): a quiet action tile under the picture, or in its place.
    A <button>, so the reset of the browser's button look comes first. */

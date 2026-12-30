@@ -56,6 +56,9 @@ function BuiltinMedia({ ex, id, compact, minimizable, player, onOpen }) {
           // No poster: Android's WebView went back to it at every loop and stalled there (the
           // still above stands in while the clip loads, so nothing is lost without it).
           ? <video ref={autoplayMuted} className="catvid" src={clipSrc} autoPlay muted loop playsInline disablePictureInPicture
+              // Until the first frame is there the still is painted behind it, so a slow connection shows
+              // the exercise and not an empty tile. It goes with that frame: it never sits under a loop.
+              style={{ backgroundImage: `url("${imgSrc(ex, body)}")` }} onLoadedData={e => { e.currentTarget.style.backgroundImage = 'none' }}
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place

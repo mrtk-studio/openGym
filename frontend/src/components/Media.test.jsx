@@ -53,6 +53,16 @@ describe('Media under reduced motion', () => {
   })
 })
 
+describe('Media while a clip loads', () => {
+  it('paints the still behind the clip until its first frame, then takes it away', () => {
+    act(() => root.render(<Media ex={{ ...EX, gif: 'bench.mp4' }} player />))
+    const video = host.querySelector('video.catvid')
+    expect(video.style.backgroundImage).toContain('bench.jpg')
+    act(() => { video.dispatchEvent(new Event('loadeddata')) })
+    expect(video.style.backgroundImage).toBe('none')
+  })
+})
+
 describe('Media gifSize', () => {
   it('renders the full animation by default and toggles to mini in the workout', () => {
     mount({ minimizable: true })
