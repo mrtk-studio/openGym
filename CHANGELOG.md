@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **A training note on Home.** One short line about what matters today: why a weight goes up or
+  backs off, a lift that keeps improving, or a Coach result waiting for you. It works with the
+  Coach switched off.
+
 ## v1.4.1 (2026-10-10)
 
 Bug fixes for v1.4.0, mostly the things you told us about on Discord and GitHub.

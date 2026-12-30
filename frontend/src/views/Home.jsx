@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, nextTrainingDay, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
@@ -8,7 +8,13 @@ import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starter
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import QueueRow from '../components/QueueRow.jsx'
+import TodayNote from '../components/TodayNote.jsx'
 import { todayStatus } from '../lib/today-model.js'
+import { todayNote } from '../lib/today-note.js'
+import { coachAvailable } from '../lib/coach.js'
+import { useCoachStatus } from '../lib/coach-api.js'
+import { DEMO } from '../lib/demo.js'
+import { MOBILE } from '../lib/mobile.js'
 import { queueOf, queueView, weekTally, pinState } from '../lib/queue.js'
 import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.jsx'
@@ -22,6 +28,8 @@ export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
+  const config = useStore(s => s.config)
+  const coachMode = useStore(s => s.coachLocal?.mode)
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
@@ -49,6 +57,15 @@ export default function Home() {
   const wkStart = new Date(today)
   wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
   const doneDays = new Set(S.workouts.map(w => w.d))
+  // The note works without the Coach, and an instance that has none is never asked about it.
+  const { pending } = useCoachStatus(coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode }))
+  const iso = todayISO()
+  const note = useMemo(() => {
+    const { routines, logged } = todayStatus(S, iso)
+    return todayNote(S, { routines, pending, trained: !!logged })
+  }, [S, iso, pending])
+  // The Welcome card below already greets a profile with nothing in it.
+  const welcoming = !S.routines.length && !S.active
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
@@ -151,6 +168,8 @@ export default function Home() {
       </div>}
     </div>
 
+    <TodayNote note={welcoming && note?.source === 'start' ? null : note} onOpen={to => nav(to)} />
+
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
     {S.checkIn !== false && (
@@ -168,7 +187,7 @@ export default function Home() {
       </div>
     )}
 
-    {!S.routines.length && !S.active && (
+    {welcoming && (
       <div className="card">
         <div className="row" style={{ gap: 10, marginBottom: 6 }}>
           <span className="lrow-i"><Icon name="calendar" /></span>
