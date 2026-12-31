@@ -12,6 +12,7 @@ export const moduleCopy = () => ({
   watch: [t('Watch'), t('Log sets from your wrist on an Apple Watch, Wear OS, Garmin or Zepp watch.')],
   checkin: [t('Gym check-in'), t('Your membership codes on Home, and NFC stickers that start a workout.')],
   body: [t('Body'), t('Weigh-ins, measurements, progress photos and your weight goal.')],
+  food: [t('Food'), t('Log what you eat, with calories and protein for each day. Works offline.')],
   health: [t('Health'), t('Apple Health or Health Connect, heart rate and recovery tips.')],
   motivation: [t('Motivation'), t('Streaks, challenges, badges, recaps and your year in openGym.')],
   coach: [t('AI Coach'), t('Reviews your training and suggests changes. You still say yes or no.')],
@@ -28,6 +29,6 @@ export const groupCopy = () => ({
 
 export const presetCopy = () => ({
   training: [t('Just training'), t('Log, plan, progress. Nothing else on the screen.')],
-  body: [t('Training and body'), t('Plus weigh-ins, measurements, photos and your health apps.')],
+  body: [t('Training and body'), t('Plus weigh-ins, measurements, photos, food and your health apps.')],
   all: [t('Everything'), t('Streaks, the Coach, themes, the lot.')],
 })

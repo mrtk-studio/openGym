@@ -19,6 +19,8 @@ export const PAGES = {
     { id: 'streak', label: 'Progress' },
     // One short line about today's training, or a Coach result waiting (lib/today-note.js).
     { id: 'note', label: 'Training note' },
+    // The food diary (docs/FORK_ARCHITECTURE.md): logged several times a day, so not at the bottom.
+    { id: 'food', label: 'Food', needs: 'food' },
     { id: 'recap', label: 'Your week' },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },

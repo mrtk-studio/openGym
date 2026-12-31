@@ -9,7 +9,7 @@ const jwt = (sub, exp) => ['h', Buffer.from(JSON.stringify({ sub, exp: Math.floo
 // The backend with its rules (schema.sql has its own checks): one document each, compare and swap.
 function fakeBackend() {
   const people = { 'a@x.test': { id: 'A', name: 'Ann', pw: 'correct horse' }, 'b@x.test': { id: 'B', name: 'Bo', pw: 'battery staple' }, 'c@x.test': { id: 'C', pw: 'no member here' } }
-  const docs = {}, sessions = new Map()
+  const docs = {}, foods = {}, sessions = new Map()
   let n = 0
   const mint = (id, ttl = HOUR) => { const s = { access: jwt(id, Date.now() + ttl) + ++n, refresh: 'r' + n }; sessions.set(s.access, id); sessions.set(s.refresh, id); return s }
   const who = t => { const id = sessions.get(t); if (!id || id === 'C') throw new BackendError(403, '42501'); return id }
@@ -29,6 +29,13 @@ function fakeBackend() {
       const id = who(t), have = docs[id] ? JSON.parse(docs[id]) : null
       if ((have?._rev || 0) !== (cur?._rev || 0) || (have?._wid ?? null) !== (cur?._wid ?? null)) return false
       docs[id] = JSON.stringify(doc); return true
+    },
+    async food(t) { return Object.fromEntries(Object.entries(foods[who(t)] || {}).map(([k, v]) => [k, v.rev])) },
+    async foodLoad(t, ids) { const mine = foods[who(t)] || {}; return Object.fromEntries(ids.filter(i => mine[i]).map(i => [i, { rev: mine[i].rev, doc: JSON.parse(mine[i].text) }])) },
+    async foodSave(t, id, over, rev, doc) {
+      const mine = foods[who(t)] ||= {}
+      if ((mine[id]?.rev || 0) !== over) return false
+      mine[id] = { rev, text: JSON.stringify(doc) }; return true
     }
   }
 }
@@ -207,4 +214,50 @@ describe('changing the password', () => {
 
 it('says it is not there for a feature it does not have', async () => {
   expect((await call('GET', '/api/coach/status')).status).toBe(404)
+})
+
+describe('food', () => {
+  const doc = (id, t = 1) => ({ items: { [id]: { t, name: id } } })
+  let ann, bo
+  beforeEach(async () => { ann = await login('a@x.test', 'correct horse'); bo = await login('b@x.test', 'battery staple') })
+  const put = (cookie, body) => call('PUT', '/api/food', { cookie, body })
+
+  it('stores a month and hands it back, to its owner only', async () => {
+    const first = await put(ann, { id: '2026-12', over: 0, doc: doc('egg') })
+    expect(first.status).toBe(200)
+    expect((await call('GET', '/api/food', { cookie: ann })).body).toEqual({ docs: { '2026-12': first.body.rev } })
+    expect((await call('GET', '/api/food?ids=2026-12,main', { cookie: ann })).body).toEqual({ docs: { '2026-12': { rev: first.body.rev, doc: doc('egg') } } })
+    expect((await call('GET', '/api/food', { cookie: bo })).body).toEqual({ docs: {} })
+    expect((await call('GET', '/api/food?ids=2026-12', { cookie: bo })).body).toEqual({ docs: {} })
+  })
+  it('refuses to write over what the device has not read, and answers with it', async () => {
+    const { rev } = (await put(ann, { id: 'main', over: 0, doc: doc('a') })).body
+    for (const over of [0, rev - 1]) {
+      const r = await put(ann, { id: 'main', over, doc: doc('b') })
+      expect([r.status, r.body.rev, r.body.doc]).toEqual([409, rev, doc('a')])
+    }
+    expect((await put(ann, { id: 'main', over: rev, doc: doc('b') })).body.rev).toBeGreaterThan(rev)
+  })
+  it('refuses what is no food document', async () => {
+    for (const body of [{ id: '../x', over: 0, doc: doc('a') }, { id: 'main', over: 0, doc: { items: [] } }, { id: 'main', over: -1, doc: doc('a') }, { id: 'main', doc: doc('a') }]) expect((await put(ann, body)).status).toBe(400)
+    expect((await put(ann, { id: 'main', over: 0, doc: { items: { a: { t: 1, x: 'y'.repeat(2.2e6) } } } })).status).toBe(413)
+    expect((await call('GET', '/api/food')).status).toBe(401)
+  })
+  it('stores text the database would refuse without what it refuses', async () => {
+    await put(ann, { id: 'main', over: 0, doc: { items: { a: { t: 1, name: 'pie\0 \ud83d' } } } })
+    expect((await call('GET', '/api/food?ids=main', { cookie: ann })).body.docs.main.doc.items.a.name).toBe('pie \ufffd')
+  })
+  it('is emptied by "Reset everything", also from an app that knows no food', async () => {
+    await put(ann, { id: '2026-12', over: 0, doc: { items: { old: { t: 5 }, later: { t: 50 } } } })
+    await put(bo, { id: '2026-12', over: 0, doc: doc('bo', 5) })
+    await call('PUT', '/api/data', { cookie: ann, body: { state: { workouts: [] } } })
+    await call('PUT', '/api/data', { cookie: ann, body: { state: { workouts: [], resetAt: 10 } } })
+    expect((await call('GET', '/api/food?ids=2026-12', { cookie: ann })).body.docs['2026-12'].doc).toEqual({ items: { later: { t: 50 } } })
+    expect((await call('GET', '/api/food?ids=2026-12', { cookie: bo })).body.docs['2026-12'].doc).toEqual(doc('bo', 5))
+  })
+  it('still resets the training when the food cannot be reached', async () => {
+    await call('PUT', '/api/data', { cookie: ann, body: { state: { workouts: [] } } })
+    be.food = async () => { throw new BackendError(503) }
+    expect((await call('PUT', '/api/data', { cookie: ann, body: { state: { workouts: [], resetAt: 10 } } })).status).toBe(200)
+  })
 })

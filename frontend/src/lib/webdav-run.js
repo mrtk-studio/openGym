@@ -2,6 +2,7 @@
 // client; this file wires them to the store, the secure storage and the network, and keeps one
 // run at a time. The daily one starts from App.jsx (on start, on coming back to the app, and
 // every hour while it is open); Back up now and Restore from the sheet (components/WebDavBackup.jsx).
+import { withFood } from './food/live.ts'
 import { useStore } from '../store/useStore.js'
 import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
 import { nativeFetch } from './capacitor-fetch.js'
@@ -79,7 +80,7 @@ export function runBackup({ manual = false, now = Date.now(), fetchFn = nativeFe
     }
     try {
       const client = await clientFor(cfg, null, fetchFn)
-      const out = await backupTo(client, S, { now })
+      const out = await backupTo(client, await withFood(S), { now })
       saveConfig({ ...loadConfig(), lastOk: now, last: { at: now, ok: true, name: out.name } })
       return { ok: true, name: out.name }
     } catch (e) {

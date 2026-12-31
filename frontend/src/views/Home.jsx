@@ -42,6 +42,7 @@ import { programmeChip } from '../lib/programmes.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { WrappedHomeCard } from '../components/WrappedEntry.jsx'
 import { DeloadCard } from '../components/DeloadCard.jsx'
+import FoodCard from '../components/food/FoodCard.jsx'
 import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
@@ -264,6 +265,8 @@ export default function Home() {
         </TodayProgress> },
         // One short note: why today's weight changes, a lift that keeps rising, a Coach result waiting.
         { id: 'note', node: !newUser && note && <TodayNote note={note} onOpen={to => nav(to)} /> },
+        // What was eaten today, and Add food (components/food/FoodCard.jsx).
+        { id: 'food', node: on('food') && <FoodCard /> },
         // Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home.
         { id: 'recap', node: <RecapHomeCard S={S} /> },
         // What has rested and what is still recovering, kindly (lib/recovery-hint.js).

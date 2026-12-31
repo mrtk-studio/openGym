@@ -47,6 +47,7 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
     invites: [{ code: 'CODE1', usedBy: USER, usedAt: new Date().toISOString() }],
   }));
   for (const uid of [USER, ADMIN]) fs.writeFileSync(path.join(dataDir, `state-${uid}.json`), JSON.stringify({ unit: 'kg', workouts: [], _rev: 3 }));
+  for (const uid of [USER, ADMIN]) fs.writeFileSync(path.join(dataDir, `food-${uid}.2026-12.json`), JSON.stringify({ rev: 1, doc: { items: {} } }));
   // The Coach's record of each: a plan waiting for a yes, and today's count.
   fs.mkdirSync(path.join(dataDir, 'coach'));
   for (const uid of [USER, ADMIN]) {
@@ -87,6 +88,8 @@ test('removes the account and everything attached to it, and ends the session', 
   assert.deepEqual(db.creds.map(c => c.userId), [ADMIN], 'their passkeys are gone');
   assert.deepEqual(db.subs.map(s => s.userId), [ADMIN], 'their push subscriptions are gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, `food-${USER}.2026-12.json`)), false, 'so is their food');
+  assert.equal(fs.existsSync(path.join(h.dataDir, `food-${ADMIN}.2026-12.json`)), true, 'nobody else’s is touched');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${ADMIN}.json`)), true, 'nobody else’s is touched');
   assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${ADMIN}.json`)), true);

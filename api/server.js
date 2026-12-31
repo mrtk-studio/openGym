@@ -39,6 +39,7 @@ import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
+import { badFood, foodIds, FOOD_ID, nextFoodRev, pruneFood } from './food-docs.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
@@ -243,6 +244,29 @@ function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+// The food diary's documents (food-docs.js), one file each: `{ rev, doc }`.
+const foodPrefix = uid => 'food-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.';
+const foodFile = (uid, id) => path.join(DATA, foodPrefix(uid) + id + '.json');
+const foodOf = uid => fs.readdirSync(DATA).filter(f => f.startsWith(foodPrefix(uid)) && f.endsWith('.json'))
+  .map(f => f.slice(foodPrefix(uid).length, -5)).filter(id => FOOD_ID.test(id));
+// A file that is there but cannot be read throws: answering "nothing" would have it overwritten.
+function readFood(uid, id) {
+  let text;
+  try { text = fs.readFileSync(foodFile(uid, id), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  const x = JSON.parse(text);
+  if (!(x?.rev > 0) || badFood(x.doc) === 'invalid food') throw new Error('not a food document');
+  return x;
+}
+const writeFood = (uid, id, rev, doc) => { atomicWrite(foodFile(uid, id), JSON.stringify({ rev, doc })); return rev; };
+// "Reset everything" empties the food too, also when the app that did it is from before food.
+function resetFood(uid, resetAt) {
+  for (const id of foodOf(uid)) {
+    try {
+      const cur = readFood(uid, id), kept = cur && pruneFood(cur.doc, resetAt);
+      if (kept) writeFood(uid, id, nextFoodRev(cur.rev), kept);
+    } catch (e) { console.error('food: could not reset', id, 'of', uid, e.message); }
+  }
+}
 // The watch relay's mailbox of a profile (watch-relay.js): the page's last snapshot and what its
 // Zepp OS watches sent. Small, rewritten whole like the state file.
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
@@ -568,6 +592,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   try { text = JSON.stringify(state); }
   catch (e) { if (e instanceof RangeError) return { status: 400, body: { error: 'invalid state' } }; throw e; }
   atomicWrite(stateFile(uid), text);
+  if ((Number(state.resetAt) || 0) > storedReset) resetFood(uid, Number(state.resetAt));
   // The stat cache cannot see this write on its own: mtime granularity is 4 ms here (ext4 on
   // this kernel — 3901 of 3999 back-to-back same-size writes shared one timestamp), and a
   // `_rev` going from 7 to 8 does not change the file's size, so two writes inside one 4 ms
@@ -1615,6 +1640,7 @@ function removeAccount(u) {
   presence.delete(u.id);
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
+  for (const id of foodOf(u.id)) { try { fs.unlinkSync(foodFile(u.id, id)); } catch { /* already gone */ } }
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
   try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
   // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.
@@ -3205,6 +3231,37 @@ const routes = {
     let nudge = false;
     try { nudge = !done && !!nudgeFor(doc, date); } catch { nudge = true; }   // unreadable: keep what the phone planned
     json(res, 200, { date, done, nudge, rev: doc._rev || 0 });
+  },
+
+  // The food diary, beside the profile document: the revision of each of its documents, or, asked
+  // for by name, the documents.
+  'GET /api/food': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const asked = new URL(req.url, 'http://x').searchParams.get('ids');
+    try {
+      const docs = {};
+      for (const id of asked === null ? foodOf(user.id) : foodIds(asked)) {
+        const x = readFood(user.id, id);
+        if (x) docs[id] = asked === null ? x.rev : x;
+      }
+      json(res, 200, { docs });
+    } catch (e) { console.error('food unreadable for', user.id, e.message); json(res, 503, { error: 'food unreadable' }); }
+  },
+  'PUT /api/food': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const { id, over, doc } = await readBody(req, { gzip: true });
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });   // deleted meanwhile, as in PUT /api/data
+    if (!FOOD_ID.test(id) || !Number.isSafeInteger(over) || over < 0) return json(res, 400, { error: 'invalid food' });
+    let bad;
+    try { bad = badFood(doc); } catch (e) { if (!(e instanceof RangeError)) throw e; bad = 'invalid food'; }
+    if (bad) return json(res, bad === 'too large' ? 413 : 400, { error: bad });
+    try {
+      const cur = readFood(user.id, id);
+      if ((cur?.rev || 0) !== over) return json(res, 409, { error: 'conflict', rev: cur?.rev || 0, doc: cur?.doc || { items: {} } });
+      json(res, 200, { rev: writeFood(user.id, id, nextFoodRev(over), doc) });
+    } catch (e) { console.error('food not stored for', user.id, e.message); json(res, 503, { error: 'food unreadable' }); }
   },
 
   'PUT /api/data': async (req, res) => {

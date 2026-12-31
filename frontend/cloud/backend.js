@@ -40,6 +40,9 @@ export function createBackend({ url, key, fetch: doFetch = fetch, timeout = 1500
     me: token => rpc('og_me', token),
     load: token => rpc('og_load', token),
     rev: token => rpc('og_rev', token),
-    save: (token, cur, doc) => rpc('og_save', token, { p_over: cur?._rev || 0, p_over_wid: cur?._wid ?? null, p_rev: doc._rev, p_wid: doc._wid, p_doc: doc })
+    save: (token, cur, doc) => rpc('og_save', token, { p_over: cur?._rev || 0, p_over_wid: cur?._wid ?? null, p_rev: doc._rev, p_wid: doc._wid, p_doc: doc }),
+    food: token => rpc('og_food', token),
+    foodLoad: (token, ids) => rpc('og_food_load', token, { p_ids: ids }),
+    foodSave: (token, id, over, rev, doc) => rpc('og_food_save', token, { p_id: id, p_over: over, p_rev: rev, p_doc: doc })
   }
 }

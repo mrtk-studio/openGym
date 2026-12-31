@@ -104,6 +104,15 @@ language-model assistance. They are not copied from a separate Portuguese
 dataset. Their review status and translation policy are documented alongside
 the source files.
 
+## Food values
+
+`frontend/src/lib/food/cnf.json` is made from the **Canadian Nutrient File 2026**, Health Canada
+(<https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109>), by
+`frontend/scripts/build-cnf.mjs`, which keeps the names, eight values per 100 g and the household
+measures. Contains information licensed under the
+[Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+Health Canada does not endorse openGym.
+
 ## Gym check-in QR codes and barcodes
 
 The gym check-in feature (a saved membership code shown as a QR code or barcode on the phone,
