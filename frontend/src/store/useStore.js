@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
+import { connectFood, food, withFood } from '../lib/food/live.ts'
 import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -1101,6 +1102,7 @@ export const useStore = create((set, get) => {
     await get().pushState()   // never throws — an owed copy stays owed when it does not land
     while (pushing) await pushing
     await settleMedia(get().S)
+    if (food.isOpen()) await food.flush()   // what was eaten is owed the same way
   }
 
   // Forget where this device stood with the server — a different account, a sign-out. The copy
@@ -1116,6 +1118,7 @@ export const useStore = create((set, get) => {
   // goes before the wiped copy is written: another tab must learn that the copy is nobody's before
   // it sees the new copy, or it joins its own copy of the account into it (QA 2026-10-06).
   const clearLocalSession = () => {
+    const uid = get().user?.id
     const hadMedia = keptHashes(get().S).size > 0
     get().setUser(null)
     localStorage.removeItem('gym_guest')
@@ -1132,6 +1135,8 @@ export const useStore = create((set, get) => {
     // the signed-out person ate: on a shared device it must not show on the next account's Home,
     // report or month story. Their token goes too; linking again is one code.
     unlinkNutrition().catch(() => {})
+    // The food diary goes too; what the server has not seen waits under its owner (lib/food/store.ts).
+    if (uid) food.signedOut(uid)
     setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
     // between would open in local mode on the signed-out account's data, since that boot takes
@@ -1331,6 +1336,19 @@ export const useStore = create((set, get) => {
     set({ keptRev: get().keptRev + 1 })
   }
   const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'))
+
+  // The food a guest noted on this device goes the way of the rest of what they entered: the one
+  // question covers it, and food alone is asked about on its own. After a "no" it stays the guest's.
+  const adoptWithFood = async (ask, opts, tok) => {
+    let said = null
+    const asking = typeof ask === 'function' ? async extras => (said = !!(await ask(extras))) : ask
+    const r = await runAdopt(asking, opts, tok)
+    if (r?.stale) return r
+    const eaten = await food.guestCount()
+    if (eaten && said === null) said = typeof ask === 'function' ? !!(await ask({ food: eaten })) : true
+    if (eaten && said && isCurrent(tok)) await food.adoptGuest()
+    return r
+  }
 
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
@@ -1770,7 +1788,7 @@ export const useStore = create((set, get) => {
     // setting off; the private file mirror (nativePersist, above) already covers every change.
     autoBackupNow() {
       const S = get().S
-      if (MOBILE && S.autoBackup) writeAutoBackup(S)
+      if (MOBILE && S.autoBackup) withFood(S).then(writeAutoBackup)
     },
 
     isGuest: () => localStorage.getItem('gym_guest') === '1',
@@ -1988,9 +2006,10 @@ export const useStore = create((set, get) => {
       if (!get().user) return { owed: false, count: 0 }
       const media = pendingRefCount(get().S)
       const withMedia = media ? { media } : {}
-      if (!owes()) return { owed: media > 0, count: 0, ...withMedia }
+      const eaten = food.unsent()
+      if (!owes()) return { owed: media > 0 || eaten > 0, count: eaten, ...withMedia }
       const count = countChanges(get().S, readFingerprint())
-      return { owed: count !== 0 || media > 0, count, ...withMedia }
+      return { owed: count !== 0 || media > 0 || eaten > 0, count: count === null ? null : count + eaten, ...withMedia }
     },
 
     // The changes a forced sign-out or disconnect kept on this device, waiting for their server
@@ -2050,7 +2069,7 @@ export const useStore = create((set, get) => {
       // Whatever throws on the way (the server, the question itself): a sign-in that marked it
       // stays held, and the next check or "Sync now" runs it again; a bare call has nothing to
       // hold for and lets go.
-      adopting = runAdopt(ask, opts, tok)
+      adopting = adoptWithFood(ask, opts, tok)
         .then(r => { if (isCurrent(tok)) claimSaved(); return r })
         .catch(e => { if (isCurrent(tok) && !adoptOwed()) releaseAdopt(); throw e })
         .finally(() => { if (tok === syncSession) adopting = null })
@@ -2180,6 +2199,7 @@ export const useStore = create((set, get) => {
       const key = stashKey(serverBase(), uid)
       if (all[key]) { delete all[key]; await writeStashes(all) }
       await clearLocalSession()
+      await food.forget(uid)
       if (MOBILE) {
         await forgetRemote()
         setPairedBase(null)
@@ -2197,6 +2217,7 @@ export const useStore = create((set, get) => {
       persist(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState()), false)
       // The demo's photos and videos were only ever in this browser, and the reset takes them too.
       await mediaStore.clearAll().catch(() => {})
+      await food.forget('guest')
     },
 
     // Boot: ask the server who we are, then pull.
@@ -2361,5 +2382,7 @@ export const useStore = create((set, get) => {
     }
   }
 })
+
+connectFood(useStore)
 
 export { hasData }

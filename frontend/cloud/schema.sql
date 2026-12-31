@@ -33,6 +33,29 @@ create table if not exists opengym.state_day (
   primary key (user_id, day)
 );
 
+-- The food diary (docs/FORK_ARCHITECTURE.md): one document per month and `main`, apart from the
+-- training, so an app from before food neither sees nor loses it.
+create table if not exists opengym.food (
+  user_id uuid not null references opengym.members (user_id) on delete cascade,
+  id text not null check (id ~ '^(main|20[0-9]{2}-(0[1-9]|1[0-2]))$'),
+  rev bigint not null check (rev > 0),
+  doc json not null check (octet_length(doc::text) <= 2621440),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+-- Each document as it stood at the end of a day it was changed: the newest 7 such days.
+create table if not exists opengym.food_day (
+  user_id uuid not null references opengym.members (user_id) on delete cascade,
+  id text not null,
+  day date not null,
+  rev bigint not null,
+  doc json not null,
+  primary key (user_id, id, day)
+);
+
+alter table opengym.food enable row level security;
+alter table opengym.food_day enable row level security;
 alter table opengym.members enable row level security;
 alter table opengym.state enable row level security;
 alter table opengym.state_day enable row level security;
@@ -101,9 +124,56 @@ begin
   return true;
 end $$;
 
+create or replace function public.og_food() returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := opengym.caller();
+begin
+  if me is null then raise exception 'not a member' using errcode = '42501'; end if;
+  return coalesce((select json_object_agg(id, rev) from opengym.food where user_id = me), '{}');
+end $$;
+
+create or replace function public.og_food_load(p_ids text[]) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := opengym.caller();
+begin
+  if me is null then raise exception 'not a member' using errcode = '42501'; end if;
+  return coalesce((select json_object_agg(id, json_build_object('rev', rev, 'doc', doc))
+                   from opengym.food where user_id = me and id = any (p_ids)), '{}');
+end $$;
+
+-- As og_save: only over the revision the caller read (0 for a new document).
+create or replace function public.og_food_save(p_id text, p_over bigint, p_rev bigint, p_doc json) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare me uuid := opengym.caller();
+begin
+  if me is null then raise exception 'not a member' using errcode = '42501'; end if;
+  if p_rev is null or p_over is null or p_rev <= p_over or json_typeof(p_doc -> 'items') is distinct from 'object' then
+    raise exception 'invalid food' using errcode = '22023';
+  end if;
+  if p_over = 0 then
+    insert into opengym.food (user_id, id, rev, doc) values (me, p_id, p_rev, p_doc)
+      on conflict (user_id, id) do nothing;
+    return found;
+  end if;
+  perform 1 from opengym.food where user_id = me and id = p_id and rev = p_over for update;
+  if not found then return false; end if;
+  insert into opengym.food_day (user_id, id, day, rev, doc)
+    select user_id, id, (updated_at at time zone 'UTC')::date, rev, doc from opengym.food
+    where user_id = me and id = p_id and (updated_at at time zone 'UTC')::date < (now() at time zone 'UTC')::date
+    on conflict (user_id, id, day) do nothing;
+  if found then
+    delete from opengym.food_day where user_id = me and id = p_id and day not in
+      (select day from opengym.food_day where user_id = me and id = p_id order by day desc limit 7);
+  end if;
+  update opengym.food set rev = p_rev, doc = p_doc, updated_at = now() where user_id = me and id = p_id;
+  return true;
+end $$;
+
 -- Supabase grants new functions to anon by default.
 revoke all on function opengym.caller() from public, anon, authenticated;
 revoke all on function public.og_me(), public.og_load(), public.og_rev(),
-  public.og_save(bigint, text, bigint, text, json) from public, anon;
+  public.og_save(bigint, text, bigint, text, json), public.og_food(), public.og_food_load(text[]),
+  public.og_food_save(text, bigint, bigint, json) from public, anon;
 grant execute on function public.og_me(), public.og_load(), public.og_rev(),
-  public.og_save(bigint, text, bigint, text, json) to authenticated;
+  public.og_save(bigint, text, bigint, text, json), public.og_food(), public.og_food_load(text[]),
+  public.og_food_save(text, bigint, bigint, json) to authenticated;

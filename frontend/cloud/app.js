@@ -1,8 +1,9 @@
 // The part of openGym's api that the hosted web app needs, on a Supabase-compatible backend
-// (docs/CLOUD.md): sign in, who am I, and the profile document. Same routes and answers as
+// (docs/CLOUD.md): sign in, who am I, the profile document and the food diary. Same routes and answers as
 // api/server.js, so the app talks to it unchanged. What is missing is left out of /api/config,
 // which is how the app knows not to offer it.
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { badFood, foodIds, FOOD_ID, nextFoodRev, pruneFood } from '../../api/food-docs.js'
 import { passwordProblem } from '../../api/password.js'
 import { BackendError } from './backend.js'
 import { badState, forClient, isConflict, nextState, storable } from './save.js'
@@ -192,13 +193,45 @@ export function createApp({ backend, now = Date.now }) {
         const cur = await loadDoc(s)
         if (isConflict(cur, body)) return [409, { error: 'conflict', rev: cur?._rev || 0, state: forClient(cur) }]
         const next = nextState(cur, storable(body.state), { baseRev: body.baseRev ?? null, stamped: body.stamped === true })
-        if (await asMe(backend.save(s.access, cur, next.doc))) return [200, next.body]
+        if (await asMe(backend.save(s.access, cur, next.doc))) {
+          if ((Number(next.doc.resetAt) || 0) > (Number(cur?.resetAt) || 0)) await resetFood(s, Number(next.doc.resetAt))
+          return [200, next.body]
+        }
       }
       throw new Refusal(503, { error: 'the server is busy', code: 'busy' })
     },
 
+    // The revision of every food document, or, asked for by name, the documents.
+    'GET /api/food': async (req, ctx) => {
+      const s = await need(req, ctx)
+      const ids = new URL(req.url).searchParams.get('ids')
+      return [200, { docs: await asMe(ids === null ? backend.food(s.access) : backend.foodLoad(s.access, foodIds(ids))) || {} }]
+    },
+    'PUT /api/food': async (req, ctx) => {
+      const s = await need(req, ctx)
+      const { id, over, doc } = await readBody(req)
+      if (!FOOD_ID.test(id) || !Number.isSafeInteger(over) || over < 0) throw new Refusal(400, { error: 'invalid food' })
+      const bad = badFood(doc)
+      if (bad) throw new Refusal(bad === 'too large' ? 413 : 400, { error: bad })
+      const rev = nextFoodRev(over, now())
+      if (await asMe(backend.foodSave(s.access, id, over, rev, storable(doc)))) return [200, { rev }]
+      const cur = (await asMe(backend.foodLoad(s.access, [id])))?.[id]
+      return [409, { error: 'conflict', rev: cur?.rev || 0, doc: cur?.doc || { items: {} } }]
+    },
+
     // The app reports a running workout here for the self-hosted admin page. Nobody reads it.
     'POST /api/activity': async () => [200, { ok: true }]
+  }
+
+  /* "Reset everything" empties the food too, also when the app that did it is from before food. Apps
+     that know food drop the same items themselves, so what is left behind here is no failed reset. */
+  async function resetFood(s, resetAt) {
+    try {
+      for (const [id, { rev, doc }] of Object.entries(await backend.foodLoad(s.access, Object.keys(await backend.food(s.access))))) {
+        const kept = pruneFood(doc, resetAt)
+        if (kept) await backend.foodSave(s.access, id, rev, nextFoodRev(rev, now()), kept)
+      }
+    } catch (e) { console.error('cloud api food reset', e?.code || e?.name) }
   }
 
   async function signOut(req, ctx, scope) {

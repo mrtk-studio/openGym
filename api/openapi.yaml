@@ -2454,6 +2454,61 @@ paths:
                   wid: { type: string, description: 'The write id (`_wid`) of the stored document; absent before its first write.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/food:
+    get:
+      tags: [data]
+      summary: The caller's food diary
+      description: |
+        The food diary is stored beside the profile, as one document per month (`2026-12`) and
+        `main` for everything that belongs to no day. Without `ids` the answer has the revision of
+        each document; with it, the documents asked for (absent when there are none).
+      parameters:
+        - name: ids
+          in: query
+          schema: { type: string }
+          description: Document ids, separated by commas.
+      responses:
+        '200':
+          description: Revisions (`{ docs: { "2026-12": 5 } }`) or documents.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  docs:
+                    type: object
+                    additionalProperties:
+                      oneOf:
+                        - type: integer
+                        - type: object
+                          properties:
+                            rev: { type: integer }
+                            doc: { $ref: '#/components/schemas/FoodDocument' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [data]
+      summary: Store one document of the food diary
+      description: |
+        Refused with 409 and the stored document unless `over` is its current revision (0 for a new
+        one); the client then merges the two, item by item, the later `t` winning, and tries again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, over, doc]
+              properties:
+                id: { type: string, example: 2026-12 }
+                over: { type: integer }
+                doc: { $ref: '#/components/schemas/FoodDocument' }
+      responses:
+        '200': { description: 'Stored; `rev` is its new revision.' }
+        '400': { description: Not a food document. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 'Another device wrote first; `rev` and `doc` are what is stored.' }
+        '413': { description: Larger than 2 MB. }
+
   /api/nudge-check:
     get:
       tags: [data]
@@ -6218,6 +6273,19 @@ components:
           example: { error: "that code is wrong, used or expired", code: "link-invalid" }
 
   schemas:
+    FoodDocument:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: object
+          description: 'Entries, saved meals and so on by id. A deleted one is `{ t, gone: true }`.'
+          additionalProperties:
+            type: object
+            required: [t]
+            properties:
+              t: { type: integer, description: When it was last edited (ms). }
+
     IntegrationEvent:
       type: string
       enum: [workout.started, workout.finished, workout.pr, weighin.logged]

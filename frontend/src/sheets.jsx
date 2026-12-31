@@ -191,6 +191,12 @@ export function addDeviceSetupMessage(routines) {
 }
 export function askAddDeviceData(extras) {
   const logged = extras.workouts || extras.bodyweight || extras.customEx
+  if (extras.food) return new Promise(resolve => confirmSheet({
+    title: t('Add this device\'s food diary to your profile?'),
+    message: t('Food was noted on this device while signed out. Add it to your profile, or leave it out.'),
+    confirmText: t('Add it'), cancelText: t('Leave it out'),
+    onConfirm: () => resolve(true), onCancel: () => resolve(false), locked: true
+  }))
   return new Promise(resolve => confirmSheet({
     title: logged ? t('Add this device\'s workouts to your profile?') : t('Add this device\'s plan to your profile?'),
     message: logged ? addDeviceDataMessage(extras.workouts, extras.bodyweight) : addDeviceSetupMessage(extras.routines),
