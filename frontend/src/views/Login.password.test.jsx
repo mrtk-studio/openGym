@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Login from './Login.jsx'
+import { PasswordSignInSheet } from '../components/PasswordAuth.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -98,5 +99,17 @@ describe('Login with password sign-in', () => {
     expect(buttons(sheet)).toContain('Create profile')
     expect(sheet.querySelector('input[placeholder="Invite code"]')).toBeTruthy()
     expect(sheet.querySelector('input[autocomplete="new-password"]')).toBeTruthy()
+  })
+
+  it('the hosted app offers one way in: e-mail and password', () => {
+    mocks.config = { cloud: true, password_login: true, invite_only: true, allow_guest: false }
+    const page = mount(<Login />)
+    expect(buttons(page)).toEqual(['Sign in'])
+    act(() => button(page, 'Sign in').click())
+    const sheet = mount(mocks.sheets.at(-1)(() => {}))
+    expect(sheet.querySelector('input[name="username"]').placeholder).toBe('E-mail address')
+    expect(buttons(sheet)).toEqual(['Sign in'])
+    const again = mount(<PasswordSignInSheet close={() => {}} onPasskey={() => {}} />)
+    expect(buttons(again)).toEqual(['Sign in'])
   })
 })

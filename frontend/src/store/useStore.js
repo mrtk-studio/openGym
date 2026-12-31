@@ -6,6 +6,7 @@ import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
 import { syncGymInventory } from '../lib/gym-inventory.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
+import { setDemoAside } from '../lib/cloud.ts'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
@@ -1512,6 +1513,7 @@ export const useStore = create((set, get) => {
     markOwed(true)
   }
 
+  if (!DEMO && typeof localStorage !== 'undefined') setDemoAside(localStorage)
   const S0 = loadState()
   S0.customEx = healCustomEx(S0.customEx)
   registerCustom(S0.customEx)
