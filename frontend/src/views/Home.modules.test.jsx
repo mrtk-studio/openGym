@@ -33,21 +33,19 @@ const mountWith = (modules, extra = {}) => {
   }))
   act(() => root.render(<Home />))
 }
-const heads = () => [...host.querySelectorAll('.today-secondary h2, .m1-checkin .m1-row-t, .m1-streak')].map(el => el.textContent)
+const heads = () => [...host.querySelectorAll('.today-secondary h2, .td-checkin .td-row-l')].map(el => el.textContent)
 
 describe('Home follows the modules', () => {
-  it('Everything: the weight card, the check-in and the streak are there', () => {
+  it('Everything: the weight card and the check-in are there', () => {
     mountWith(undefined)
     expect(heads()).toContain('Body weight')
     expect(heads()).toContain('Check in')
-    expect(heads().some(h => /streak/i.test(h))).toBe(true)
   })
 
   it('Just training: none of them, and the week strip and today row stay', () => {
     mountWith(presetModules('training'))
     expect(heads()).not.toContain('Body weight')
     expect(heads()).not.toContain('Check in')
-    expect(heads().some(h => /streak/i.test(h))).toBe(false)
     expect(host.querySelector('[data-tour="today"]')).toBeTruthy()
     expect(host.querySelector('.week')).toBeTruthy()
   })

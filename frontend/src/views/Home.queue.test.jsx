@@ -55,25 +55,17 @@ const mount = () => act(() => root.render(<Home />))
 const chips = () => [...host.querySelectorAll('.queue .chip')]
 const chipTexts = () => chips().map(c => c.textContent)
 const status = () => host.querySelector('.queue .queue-status')?.textContent
-// A planned day is the M1 hero now (components/today/TodayHero.jsx), every other state still the
-// legacy row. Both are read back into the words the row always used, so the expectations below
-// stay what they were: the routines joined, "(done)" on a covered day, "· rescheduled" on an override.
-const heroTitle = () => {
-  const h = host.querySelector('.m1-hero')
-  if (!h) return undefined
-  const names = [...h.querySelectorAll('.m1-hero-title, .m1-hero-names li')].map(e => e.textContent).join(' + ')
-  return names + (h.classList.contains('done') ? ' (done)' : '') + (h.querySelector('.m1-status')?.textContent === 'Rescheduled' ? ' · rescheduled' : '')
+// Today's title, read back into the words the row always used, so the expectations below stay what
+// they were: the routines joined, "(done)" on a covered day, "· rescheduled" on an override.
+const todayTitle = () => {
+  const h = host.querySelector('.td-title'), lines = [...h.querySelectorAll('span')]
+  const text = lines.length ? lines.map(e => e.textContent).join(' ') : h.textContent
+  const done = / ?, done$/.test(text), name = text.replace(/, done$/, '')
+  if (host.querySelector('.today').dataset.todayState === 'rest') return done ? 'Rest day (done)' : name
+  return name + (done ? ' (done)' : '') + (/Rescheduled/.test(host.querySelector('.td-detail')?.textContent) ? ' · rescheduled' : '')
 }
-// Rest is its own calm hero (components/today/TodayRestHero.jsx); a freestyle workout done on it reads "(done)".
-const restTitle = () => host.querySelector('.m1-rest') ? (host.querySelector('.m1-rest-line .icn') ? 'Rest day (done)' : 'Rest day') : undefined
-const todayTitle = () => heroTitle() ?? restTitle()
-// The week's tally is on the hero's tile in every state; the running total is
-// the streak tile's. Both are read back into the line the streak card used to carry.
-const card = () => {
-  const tile = host.querySelector('.m1-tile-week .m1-metric')?.textContent
-  const total = host.querySelector('.m1-streak').textContent.replace(/^\D*\d+(?=\d+ workout)/, '').match(/\d+ workouts? total/)?.[0]
-  return tile ? `${tile} this week · ${total}` : undefined
-}
+// The week's tally, in every state; the running total lives in Progress.
+const card = () => `${host.querySelector('.td-week .m1-metric')?.textContent} this week`
 
 describe('Home — coach week progress row', () => {
   it('replaces the weekday dots with one chip per session, in slot order, and lights the first', () => {
@@ -132,8 +124,8 @@ describe('Home — coach week progress row', () => {
     expect(status()).toBe('Next week starts ' + fmtDate(startsOn, true))
     expect(chipTexts()[0]).toBe('US W1 D1Up next')
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.m1-next-name').textContent).toBe('US W1 D1')
-    expect(host.querySelector('.m1-when').textContent).toMatch(/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/)
+    expect(host.querySelector('.td-next').textContent).toContain('US W1 D1')
+    expect(host.querySelector('.td-next small').textContent).toMatch(/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/)
   })
 
   it('a rotation-managed queue never names a weekday on its empty gap — the rest hero gives the date', () => {
@@ -142,8 +134,8 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(status()).toBe('Next week starts ' + fmtDate(startsOn, true))
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.m1-next-name').textContent).toBe('US W1 D1')
-    expect(host.querySelector('.m1-when').textContent).toBe(fmtDate(startsOn, true))
+    expect(host.querySelector('.td-next').textContent).toContain('US W1 D1')
+    expect(host.querySelector('.td-next small').textContent).toBe(fmtDate(startsOn, true))
   })
 
   it('Rotation chosen with nothing built yet hides the weekday strip and offers an empty state instead', () => {
@@ -154,7 +146,7 @@ describe('Home — coach week progress row', () => {
     expect(host.querySelector('.queue')).toBeNull()
     expect(host.textContent).toContain('No rotation yet')
     expect(todayTitle()).toBe('Rest day')
-    expect(host.querySelector('.m1-next')).toBeNull()
+    expect(host.querySelector('.td-next')).toBeNull()
   })
 
   it('a complete week says so, every chip is inert, and the day goes back to the weekday plan', () => {
@@ -217,7 +209,7 @@ describe('Home — coach week progress row', () => {
     const since = Date.now() - 10 * 86400000, start = since + 3600000
     setS({ queue: queue({ since, startsOn: daysFromToday(-9) }), workouts: [{ ...logged('d1'), d: isoOf(new Date(start)), start, end: start + 3600000 }] })
     mount()
-    expect(card()).toMatch(/^1 of 3 this week · 1 workout total$/)
+    expect(card()).toMatch(/^1 of 3 this week$/)
   })
 
   it('the streak card counts your own day beside the coach week, planned and done', () => {
@@ -225,7 +217,7 @@ describe('Home — coach week progress row', () => {
     const core = { id: 'w-own', d: todayISO(), start: now - 3600000, end: now, routineIds: ['own'], routineId: 'own', name: 'Core', entries: [] }
     setS({ week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core] })
     mount()
-    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 / 3')
   })
 
@@ -238,7 +230,7 @@ describe('Home — coach week progress row', () => {
       week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core],
     })
     mount()
-    expect(card()).toMatch(/^2 of 4 this week · 2 workouts total$/)
+    expect(card()).toMatch(/^2 of 4 this week$/)
     expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 of 3 done this round.')
   })
 
@@ -351,7 +343,7 @@ describe('Home — a session pinned to a day', () => {
 describe('Home — the today row follows today\'s plan, not just the last session', () => {
   const today = todayISO()
   const at = (id, start, name) => ({ id: 'w-' + id + start, d: today, start, end: start + 1000, routineIds: id ? [id] : [], routineId: id, name: name || routines.find(r => r.id === id).name, entries: [] })
-  const tag = () => (host.querySelector('.m1-hero') ? (host.querySelector('.m1-hero.done') ? 'Done' : 'Start') : undefined)
+  const tag = () => (host.querySelector('[data-today-go]') ? 'Start' : /, done$/.test(host.querySelector('.td-title').textContent) ? 'Done' : undefined)
 
   it('a queue session done today: the row offers the next one, like the progress row', () => {
     setS({ workouts: [at('d1', Date.now() - 3600000)] })

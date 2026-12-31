@@ -36,7 +36,7 @@ const setS = (over = {}) => useStore.setState(s => ({
   S: { ...s.S, routines, dayPlan: {}, workouts: [], active: null, weighIn: false, week, ...over },
   user: null,
 }))
-const tapToday = () => act(() => { (host.querySelector('.m1-ses') || host.querySelector('.m1-hero-cta')).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+const tapToday = () => act(() => { (host.querySelector('.td-done button') || host.querySelector('[data-today-go]')).dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 
 describe('Home: the today row once today is done', () => {
   it('opens the finished workout, with Start another session for a second one', () => {
@@ -66,10 +66,11 @@ describe('Home: the today row once today is done', () => {
     const b = { id: 'w2', name: 'Evening run', d: todayISO(), start: now - 3600e3, end: now, routineIds: [], entries: [] }
     setS({ workouts: [b, a] })
     act(() => root.render(<Home />))
-    const rows = [...host.querySelectorAll('.m1-ses')]
+    const rows = [...host.querySelectorAll('.td-done button')]
     expect(rows).toHaveLength(2)
     expect(rows[0].textContent).toContain('Push')
-    expect(rows[0].textContent).toContain('1 of 2')
+    expect(host.querySelector('.td-title').textContent).toBe('Push + Evening run, done')
+    expect(rows[0].textContent).toContain('30 min')
     expect(rows[1].textContent).toContain('Evening run')
     act(() => { rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(workoutDetailSheet.mock.calls[0][0].id).toBe('w1')

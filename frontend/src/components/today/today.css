@@ -44,3 +44,26 @@ button.td-row:active{opacity:.6}
 .td-week .m1-week-note{margin-top:0}
 @media (max-width:340px){.td-day{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){button.td-row{transition:none}}
+
+.td-steps{list-style:none;margin:0;padding:0}
+.td-steps .td-row{justify-content:flex-start;color:var(--m1-muted)}
+.td-steps .td-row:first-child{color:var(--m1-text);font-weight:500}
+.td-step-n{min-width:12px;font-variant-numeric:tabular-nums}
+.td-alt{display:flex;flex-wrap:wrap;gap:0 24px;padding:8px 0;border-top:var(--hair) solid var(--sep-op)}
+.td-alt button{min-height:44px;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
+.td-clock{font-variant-numeric:tabular-nums}
+
+/* The main button stands on the tab bar, in the page's column, and above the rest timer while one runs. */
+.today-go{position:fixed;inset-inline:0;bottom:calc(62px + var(--sab));z-index:40;pointer-events:none;padding:20px var(--pad) 10px;background:linear-gradient(transparent,var(--m1-canvas) 20px)}
+.today-go>div{max-width:calc(560px - 2*var(--pad));margin:0 auto}
+body.resting .today-go{bottom:calc(88px + 4.75rem + var(--sab));padding-bottom:0}
+.today.has-go{padding-bottom:72px}
+body.resting .today.has-go{padding-bottom:88px}
+body:has(.today-go) #toast{bottom:calc(144px + var(--sab))}
+body.resting:has(.today-go) #toast{bottom:calc(150px + 4.75rem + var(--sab))}
+.td-main{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 22px;border-radius:27px;background:var(--m1-action-fill);color:var(--m1-on-action);font-size:1rem;font-weight:500;text-align:start;transition:transform var(--fast) var(--ease)}
+.td-main:active{transform:scale(.98)}
+.td-main .icn{flex:none;font-size:1.25rem}
+.td-main .icn[data-icon=play]{fill:currentColor;--icon-stroke:0;font-size:1rem}
+@media (prefers-reduced-motion:reduce){.td-main{transition:none}}
+.today .customize-link .btn{min-height:44px}

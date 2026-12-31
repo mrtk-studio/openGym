@@ -3859,9 +3859,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    is set by views/Home.jsx while it is mounted; the rest of the app keeps --bg until a later
    phase moves it deliberately. Cards inside .today take the M1 surfaces, radii and gaps. --- */
 body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
-.today-hdr{margin:8px 0 16px;padding-inline:4px;align-items:center}
-.today-hdr h1{color:var(--m1-text);font-family:var(--font-text);font-size:1.0625rem;font-weight:500;letter-spacing:0;line-height:1.3;overflow-wrap:anywhere}
-.today-date{font-size:0.875rem;color:var(--m1-muted);margin-top:2px}
+.today-hdr{margin:4px 0 8px;align-items:center}
+.today-date{flex:1;min-width:0;margin:0;font-size:0.9375rem;color:var(--m1-muted)}
 .today-hdr-acts{display:flex;gap:8px;flex:none}
 .today-hdr .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--m1-surface-2);color:var(--m1-text);font-size:1.25rem}
 .today-hdr .today-me{font-size:0.9375rem;font-weight:500}

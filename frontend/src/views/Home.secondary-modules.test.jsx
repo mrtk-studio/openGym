@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
-// What sits under the command center (M1 Phase 6.5): one quiet group of rows, reduced per state.
+// What sits under the command center (M1 Phase 6.5): quiet rows, reduced per state.
 // Behaviour is unchanged — only what shows where.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
-import { bwSheet, goalSheet, weighInsSheet, calendarSheet } from '../sheets.jsx'
-import { todayISO } from '../lib/format.js'
+import { bwSheet, goalSheet, weighInsSheet } from '../sheets.jsx'
 import Home from './Home.jsx'
 
 const nav = vi.fn()
@@ -18,12 +17,11 @@ vi.mock('../sheets.jsx', () => ({
 
 const WD = new Date().getDay()
 const routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: '1029', sets: 3, reps: 8 }] }]
-const wk = (d, extra = {}) => ({ id: 'w' + d, d, start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [], ...extra })
 
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  nav.mockClear(); bwSheet.mockClear(); goalSheet.mockClear(); weighInsSheet.mockClear(); calendarSheet.mockClear()
+  nav.mockClear(); bwSheet.mockClear(); goalSheet.mockClear(); weighInsSheet.mockClear()
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
@@ -33,14 +31,13 @@ const setS = (over = {}) => useStore.setState(s => ({
   user: null,
 }))
 const mount = () => act(() => root.render(<Home />))
-const group = () => host.querySelector('.m1-group')
 const button = s => [...host.querySelectorAll('button')].find(b => b.textContent.includes(s))
 
 describe('Today — the supporting group', () => {
-  it('is one grouped surface, not a stack of cards', () => {
+  it('is rows, not a stack of cards', () => {
     setS(); mount()
     expect(host.querySelectorAll('.today-secondary .card')).toHaveLength(0)
-    expect(group().querySelectorAll('.m1-row').length).toBeGreaterThan(0)
+    expect(host.querySelectorAll('.today-secondary .td-row').length).toBeGreaterThan(0)
   })
 
   it('body weight is a compact row without the chart, and keeps Log, Goal and All weigh-ins', () => {
@@ -60,35 +57,19 @@ describe('Today — the supporting group', () => {
   })
 })
 
-describe('Today — the streak tile', () => {
-  const streak = () => host.querySelector('.m1-streak')
-
-  it('is not there with nothing logged: no streak to show, no calendar to open', () => {
-    setS(); mount()
-    expect(streak()).toBeNull()
-  })
-
-  it('shows the total, opens the calendar, and leaves the week fraction to the week card', () => {
-    setS({ workouts: [wk('2020-01-01')] }); mount()
-    expect(host.querySelector('.today').dataset.todayState).toBe('planned')
-    expect(streak().textContent).toContain('1 workout total')
-    expect(streak().textContent).not.toContain('this week')
-    act(() => { streak().click() })
-    expect(calendarSheet).toHaveBeenCalled()
-  })
-
-  it('names a streak when there is one', () => {
-    setS({ week: { [(WD + 1) % 7]: ['r1'] }, workouts: [wk(todayISO())] }); mount()
-    expect(streak().querySelector('.m1-stat-v').textContent).toBe('1')
-  })
-})
-
 describe('Today — the gym check-in row', () => {
   it('is a single compact row that still goes to /checkin', () => {
     setS(); mount()
-    const row = [...host.querySelectorAll('.m1-row')].find(r => r.textContent.includes('Check in'))
+    const row = host.querySelector('.td-checkin button')
     expect(row.textContent).toContain('At the gym')
     act(() => { row.click() })
     expect(nav).toHaveBeenCalledWith('/checkin')
+  })
+})
+
+describe('Today — what moved to Progress', () => {
+  it('no streak tile, no volume, no time since trained', () => {
+    setS({ workouts: [{ id: 'w', d: '2020-01-01', start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [] }] }); mount()
+    expect(host.textContent).not.toMatch(/Week streak|Volume|since trained|workouts? total/)
   })
 })
