@@ -184,6 +184,16 @@ condition for anything else.
 - **Kept foods.** A product that was used and a food typed from its label live in `main` as `off:…`
   and `own:…` (`kept.ts`). The label stands for the looked-up product of the same barcode, and eating
   again uses today's values; past entries stay.
+- **Targets.** `target:<day>` in `main` holds from that day until the next one, so past days keep
+  theirs. The starting target and the weekly check-in are openNutrition's calculations
+  (`targets.ts`, `expenditure.ts`), joined to the diary and the profile in `plan.ts`. Goal weight,
+  weekly range, weigh-ins, sex and year of birth stay the profile's; only what it does not have is
+  in `setup` (height, activity, "average of both", pregnant or breastfeeding, paused).
+- **Limits on advice.** Nothing is suggested to anyone who could be under 18, pregnant or
+  breastfeeding. A check-in never changes a target by itself and never proposes less than 1,500
+  (male), 1,200 (female) or 1,350 kcal (average). A day counts for it only when every entry has
+  calories and it comes to 800 kcal and 40 % of the target; today and unlogged days never count.
+  Workout calories are not added: the measured burn already holds them.
 - **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
   `frontend/src/components/food/`). No tab of its own.
 
