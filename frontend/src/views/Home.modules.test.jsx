@@ -5,10 +5,11 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
-import { presetModules } from '../lib/modules.js'
+import { presetModules, setHostedBuild } from '../lib/modules.js'
 import Home from './Home.jsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('../lib/api.js', async original => ({ ...(await original()), api: async path => (path === '/api/goals' ? { me: 'u1', household: true, people: [], goals: [], reviews: [] } : {}) }))
 vi.mock('../sheets.jsx', () => ({
   exerciseDetailSheet: vi.fn(),
   starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
@@ -59,6 +60,21 @@ describe('Home follows the modules', () => {
     mountWith({ body: true, checkin: false })
     expect(heads()).toContain('Body weight')
     expect(heads()).not.toContain('Check in')
+  })
+
+  it('Goals: after Food, for someone signed in to the hosted app, and nothing at all otherwise', async () => {
+    const labels = async (hosted, modules, user) => {
+      setHostedBuild(hosted); mountWith(modules)
+      await act(async () => { useStore.setState({ user }) })
+      return [...host.querySelectorAll('.fd-intro .m1-row-t, .gl-today h2')].map(el => el.textContent)
+    }
+    const ann = { id: 'u1', name: 'Ann' }
+    expect(await labels(true, undefined, ann)).toEqual(['Track what you eat', 'Set a goal'])
+    const off = await labels(true, { goals: false }, ann), without = host.innerHTML
+    expect(off).toEqual(['Track what you eat'])
+    expect(await labels(false, undefined, ann)).toEqual(off)
+    expect(host.innerHTML).toBe(without)
+    setHostedBuild(false)
   })
 
   it('the old check-in switch still hides its card until Modules decides', () => {

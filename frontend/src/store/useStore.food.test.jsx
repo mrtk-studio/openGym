@@ -31,6 +31,7 @@ import { useStore } from './useStore.js'
 import { food, useFood, withFood } from '../lib/food/live.ts'
 import { put } from '../lib/food/doc.ts'
 import { confirmBackupImport } from '../components/backup-restore.js'
+import { setHostedBuild } from '../lib/modules.js'
 
 const MONTH = '2026-12'
 const eat = (id, t = Date.now()) => food.edit(MONTH, d => put(d, id, { name: id }, t))
@@ -102,6 +103,7 @@ describe('food and the profile', () => {
     expect(st().S.food).toBeUndefined()
     const { food: _, ...without } = backup
     expect(await imported(without)).toContain('no food diary')
+    setHostedBuild(true); expect(await imported(without)).toMatch(/Your goals stay\.$/); setHostedBuild(false)
     expect(shown()).toEqual(['egg'])
   })
 })

@@ -177,6 +177,30 @@ condition for anything else.
 - **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
   `frontend/src/components/food/`). No tab of its own.
 
+## Goals
+
+Money and personal goals, shared by a household ("Ours") or private ("Just me"), with a review on
+the last Sunday of each month. Approved by the fork's owner as new storage, in the hosted web app
+only: there is somebody to share with, and a database that can keep the two apart. Everywhere else
+the module does not exist and nothing is asked for. Goals are never part of the profile document, a
+backup or "Reset everything".
+
+- **Rules.** `frontend/src/lib/goals/` (`rules.js`, `commands.js`) runs in the app and in the
+  function, which is why it is JavaScript with checked types (`types.ts`). A person sends a command
+  ("this update, on this day"), never a document. The function reads what that person may see, runs
+  the command and saves the rows it changes, all of them or none.
+- **At the same time.** A row is saved over the revision that was read. An update, a step or a state
+  is run again on the newest version. An edit of the plan is not: the form shows what the plan says
+  now beside what was typed. A command carries its own id and is applied once, however often it is sent.
+- **History.** Updates, plan changes and corrections are added, never overwritten.
+- **Connection.** Saving needs one. The last answer is kept on the device (`openGym-goals`), for the
+  account it was given to, shown with its time, and removed at sign-out.
+- **Words.** Stored values are codes. `components/goals/words.ts` alone turns them into text.
+- **Privacy on Today.** A private goal is on Today only where its owner switched that on. A private
+  goal that is not shown there leaves no trace: the card looks as if there were none.
+- **Screens.** A card on Today and one Goals screen opened from it (`frontend/src/views/Goals.jsx`,
+  `frontend/src/components/goals/`). Everything else is in one sheet.
+
 ## Mobile-first implementation rules
 
 - Design for phone width first, then expand.

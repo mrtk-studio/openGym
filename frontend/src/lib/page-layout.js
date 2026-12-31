@@ -21,6 +21,7 @@ export const PAGES = {
     { id: 'note', label: 'Training note' },
     // The food diary (docs/FORK_ARCHITECTURE.md): logged several times a day, so not at the bottom.
     { id: 'food', label: 'Food', needs: 'food' },
+    { id: 'goals', label: 'Goals', needs: 'goals' },
     { id: 'recap', label: 'Your week' },
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
