@@ -160,3 +160,81 @@ describe('the Food screen', () => {
     expect(top().textContent).toContain('Aucun résultat pour « zzzz »')
   })
 })
+
+describe('packaged food', () => {
+  const api = async () => (await import('../lib/api.js')).api
+  const signIn = () => useStore.setState({ user: { id: 'food-test' } })
+  const code = '068100084245'
+  const product = { name: 'Peanut Butter', brand: 'Kraft', v: { ...v, kcal: 600 }, units: [{ en: '1 serving (15 g)', fr: '1 portion (15 g)', g: 15 }] }
+  const look = async n => { await type('Barcode number', n); await submit(); await act(async () => {}) }
+  const text = () => top().textContent
+  const kept = () => useFood.getState().docs.main?.items ?? {}
+  afterEach(async () => { (await api()).mockReset().mockImplementation(async () => { throw new Error('offline') }); await food.forget('food-test') })
+
+  it('is found by its number, logged with its serving, and found again without the server', async () => {
+    await mount(<Food />)
+    signIn(); await act(async () => { await food.follow() })
+    ;(await api()).mockImplementation(async path => { if (path.startsWith('/api/food/product')) return { product }; throw new Error('offline') })
+    await click(btn('Scan'))
+    expect(text()).toContain('No camera available here')
+    await look(code)
+    expect(text()).toContain('Kraft · Open Food Facts')
+    expect(text()).toContain('90 kcal')
+    await submit()
+    expect(day()).toMatchObject([{ src: 'off', ref: 'off:0068100084245', brand: 'Kraft', amount: { q: 1, unit: { g: 15 } } }])
+    expect(day()[0].units).toBeUndefined()
+    ;(await api()).mockImplementation(async () => { throw new Error('offline') })
+    await click(btn('Scan')); await look('0068100084245')
+    expect(text()).toContain('Peanut Butter')
+  })
+  it('that nobody knows is typed from its label once, and the next scan finds it', async () => {
+    await mount(<Food />)
+    await click(btn('Scan')); await look('068100084246')
+    expect(text()).toContain('Check the number')
+    await look(code)
+    expect(text()).toContain('looked up when you’re signed in')
+    await click(btn('Add from the label'))
+    expect(text()).toContain('Barcode 0068100084245')
+    await type('Food name', 'Granola'); await type('Serving size', '4'); await type('Calories', '220'); await type('Protein', '5')
+    expect(text()).toContain('Too much for this serving')
+    expect(btn('Save and set the amount').disabled).toBe(true)
+    await type('Serving size', '40')
+    await submit()
+    expect(text()).toContain('From the label')
+    await type('Amount', '2'); await submit()
+    expect(day()).toMatchObject([{ src: 'own', name: 'Granola', v: { kcal: 550, protein: 12.5, carbs: null }, amount: { q: 2 } }])
+    await click(btn('Scan')); await look(code)
+    expect(text()).toContain('Granola')
+  })
+  it('with wrong values is corrected for next time, and past days stay', async () => {
+    addFoods(shiftDay(today, -1), 'lunch', [item('Bar', { src: 'off', ref: 'off:0068100084245', brand: 'X' })])
+    await mount(<Food />)
+    await click(btn('Add to Lunch')); await click([...top().querySelectorAll('.fd-add button')][0])
+    await click(btn('Correct the values'))
+    await type('Serving size', '50'); await type('Calories', '200'); await submit()
+    await submit()
+    expect(day()).toMatchObject([{ src: 'own', name: 'Bar', brand: 'X', v: { kcal: 400 } }])
+    expect(day(shiftDay(today, -1))).toMatchObject([{ src: 'off', v: { kcal: 100 } }])
+    expect(Object.keys(kept())).toEqual(['own:0068100084245'])
+    // The sheet is still open on the same row: its plus adds the corrected food.
+    await click([...top().querySelectorAll('.fd-add .fd-round')][0])
+    expect(day().map(x => x.v.kcal)).toEqual([400, 400])
+  })
+  it('known without calories goes to its label with what is known', async () => {
+    await mount(<Food />); signIn(); await act(async () => { await food.follow() })
+    ;(await api()).mockImplementation(async path => { if (path.startsWith('/api/food/product')) return { product: { ...product, v: { ...v, kcal: null } } }; throw new Error('offline') })
+    await click(btn('Scan')); await look(code)
+    expect(text()).toContain('but not its calories')
+    await click(btn('Add from the label'))
+    expect([...top().querySelectorAll('input')].slice(0, 3).map(i => i.value)).toEqual(['Peanut Butter', 'Kraft', '15'])
+  })
+  it('a drink is measured in mL only', async () => {
+    await mount(<Food />)
+    await click(btn('Search')); await type('Search foods', 'zzkefir'); await click(btn('Add from the label'))
+    expect(top().querySelector('input').value).toBe('zzkefir')
+    await type('Serving size', '250'); await type('Calories', '150'); await click([...top().querySelectorAll('.fd-pill')].find(b => b.textContent === 'mL')); await submit()
+    expect([...top().querySelectorAll('.fd-pill')].map(b => b.textContent).slice(0, 2)).toEqual(['mL', '1 serving (250 mL)'])
+    await submit()
+    expect(day()).toMatchObject([{ name: 'zzkefir', v: { kcal: 60 }, amount: { q: 1, unit: { g: 250 } } }])
+  })
+})

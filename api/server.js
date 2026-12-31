@@ -40,6 +40,7 @@ import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from 
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
 import { badFood, foodIds, FOOD_ID, nextFoodRev, pruneFood } from './food-docs.js';
+import { createProducts, productCodes } from './food-products.js';
 import { atomicWrite as durableWrite } from './durable.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
@@ -244,6 +245,7 @@ function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+const lookUpProduct = createProducts();
 // The food diary's documents (food-docs.js), one file each: `{ rev, doc }`.
 const foodPrefix = uid => 'food-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.';
 const foodFile = (uid, id) => path.join(DATA, foodPrefix(uid) + id + '.json');
@@ -3247,6 +3249,14 @@ const routes = {
       }
       json(res, 200, { docs });
     } catch (e) { console.error('food unreadable for', user.id, e.message); json(res, 503, { error: 'food unreadable' }); }
+  },
+  'GET /api/food/product': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const codes = productCodes(new URL(req.url, 'http://x').searchParams);
+    if (!codes.length) return json(res, 400, { error: 'invalid barcode' });
+    try { json(res, 200, { product: await lookUpProduct(codes) }); }
+    catch (e) { console.error('product lookup:', e.message); json(res, 502, { error: 'the product database did not answer', code: 'lookup-failed' }); }
   },
   'PUT /api/food': async (req, res) => {
     const user = readSession(req);
