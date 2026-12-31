@@ -9,5 +9,5 @@ export default function TodayRow({ label, value, sub, onClick }) {
       {onClick && <Icon name="chevronRight" className="chev" />}
     </span>}
   </>
-  return onClick ? <button type="button" className="td-row" onClick={onClick}>{body}</button> : <div className="td-row">{body}</div>
+  return onClick ? <button type="button" className={value || sub ? 'td-row' : 'td-row td-bare'} onClick={onClick}>{body}</button> : <div className="td-row">{body}</div>
 }

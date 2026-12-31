@@ -11,6 +11,7 @@
 .td-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;width:100%;min-height:56px;padding:12px 0;border-top:var(--hair) solid var(--sep-op);text-align:start;font-size:1rem;line-height:1.35;color:var(--m1-text)}
 button.td-row{transition:opacity var(--fast) var(--ease)}
 button.td-row:active{opacity:.6}
+.td-row.td-bare{flex-wrap:nowrap}
 .td-row-l{min-width:0;overflow-wrap:anywhere}
 .td-row-v{display:flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:0.9375rem;color:var(--m1-muted);font-variant-numeric:tabular-nums;text-align:end}
 .td-row-v small{display:block;margin-top:2px;font-size:0.875rem}
@@ -54,7 +55,7 @@ button.td-row:active{opacity:.6}
 .td-clock{font-variant-numeric:tabular-nums}
 
 /* The main button stands on the tab bar, in the page's column, and above the rest timer while one runs. */
-.today-go{position:fixed;inset-inline:0;bottom:calc(62px + var(--sab));z-index:40;pointer-events:none;padding:20px var(--pad) 10px;background:linear-gradient(transparent,var(--m1-canvas) 20px)}
+.today-go{position:fixed;inset-inline:0;bottom:calc(8px + max(54px,4px + 2.6rem) + var(--sab));z-index:40;pointer-events:none;padding:20px var(--pad) 10px;background:linear-gradient(transparent,var(--m1-canvas) 20px)}
 .today-go>div{max-width:calc(560px - 2*var(--pad));margin:0 auto}
 body.resting .today-go{bottom:calc(88px + 4.75rem + var(--sab));padding-bottom:0}
 .today.has-go{padding-bottom:72px}

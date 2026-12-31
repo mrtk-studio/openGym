@@ -4,7 +4,8 @@
 .wk-sets .swrow:not(:has(.wk-panel)){border-radius:0}
 .wk-sets .swfront{background:var(--m1-canvas)}
 .wk-sets>div+div:not(:has(.wk-panel)){border-top:1px solid var(--sep)}
-.wk-line{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 4px;font-size:1rem;text-align:start;color:var(--m1-muted)}
+.wk-sets>div:has(.wk-panel)+div:not(:has(.wk-panel)){border-top:0}
+.wk-line{display:grid;grid-template-columns:minmax(0,1fr) auto 1.25rem;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 4px;font-size:1rem;text-align:start;color:var(--m1-muted)}
 .wk-line.done{color:var(--m1-text)}
 .wk-line-t{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 .wk-line-v{font-variant-numeric:tabular-nums;text-align:end;overflow-wrap:anywhere}
@@ -14,17 +15,19 @@
 .wk-panel{margin:0;padding:8px 16px 16px;border-radius:var(--m1-r-card);background:var(--m1-surface);outline:none;scroll-margin:88px 0 calc(120px + var(--sab))}
 .wk-panel:focus-visible{outline:2px solid var(--m1-text);outline-offset:2px}
 .wk-panel-h{display:flex;align-items:center;gap:4px 12px;min-height:44px}
-.wk-panel-t{flex:1;min-width:0;font-size:1rem;font-weight:500}
+.wk-panel-t{flex:1 0 auto;font-size:1rem;font-weight:500}
 .wk-ref{min-height:44px;min-width:0;font-size:0.875rem;color:var(--m1-muted);text-align:end;font-variant-numeric:tabular-nums}
 .wk-panel-m{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-inline-end:-12px;color:var(--m1-muted)}
 .wk-fields{display:flex;flex-wrap:wrap;gap:16px 12px;margin-top:4px}
-.wk-field{flex:1 1 138px;min-width:0;text-align:center}
+/* Wide enough for the number at any text size (137.5, 0:45), else the two stand one under the other. */
+.wk-field{flex:1 1 calc(88px + 4.2rem);min-width:0;text-align:center}
+.wk-field.r{flex-basis:calc(88px + 2rem)}
 .wk-unit{display:block;margin-top:2px;font-size:0.875rem;color:var(--m1-muted)}
 .wk-field .stp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:auto;min-height:48px;background:none;border-radius:16px;overflow:visible}
 .wk-field .stp.plain{grid-template-columns:1fr}
 .wk-field .stp>button{width:44px;height:44px;border-radius:50%;background:var(--m1-surface-2);color:var(--m1-text);font-size:1.125rem}
 .wk-field .stp .val{min-width:0;width:100%}
-.wk-field .stp .num{width:100%;min-width:0;min-height:44px;padding:0;text-align:center;font-size:1.625rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text)}
+.wk-field .stp .num{width:100%;min-width:0;min-height:44px;padding:0;text-align:center;font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text)}
 .wk-panel .side-rows{margin-top:4px}
 .wk-quiet{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:22px;font-size:0.9375rem;font-weight:500;color:var(--m1-text-2);background:var(--m1-surface-2)}
 
@@ -39,14 +42,16 @@
 .wk-rest-b:disabled{opacity:.4}
 .wk-rest-b.skip{padding:0 20px;background:var(--m1-contrast);color:var(--m1-on-contrast)}
 body.no-tabbar:has(.wk-dock) #toast{bottom:calc(84px + var(--sab))}
-@media (max-width:359px){.wk-panel{padding-inline:12px}.wk-field{flex-basis:118px}}
+@media (max-width:359px){.wk-panel{padding-inline:12px}}
 
 /* The small steppers of drops, bursts and sides, at a size a thumb can hit. */
 .wk-panel .subrow .stp.mini button{height:44px;min-width:30px}
-.wk-panel .plateline,.wk-panel .setrec,.wk-panel .setrec-hint{padding-inline-start:0}
+.wk-panel :is(.plateline,.setrec,.setrec-hint){margin-top:8px;padding-inline:0;font-size:0.875rem}
+.wk-panel .cardio-eff-line{margin:12px 0 0;padding:0;justify-content:center}
+.wk-sets .setrec{padding-inline-start:4px;font-size:0.875rem}
 .ss-card:has(.wk-sets){background:var(--m1-canvas)}
 
-.whdr-at{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;position:relative;font-size:1rem;font-weight:500;color:var(--m1-text)}
+.whdr-at{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:28px;position:relative;text-wrap:balance;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
 .whdr-at::before{content:'';position:absolute;inset:-4px -12px -16px}
 .whdr-at .icn{font-size:0.875rem;color:var(--m1-muted)}
 .whdr-at[aria-expanded=true] .icn{transform:rotate(180deg)}

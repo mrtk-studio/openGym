@@ -1007,7 +1007,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, m1, editing, onToggle
       const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
       if (side ? fresh && !fresh.sides?.[side]?.done : fresh && !fresh.done) { if (side) onToggleSide(i, side); else onToggle(i) }
     })
-    return { label: v == null ? col3.hd : col3.hd + ' ' + fmtNum(v), onOpen: open }
+    return { label: v == null ? t('How hard it felt') : col3.hd + ' ' + fmtNum(v), onOpen: open }
   }
   const lineValue = s => {
     if (mode === 'reps' && !(s.w > 0) && !isSideSet(s) && !isDropSet(s) && !isRestPauseSet(s)) return tn('{0} rep', '{0} reps', s.r || 0) + (isFailureSet(s) ? ' ' + t('F') : '')
@@ -1224,7 +1224,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, m1, editing, onToggle
           </div>}
           {!asList && loadEl}
           {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
-          {!pairTail && (!asList || i !== openAt) && recordLine(i)}
+          {!pairTail && (!asList || (i !== openAt && s.done)) && recordLine(i)}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
           {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + setNoteOf(s)}
             onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>

@@ -124,12 +124,15 @@ describe('the list of sets', () => {
   it('effort is one quiet button that opens the picker, and shows what was logged', () => {
     mount([entry(BENCH, [row(false, { rir: 2 }), row()])], {}, { effort: 'rir' })
     const eff = all('.wk-panel .wk-quiet')[0]
-    expect(eff.textContent).toContain('2')
+    expect(eff.textContent).toBe('RIR 2')
     tap(eff)
     expect(sheets()).toHaveLength(1)
     act(() => root.unmount()); container.remove(); useUI.setState({ sheets: [] })
     mount([entry(BENCH, [row()])])
     expect(all('.wk-panel .wk-quiet')).toHaveLength(0)
+    act(() => root.unmount()); container.remove()
+    mount([entry(BENCH, [row()])], {}, { effort: 'rpe' })
+    expect(all('.wk-panel .wk-quiet')[0].textContent).toBe('How hard it felt')
   })
 })
 

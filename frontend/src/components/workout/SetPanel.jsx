@@ -16,7 +16,7 @@ export default function SetPanel({ title, say, lastTime, fields = [], effort, ch
       <button type="button" className="wk-panel-m" aria-label={menuSay} title={t('More')} onClick={onMenu}><Icon name="more" /></button>
     </div>
     {fields.length > 0 && <div className={'wk-fields n' + fields.length}>
-      {fields.map(f => <div key={f.key} className="wk-field">{f.control}<span className="wk-unit" aria-hidden="true">{f.unit}</span></div>)}
+      {fields.map(f => <div key={f.key} className={'wk-field ' + f.key}>{f.control}<span className="wk-unit" aria-hidden="true">{f.unit}</span></div>)}
     </div>}
     {children}
     {effort && <button type="button" className="wk-quiet" onClick={effort.onOpen}>{effort.label}</button>}

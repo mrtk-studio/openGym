@@ -1446,7 +1446,7 @@ describe('rate warm-ups too, switched off', () => {
     expect(container.querySelector('.wk-panel-t').textContent).toBe('Warm-up')
     expect(container.querySelector('.wk-panel .wk-quiet')).toBeNull()
     await pressMain(); await rerender()
-    expect(container.querySelector('.wk-panel .wk-quiet').textContent).toBe('RIR')
+    expect(container.querySelector('.wk-panel .wk-quiet').textContent).toBe('How hard it felt')
     expect(mocks.S.active.entries[0].sets[0].rir).toBe(2)
   })
 
