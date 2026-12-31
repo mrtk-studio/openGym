@@ -41,8 +41,12 @@ export interface Setup extends Stamp {
 }
 export interface StoredCheckIn extends Stamp { kind: 'checkin'; d: string; status: 'used' | 'edited' | 'skipped'; burn: number; kcal: number | null }
 
+/** The Coach tab's weekly review (lib/coach-week.ts) of the week that began on `d`. */
+export interface StoredReview extends Stamp { kind: 'review'; d: string; tip: string; status: 'used' | 'skipped' }
+
 export const targetId = (d: string) => 'target:' + d
 export const checkInId = (d: string) => 'checkin:' + d
+export const reviewId = (from: string) => 'review:' + from
 export const SETUP = 'setup'
 
 export const kept = (docs: FoodDocs, id: string) => {
@@ -152,6 +156,12 @@ const LOOK_BACK_DAYS = 120
 const WINDOW_DAYS = 21
 const NEEDED = { days: 7, weighIns: 3, span: 10 }
 
+/** The totals of a day that looks fully logged, else null: a day half logged is not a day of eating little. */
+export function fullDay(docs: FoodDocs, d: string, target: Target | null) {
+  const eaten = dayOf(docs, d), total = sum(eaten.map(x => x.entry))
+  return eaten.length && !total.kcal.atLeast && total.kcal.value >= Math.max(800, 0.4 * (target?.kcal ?? 0)) ? total : null
+}
+
 /** The check-in to show today, or null when there is none. Nothing changes until the person says so. */
 export function checkIn(docs: FoodDocs, S: Profile, today: string): CheckIn | null {
   const on = targets(docs)
@@ -167,9 +177,8 @@ export function checkIn(docs: FoodDocs, S: Profile, today: string): CheckIn | nu
   const kg = kgIn(S.unit)
   const by = new Map<string, { intake?: number; weightKg?: number }>()
   for (let d = from; d <= to; d = shiftDay(d, 1)) {
-    const eaten = dayOf(docs, d)
-    const { value, atLeast } = sum(eaten.map(x => x.entry)).kcal
-    if (eaten.length && !atLeast && value >= Math.max(800, 0.4 * (on(d)?.kcal ?? 0))) by.set(d, { intake: value })
+    const eaten = fullDay(docs, d, on(d))
+    if (eaten) by.set(d, { intake: eaten.kcal.value })
   }
   for (const b of S.bodyweight) if (b.d >= from && b.d <= to && b.w > 0) by.set(b.d, { ...by.get(b.d), weightKg: b.w * kg })
   const days = consecutiveDays(from, to, by)

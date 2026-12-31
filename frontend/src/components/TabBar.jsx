@@ -51,7 +51,6 @@ export default function TabBar({ onStart, onPick }) {
   const config = useStore(s => s.config)
   const coachMode = useStore(s => s.coachLocal?.mode)
   const isGuest = useStore(s => s.isGuest())
-  const toast = useUI(s => s.toast)
   // With the connection banner switched off, a sync problem shows as a dot on Today, the tab
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -83,12 +82,12 @@ export default function TabBar({ onStart, onPick }) {
     }
     nav('/workout')
   }
-  // The Coach stays in the bar whether or not it is on, so the thumb positions never move. An
-  // instance that cannot offer it says so instead of leaving a dead button.
+  // The Coach stays in the bar whether or not there is an AI, so the thumb positions never move.
+  // Without one the tab is the weekly review (views/CoachWeek.jsx), which needs none.
   const openCoach = () => {
     const to = coachTabTarget(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
     if (to) nav(to)
-    else toast(t('The Coach is not turned on for this server. Ask its admin to enable it.'))
+    else switchTab('/coach/week')
   }
 
   // A long press on Train opens the picker (#930): today's plan on top, everything else below.

@@ -210,6 +210,23 @@ Stored are `weightStart` (where the current goal started, or that it is being he
 keeps or renews the start, files a reached goal, and turns a weekly range that says the opposite.
 No steps under 18, pregnant or breastfeeding, as with food targets. Trainers see neither.
 
+## Weekly coach
+
+Fixed rules, no AI and no request: `frontend/src/lib/coach-week.ts`, shown by `frontend/src/views/CoachWeek.jsx`
+on the Coach tab whenever the upstream AI Coach is not available. The AI Coach itself is untouched, and
+the store build of the phone app still opens the AI Coach's own setup there.
+
+- Reviews the last full week by the profile's week start, so the answer holds still all week. Weight trend,
+  full food days and lifts come from the code that already computes them.
+- One suggestion at most, first match wins: food when weight drops too fast and two lifts dropped, or gaining
+  does not happen; protein under 85 % of the target; food for any other pace off plan; a planned lift with
+  no new best in three sessions, following what progression has next for it.
+- New calorie targets come only from the food check-in (`checkIn`), never from a second formula.
+- At the goal weight or past it the pace is judged as holding, so nobody is told to keep losing.
+- Nothing changes without a yes. Stored is only the decision, `review:<first day of the week>` in the food
+  document `main`; a skipped suggestion rests for three weeks.
+- Under 18, pregnant or breastfeeding: no food or weight suggestions. Modules that are off are left out.
+
 ## Mobile-first implementation rules
 
 - Design for phone width first, then expand.

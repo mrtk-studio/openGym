@@ -3,6 +3,7 @@ import { fold } from './catalogue.ts'
 import { docIdOf, isGone, MAIN } from './doc.ts'
 import { MEALS } from './types.ts'
 import { keptFoods } from './kept.ts'
+import { scaled } from './values.ts'
 import type { Kept } from './kept.ts'
 import type { Amount, Entry, FoodCopy, FoodDocs, Item, MealId, SavedItem, SavedMeal } from './types.ts'
 
@@ -74,6 +75,14 @@ export function eatAgain(docs: FoodDocs, meal: MealId, today: string, limit = 25
   // The sort keeps the latest first among foods this meal has had equally often.
   return [...foods.values()].sort((a, b) => b.here - a.here).slice(0, limit).map(x => x.item)
 }
+
+/** The ten foods logged that carry the most protein, among those where it is a quarter of the calories or more. */
+export const proteinFoods = (docs: FoodDocs): SavedItem[] => [...lastUses(docs).values()]
+  .flatMap(item => {
+    const { protein, kcal } = item.ref && item.amount ? scaled(item) : { protein: null, kcal: null }
+    return protein && protein >= 8 && protein * 4 >= (kcal ?? 0) * 0.25 ? [{ item, protein }] : []
+  })
+  .sort((a, b) => b.protein - a.protein).slice(0, 10).map(x => x.item)
 
 export const savedMeals = (docs: FoodDocs): Saved[] => {
   const kept = keptFoods(docs)

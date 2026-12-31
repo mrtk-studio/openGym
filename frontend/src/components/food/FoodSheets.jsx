@@ -1,13 +1,13 @@
 // The sheets of the food diary: adding food, an amount, a quick entry, repeating a day, a saved meal.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MEALS, NUTRIENTS } from '../../lib/food/types.ts'
-import { eatAgain, itemsOf, lastUses, savedMeals, todays } from '../../lib/food/diary.ts'
+import { eatAgain, itemsOf, lastUses, proteinFoods, savedMeals, todays } from '../../lib/food/diary.ts'
 import { findFoods, foodFor } from '../../lib/food/find.ts'
 import { useFood } from '../../lib/food/live.ts'
 import { searchable } from '../../lib/food/catalogue.ts'
 import { codeOf, keptFoods, MILLILITRE } from '../../lib/food/kept.ts'
 import { addFoods, changeEntry, deleteEntry, deleteMeal, keepFood, saveMeal } from '../../lib/food/log.ts'
-import { grams, parseAmount, parseValue, scaled, sum } from '../../lib/food/values.ts'
+import { grams, mealAt, parseAmount, parseValue, scaled, sum } from '../../lib/food/values.ts'
 import { todayISO } from '../../lib/format.js'
 import { t, tn } from '../../lib/i18n.js'
 import { useUI } from '../../store/useUI.js'
@@ -261,4 +261,22 @@ function AddSheet({ day, meal, focus, close }) {
     </>}
   </div>
 }
+/** What is eaten anyway that carries the most protein, by the amount it was last eaten in. */
+function ProteinSheet({ close }) {
+  const w = useFoodWords()
+  const { foods } = useFoods()
+  const docs = useFood(s => s.docs)
+  const [list] = useState(() => proteinFoods(docs))
+  const to = { day: todayISO(), meal: mealAt(new Date()) }
+  return <div className="fd-sheet">
+    <div className="fd-top"><h3>{t('High-protein foods you eat')}</h3><button type="button" className="fd-done" onClick={close}>{t('Done')}</button></div>
+    {list.length ? <List>{list.map(item => <AddRow key={item.ref} name={w.name(item)}
+      detail={[w.amount(item.amount), t('{0} protein', w.value('protein', scaled(item).protein)), w.value('kcal', kcalOf(item))].join(' · ')}
+      onOpen={() => addAmount(foodFor(item, foods), to)}
+      onAdd={() => undoToast(t('Added: {0}', w.short(item)), addFoods(to.day, to.meal, [item]))} />)}</List>
+      : <p className="fd-note">{t('Nothing you logged so far is high in protein. Try searching for chicken, tofu, Greek yogurt or eggs.')}</p>}
+    <button type="button" className="fd-quiet" onClick={() => { close(); addFoodSheet({ ...to, focus: true }) }}>{t('Search foods')}</button>
+  </div>
+}
+export const proteinSheet = () => open(close => <ProteinSheet close={close} />)
 export const addFoodSheet = props => open(close => <AddSheet {...props} close={close} />)

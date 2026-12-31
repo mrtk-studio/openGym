@@ -5,8 +5,8 @@ import { docIdOf, isGone, MAIN, put, remove } from './doc.ts'
 import { food } from './live.ts'
 import type { Logged, Saved } from './diary.ts'
 import { sameFood } from './kept.ts'
-import { checkInId, kept, SETUP, targetId } from './plan.ts'
-import type { Setup, StoredCheckIn, StoredTarget, Target } from './plan.ts'
+import { checkInId, kept, reviewId, SETUP, targetId } from './plan.ts'
+import type { Setup, StoredCheckIn, StoredReview, StoredTarget, Target } from './plan.ts'
 import type { Entry, Food, KeptFood, MealId, SavedItem } from './types.ts'
 
 type Undo = () => void
@@ -76,6 +76,10 @@ export function decide(day: string, status: StoredCheckIn['status'], burn: numbe
   const undo = replace(checkInId(day), { kind: 'checkin', d: day, status, burn, kcal: target?.kcal ?? null } satisfies Omit<StoredCheckIn, 't'>)
   return target ? together(setTarget(day, target), undo) : undo
 }
+
+/** What was decided on the Coach tab about the week that began on `from`. */
+export const decideReview = (from: string, tip: string, status: StoredReview['status']): Undo =>
+  replace(reviewId(from), { kind: 'review', d: from, tip, status } satisfies Omit<StoredReview, 't'>)
 
 /** The weight given here becomes that day's: a reading that day already counts by is corrected. Gives back its undo, for the same kind of draft. */
 export function weighToday(S: { bodyweight: { d: string; w: number }[] }, d: string, w: number): (S: object) => void {
