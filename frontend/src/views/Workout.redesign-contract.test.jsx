@@ -33,10 +33,10 @@ const perSide = { mode: 'reps', reps: 8, weight: 15, side: true }
 const timedRows = (...done) => done.map(d => ({ sec: 30, w: 0, done: d }))
 const pair = (...done) => done.map((d, i) => ({ sec: 30, w: 0, side: i % 2 ? 'R' : 'L', done: d }))
 
-let root, container
+let root, container, view   // the layout a test runs in; Cards unless it says
 function mount(entries, activeExtra = {}, sExtra = {}) {
   const S = clone(DEF); S.sound = true; S.restSec = 90; Object.assign(S, sExtra)
-  S.active = { id: 't', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Test', bw: null, cur: 0, entries, ...activeExtra }
+  S.active = { id: 't', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Test', bw: null, cur: 0, entries, ...(view ? { workoutView: view } : {}), ...activeExtra }
   useStore.setState({ S, user: null })
   container = document.createElement('div'); document.body.appendChild(container)
   root = createRoot(container)
@@ -49,24 +49,35 @@ beforeEach(() => {
 })
 afterEach(() => {
   if (root) act(() => root.unmount())
-  container?.remove(); root = container = null
+  container?.remove(); root = container = view = null
   useUI.getState().stopRest(); useUI.getState().stopWork()
   vi.clearAllTimers(); vi.useRealTimers()
 })
 
 const checks = () => [...container.querySelectorAll('[role="checkbox"]')]
-const startSet = () => container.querySelector('button[aria-label$="Start set"]')
+const startSet = () => container.querySelector('[data-dock="hold"]') || container.querySelector('button[aria-label*="Start set"]')
 const tap = el => { expect(el).toBeTruthy(); act(() => el.click()) }
+// Completes the row at `n` (rows are done in order here): its check in List, the one button in Cards.
+const complete = n => {
+  if (view === 'list') return tap(checks()[n])
+  const settle = () => act(() => { vi.advanceTimersByTime(500) })   // past the double-tap guard
+  settle()
+  const skip = container.querySelector('.wk-rest-b.skip')
+  if (skip) { tap(skip); settle() }
+  tap(container.querySelector('[data-dock="complete"]'))
+}
+const byHand = n => (view === 'list' ? tap(checks()[n]) : tap([...container.querySelectorAll('.wk-panel button')].find(b => b.textContent === 'Mark as done')))
 const doneOf = (e = 0) => useStore.getState().S.active.entries[e].sets.map(s => (s.sides ? [s.done, s.sides.L.done, s.sides.R.done] : s.done))
 const rest = () => { const t = useUI.getState().timer; return t && { left: t.left, forIdx: t.forIdx, forSet: t.forSet, kind: t.kind } }
 const work = () => useUI.getState().work
 const sheets = () => useUI.getState().sheets.length
 const feedback = () => ({ beep: vi.mocked(beep).mock.calls.length, vibrate: vi.mocked(vibrate).mock.calls.length })
 
-describe('completion by kind of set — the check is the one door for everything but a started hold', () => {
+describe.each(['list', 'cards'])('completion by kind of set, in %s: one door for everything but a started hold', layout => {
+  beforeEach(() => { view = layout })
   it('an ordinary work set: done, then the exercise’s rest, with the tick feedback', () => {
     mount([entry(BENCH, [row(), row(), row()])])
-    tap(checks()[0])
+    complete(0)
     expect(doneOf()).toEqual([true, false, false])
     expect(rest()).toEqual({ left: 90, forIdx: 0, forSet: 0, kind: undefined })
     expect(work()).toBeNull()
@@ -76,22 +87,22 @@ describe('completion by kind of set — the check is the one door for everything
   it('a ramp warm-up rests its own shorter rest; the last ramp set, into work, gets the working rest', () => {
     const target = { mode: 'reps', reps: 8, weight: 60, warmupRestSec: 30 }
     mount([entry(BENCH, [row(false, { phase: 'warmup' }), row(false, { phase: 'warmup' }), row(), row()], { target })])
-    tap(checks()[0])
+    complete(0)
     expect(rest()).toMatchObject({ left: 30, forSet: 0 })
-    tap(checks()[1])
+    complete(1)
     expect(rest()).toMatchObject({ left: 90, forSet: 1 })
   })
 
   it('a drop set is one row: ticking it completes the whole row, and the rest comes after it, not between drops', () => {
     mount([entry(BENCH, [row(false, { type: 'dropset', drops: [{ w: 40, r: 6 }, { w: 30, r: 6 }] }), row()])])
-    tap(checks()[0])
+    complete(0)
     expect(doneOf()[0]).toBe(true)
     expect(rest()).toMatchObject({ left: 90, forSet: 0 })
   })
 
   it('a rest-pause row is one row too: the bursts’ short rests are part of the row, not of the tick', () => {
     mount([entry(BENCH, [row(false, { type: 'restpause', clusters: [{ r: 3, restSec: 15 }] }), row()])])
-    tap(checks()[0])
+    complete(0)
     expect(doneOf()[0]).toBe(true)
     expect(rest()).toMatchObject({ left: 90, forSet: 0 })
   })
@@ -99,16 +110,16 @@ describe('completion by kind of set — the check is the one door for everything
   it('a pyramid row earns its own rest in place of the exercise’s', () => {
     const target = { mode: 'reps', reps: 8, weight: 60, pyramid: [12, 10, 8], pyramidRest: [60, 75, 120] }
     mount([entry(BENCH, [row(), row(), row()], { target })])
-    tap(checks()[0])
+    complete(0)
     expect(rest()).toMatchObject({ left: 60, forSet: 0 })
-    tap(checks()[1])
+    complete(1)
     expect(rest()).toMatchObject({ left: 75, forSet: 1 })
   })
 
   it('a timed set ticked by hand behaves like an ordinary row — rest, feedback, no work timer', () => {
     mount([entry(BENCH, timedRows(false, false), { target: { mode: 'time', sec: 30 } })])
     expect(startSet()).toBeTruthy()
-    tap(checks()[0])
+    byHand(0)
     expect(doneOf()[0]).toBe(true)
     expect(rest()).toMatchObject({ left: 90, forSet: 0 })
     expect(work()).toBeNull()
@@ -127,7 +138,7 @@ describe('completion by kind of set — the check is the one door for everything
   it('cardio ticks like a row: "Cardio logged", and rest only if something is left to do afterwards', () => {
     const cardio = { id: CARDIO, target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }
     mount([cardio, entry(BENCH, [row()])])
-    tap(checks()[0])
+    complete(0)
     expect(doneOf(0)).toEqual([true])
     expect(useUI.getState().toastMsg).toBe('Cardio logged')
     expect(rest()).toMatchObject({ left: 90 })
@@ -135,19 +146,20 @@ describe('completion by kind of set — the check is the one door for everything
 
   it('the closing set of the session rests nothing and opens the finish prompt', () => {
     mount([entry(BENCH, [row()])])
-    tap(checks()[0])
+    complete(0)
     expect(rest()).toBeNull()
     expect(sheets()).toBe(1)
   })
 
   it('the closing cardio block does the same', () => {
     mount([{ id: CARDIO, target: { mode: 'cardio', min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }])
-    tap(checks()[0])
+    complete(0)
     expect(rest()).toBeNull(); expect(sheets()).toBe(1)
   })
 })
 
 describe('completion of a per-side row — two checks, one row', () => {
+  beforeEach(() => { view = 'list' })
   it('shows one check per side, and the left tick alone neither completes the row nor rests nor sounds', () => {
     mount([entry(BENCH, [sideRow(false, false), sideRow(false, false)], { target: perSide })])
     expect(checks()).toHaveLength(4)
@@ -173,7 +185,8 @@ describe('completion of a per-side row — two checks, one row', () => {
   })
 })
 
-describe('completion of a timed L/R pair — two rows that are one set', () => {
+describe.each(['list', 'cards'])('completion of a timed L/R pair, in %s: two rows that are one set', layout => {
+  beforeEach(() => { view = layout })
   const target = { mode: 'time', sec: 30, side: true }
 
   it('Start set is on each row and starts that row’s hold', () => {
@@ -185,13 +198,13 @@ describe('completion of a timed L/R pair — two rows that are one set', () => {
 
   it('ticking the L row by hand starts a short "switch sides" pause, not the set’s rest', () => {
     mount([entry(BENCH, pair(false, false, false, false), { target })])
-    tap(checks()[0])
+    byHand(0)
     expect(rest()).toMatchObject({ left: 10, kind: 'switch', forSet: 0 })
   })
 
   it('ticking the R row, with L done, is the set done: the full rest', () => {
     mount([entry(BENCH, pair(true, false, false, false), { target })])
-    tap(checks()[1])
+    byHand(1)
     expect(rest()).toMatchObject({ left: 90, forSet: 1 })
     expect(rest().kind).toBeUndefined()
   })
@@ -200,7 +213,7 @@ describe('completion of a timed L/R pair — two rows that are one set', () => {
 describe('the three session kinds — what completion keeps and drops', () => {
   it('live: rest, tick feedback, and the finish prompt on the closing set', () => {
     mount([entry(BENCH, [row(), row()])])
-    tap(checks()[0])
+    complete(0)
     expect(rest()).not.toBeNull(); expect(feedback().beep).toBe(1)
   })
 
@@ -229,14 +242,14 @@ describe('the three session kinds — what completion keeps and drops', () => {
 
   it('backfill: no rest timer, but the tick still sounds', () => {
     mount([entry(BENCH, [row(), row()])], { backfill: true })
-    tap(checks()[0])
+    complete(0)
     expect(rest()).toBeNull()
     expect(feedback()).toEqual({ beep: 1, vibrate: 1 })
   })
 
   it('backfill: the closing set still opens the finish prompt, with no rest', () => {
     mount([entry(BENCH, [row()])], { backfill: true })
-    tap(checks()[0])
+    complete(0)
     expect(sheets()).toBe(1)
     expect(rest()).toBeNull()
   })
@@ -246,7 +259,8 @@ describe('the header and menus per session kind — what a presentation must ren
   const header = () => container.querySelector('.whdr-bar')
   const label = b => b.getAttribute('aria-label')
 
-  it('live: Minimize and Finish, with the running clock and the set count', () => {
+  it('live, in List: Minimize and Finish, with the running clock and the set count', () => {
+    view = 'list'
     mount([entry(BENCH, [row(), row()])])
     expect(header().querySelector('button[aria-label="Minimize"]')).toBeTruthy()
     expect(header().querySelector('.whdr-finish').textContent).toBe('Finish')
@@ -262,7 +276,8 @@ describe('the header and menus per session kind — what a presentation must ren
     expect(container.textContent).toContain('Editing a saved workout')
   })
 
-  it('backfill: Minimize and Finish, the date instead of a clock, and the no-timers line', () => {
+  it('backfill, in List: Minimize and Finish, the date instead of a clock, and the no-timers line', () => {
+    view = 'list'
     mount([entry(BENCH, [row(), row()])], { backfill: true, d: '2026-03-01' })
     expect(header().querySelector('button[aria-label="Minimize"]')).toBeTruthy()
     expect(header().querySelector('.whdr-finish').textContent).toBe('Finish')
@@ -350,22 +365,21 @@ describe('Focus: its Complete set is the same toggle, with a set pointer of its 
 })
 
 describe('Cards: moving between exercises, and the final one', () => {
-  const nextBtn = () => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Next')
-  const prevBtn = () => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Prev')
+  const next = () => container.querySelector('.wk-next')
   const cur = () => useStore.getState().S.active.cur
+  const chip = n => { if (!container.querySelector('.wchip')) tap(container.querySelector('.whdr-at')); tap(container.querySelectorAll('.wchip')[n]) }
 
-  it('Next goes to the next unit in order and is disabled on the final exercise; Prev mirrors it', () => {
+  it('the Next row goes to the next unit in order and is gone on the final exercise; the chips go back', () => {
     mount([entry(BENCH, [row()]), entry(SQUAT, [row()]), entry('1013', [row()])])
-    expect(prevBtn().disabled).toBe(true)
-    tap(nextBtn()); expect(cur()).toBe(1)
-    tap(nextBtn()); expect(cur()).toBe(2)
-    expect(nextBtn().disabled).toBe(true)
-    tap(prevBtn()); expect(cur()).toBe(1)
+    tap(next()); expect(cur()).toBe(1)
+    tap(next()); expect(cur()).toBe(2)
+    expect(next()).toBeNull()
+    chip(0); expect(cur()).toBe(0)
   })
 
   it('from inside a superset, Next leaves the whole superset', () => {
     mount([entry(BENCH, [row()], { sg: 's' }), entry(SQUAT, [row()], { sg: 's' }), entry('1013', [row()])])
-    tap(nextBtn())
+    tap(next())
     expect(cur()).toBe(2)
   })
 
@@ -398,10 +412,21 @@ describe('the structure the gestures hang on', () => {
     mount([entry(BENCH, [row(), row()]), entry(SQUAT, [row()])])
     const surface = container.querySelector('[data-testid="workout-swipe-surface"]')
     expect(surface).toBeTruthy()
-    expect(surface.querySelector('.workout-swipe-card .setrow')).toBeTruthy()
+    expect(surface.querySelector('.workout-swipe-card .wk-panel')).toBeTruthy()
+  })
+
+  it('Cards: every set, open or closed, is the front of a swipe row', () => {
+    mount([entry(BENCH, [row(true), row(), row()])])
+    const sets = [...container.querySelectorAll('.wk-panel, .wk-line')]
+    expect(sets).toHaveLength(3)
+    sets.forEach(r => {
+      expect(r.closest('.swfront')).toBeTruthy()
+      expect(r.closest('.swrow')?.hasAttribute('data-swipe-ignore')).toBe(true)
+    })
   })
 
   it('every set row is the front of a swipe row (data-swipe-ignore keeps the pager out of it), with its check inside the row', () => {
+    view = 'list'
     mount([entry(BENCH, [row(), row()])])
     const rows = [...container.querySelectorAll('.setrow')]
     expect(rows).toHaveLength(2)
@@ -412,17 +437,21 @@ describe('the structure the gestures hang on', () => {
     })
   })
 
-  it('a timed L/R pair is one swipe row around both of its set rows', () => {
+  it.each(['list', 'cards'])('a timed L/R pair is one swipe row around both of its set rows, in %s', layout => {
+    view = layout
     mount([entry(BENCH, pair(false, false), { target: { mode: 'time', sec: 30, side: true } })])
     expect(container.querySelectorAll('.swrow')).toHaveLength(1)
-    expect(container.querySelector('.swrow').querySelectorAll('.setrow')).toHaveLength(2)
+    expect(container.querySelector('.swrow').querySelectorAll('.setrow, .wk-panel, .wk-line')).toHaveLength(2)
   })
 
-  it('Prev and Next are plain buttons outside the pager surface; the exercise chips are a labelled, horizontally scrolling strip', () => {
+  it('the Next row and the main button are outside the pager surface; the exercise chips are a labelled, horizontally scrolling strip', () => {
     mount([entry(BENCH, [row()]), entry(SQUAT, [row()])])
     const surface = container.querySelector('[data-testid="workout-swipe-surface"]')
-    const next = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === 'Next')
-    expect(next).toBeTruthy(); expect(surface.contains(next)).toBe(false)
+    for (const sel of ['.wk-next', '[data-dock]']) {
+      const el = container.querySelector(sel)
+      expect(el, sel).toBeTruthy(); expect(surface.contains(el), sel).toBe(false)
+    }
+    tap(container.querySelector('.whdr-at'))
     const strip = container.querySelector('nav.wchips')
     expect(strip.getAttribute('aria-label')).toBe('Exercises in this workout')
     expect(strip.classList.contains('chips')).toBe(true)

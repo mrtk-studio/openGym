@@ -216,7 +216,7 @@ describe('Card dismiss pass', () => {
     const src = f => readFileSync(resolve(SRC, f), 'utf8')
     expect(src('components/Recap.jsx')).toMatch(/className="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\)/)
     // Today's check-in is one button with nothing in it (M1)
-    expect(src('views/Home.jsx')).toMatch(/<button type="button" className="m1-row m1-checkin"/)
+    expect(src('views/Home.jsx')).toMatch(/<div className="td-checkin"><TodayRow [^>]*onClick=/)
     for (const f of ['views/Library.jsx', 'components/MuscleExplorer.jsx', 'sheets.jsx', 'views/RoutineEdit.jsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
     expect(src('components/CardHead.jsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more

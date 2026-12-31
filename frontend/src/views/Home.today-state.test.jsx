@@ -37,17 +37,16 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 const setS = (over = {}) => useStore.setState(s => ({
-  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: null, queue: null, rotation: null, scheduleMode: null, weighIn: false, ...over },
+  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: null, queue: null, rotation: null, scheduleMode: null, weighIn: false, layout: { home: { shown: ['bodyweight'] } }, ...over },
   user: null,
 }))
 const mount = () => act(() => root.render(<Home />))
 const page = () => host.querySelector('.today')
 const state = () => page().dataset.todayState
 const mode = () => page().dataset.todayMode
-const hero = () => host.querySelector('.m1-hero')
-const heroNames = () => [...hero().querySelectorAll('.m1-hero-title, .m1-hero-names li')].map(e => e.textContent)
-const heroStatus = () => hero().querySelector('.m1-status')?.textContent
-const cta = () => hero().querySelector('.m1-hero-cta')
+const heroNames = () => [host.querySelector('.td-title').textContent]
+const detail = () => host.querySelector('.td-detail')?.textContent
+const cta = () => host.querySelector('[data-today-go]')
 const text = el => el.textContent
 const buttonByText = s => [...host.querySelectorAll('button')].find(b => b.textContent.includes(s))
 
@@ -55,8 +54,8 @@ describe('Today — the state of the day', () => {
   it('a new user (no routines, nothing open) gets the welcome, not a fake "Rest day"', () => {
     setS({ routines: [], week: {} }); mount()
     expect(state()).toBe('new-user')
-    expect(host.querySelector('.m1-rest')).toBeNull()
-    expect(host.querySelector('.m1-welcome')).not.toBeNull()
+    expect(host.querySelector('.td-title').textContent).not.toBe('Rest day')
+    expect(host.querySelector('.td-steps')).not.toBeNull()
   })
 
   it('a new user can still reach the freestyle start screen', () => {
@@ -68,8 +67,7 @@ describe('Today — the state of the day', () => {
   it('a planned day names its routine, offers Start, and starts through the combined-session flow', () => {
     setS(); mount()
     expect(state()).toBe('planned')
-    expect(heroNames()).toEqual(['Push']); expect(heroStatus()).toBeUndefined()
-    expect(host.querySelector('.today-row')).toBeNull()
+    expect(heroNames()).toEqual(['Push']); expect(detail()).not.toContain('Rescheduled')
     expect(cta().textContent).toBe('Start workout')
     act(() => { cta().click() })
     expect(startFlow).toHaveBeenCalledWith(['r1'])
@@ -86,14 +84,14 @@ describe('Today — the state of the day', () => {
   it('a day override reschedules the planned session and says so', () => {
     setS({ week: {}, dayPlan: { [todayISO()]: 'r2' } }); mount()
     expect(state()).toBe('planned')
-    expect(heroNames()).toEqual(['Core']); expect(heroStatus()).toBe('Rescheduled')
+    expect(heroNames()).toEqual(['Core']); expect(detail()).toContain('Rescheduled')
   })
 
   it('a rest day says so, names the next session, and today stays assignable from the week strip', () => {
     setS({ week: { [(WD + 2) % 7]: ['r1'] } }); mount()
     expect(state()).toBe('rest')
-    expect(host.querySelector('.m1-rest-title').textContent).toBe('Rest day')
-    expect(host.querySelector('.m1-next-name').textContent).toBe('Push')
+    expect(host.querySelector('.td-title').textContent).toBe('Rest day')
+    expect(host.querySelector('.td-next').textContent).toContain('Next workoutPush')
     act(() => { host.querySelector('.wday.today').click() })
     expect(dayOverrideSheet).toHaveBeenCalledWith(todayISO())
     expect(startFlow).not.toHaveBeenCalled()
@@ -111,25 +109,24 @@ describe('Today — an open session', () => {
   it('a live session is active/live, "in progress", and Resume goes to the workout', () => {
     setS({ active: live() }); mount()
     expect(state()).toBe('active'); expect(mode()).toBe('live')
-    expect(host.querySelector('.m1-hero.m1-active').getAttribute('aria-label')).toBe('Workout in progress')
-    expect(host.querySelector('.m1-hero-title').textContent).toBe('Push')
-    act(() => { host.querySelector('.m1-hero-cta').click() })
+    expect(host.querySelector('.today-primary section').getAttribute('aria-label')).toBe('Workout in progress')
+    expect(host.querySelector('.td-title').textContent).toBe('Push')
+    act(() => { cta().click() })
     expect(nav).toHaveBeenCalledWith('/workout'); expect(startFlow).not.toHaveBeenCalled()
   })
 
   it('an open editor on a saved workout is active/editing, not "in progress"', () => {
     setS({ active: live({ editingWorkoutId: 'w1' }) }); mount()
     expect(state()).toBe('active'); expect(mode()).toBe('editing')
-    expect(host.querySelector('.m1-hero.quiet')).not.toBeNull()
     expect(host.textContent).not.toContain('Workout in progress')
-    expect(host.querySelector('.m1-hero-cta').textContent).toBe('Edit workout')
+    expect(cta().textContent).toBe('Edit workout')
   })
 
   it('a backfill is active/backfill, kept apart from a live session', () => {
     setS({ active: live({ backfill: true }) }); mount()
     expect(state()).toBe('active'); expect(mode()).toBe('backfill')
-    expect(host.querySelector('.m1-hero.quiet .m1-kicker').textContent).toBe('Log a past workout')
-    expect(host.querySelector('.m1-hero-cta').textContent).toBe('Resume')
+    expect(detail()).toBe('Log a past workout')
+    expect(cta().textContent).toBe('Resume')
   })
 
   it('an open session outranks a new-user profile and hides the freestyle door', () => {
@@ -140,24 +137,22 @@ describe('Today — an open session', () => {
 })
 
 describe('Today — completed today', () => {
-  it('a covered plan stays a planned day, flagged done, still tappable for a second session', () => {
+  it('a covered plan stays a planned day, flagged done, with no main button left', () => {
     setS({ workouts: [loggedToday('r1', 'Push')] }); mount()
     expect(state()).toBe('planned')
-    expect(hero().classList.contains('done')).toBe(true); expect(heroStatus()).toBe('Completed')
-    expect(cta().textContent).toBe('Start another session'); expect(cta().disabled).toBe(false)
-    act(() => { cta().click() })
-    expect(startFlow).toHaveBeenCalledWith(['r1'])
+    expect(heroNames()).toEqual(['Push, done']); expect(cta()).toBeNull()
+    expect(buttonByText('Choose a different workout')).toBeTruthy()
   })
 
   it('a freestyle session on a planned day does not count as covering the plan', () => {
     setS({ workouts: [{ ...loggedToday('x', 'Freestyle'), routineIds: [], routineId: null }] }); mount()
-    expect(hero().classList.contains('done')).toBe(false); expect(heroStatus()).toBeUndefined()
+    expect(heroNames()).toEqual(['Push']); expect(cta().textContent).toBe('Start workout')
   })
 
   it('a workout logged on a rest day reads as done, with its name', () => {
     setS({ week: {}, workouts: [loggedToday('r2', 'Core')] }); mount()
     expect(state()).toBe('rest')
-    expect(host.querySelector('.m1-rest-line').textContent).toBe('Workout completed today.')
+    expect(host.querySelector('.td-title').textContent).toBe('Core, done')
   })
 })
 
@@ -175,13 +170,13 @@ describe('Today — rotation and the coach / planner queue', () => {
   it('a queue that has not started yet is a rest day that names the next session', () => {
     setS({ week: {}, queue: queue({ startsOn: daysFromToday(2) }) }); mount()
     expect(state()).toBe('rest')
-    expect(host.querySelector('.m1-next-name').textContent).toBe('Push')
+    expect(host.querySelector('.td-next').textContent).toContain('Next workoutPush')
   })
 
   it('a rotation-managed pass never names a weekday on its empty gap', () => {
     setS({ week: {}, queue: queue({ startsOn: daysFromToday(2), rotationId: 'rot' }), rotation: { id: 'rot', sequence: ['r1', 'r2'], label: 'W1' }, scheduleMode: 'rotation' }); mount()
     expect(state()).toBe('rest')
-    expect(host.querySelector('.m1-when').textContent).not.toMatch(/day$/)
+    expect(host.querySelector('.td-next small').textContent).not.toMatch(/day$/)
   })
 
   it('rotation chosen with nothing built is a rest day with its empty state and a way to Plan', () => {
@@ -200,32 +195,33 @@ describe('Today — rotation and the coach / planner queue', () => {
 })
 
 describe('Today — what moved below the primary slot is still there', () => {
-  it('keeps the week strip (with browsing), check-in, body weight and the streak, after the primary slot', () => {
+  it('keeps the week strip (with browsing), check-in and a switched-on body weight, after the primary slot', () => {
     setS({ weighIn: undefined, workouts: [{ id: 'w', d: '2020-01-01', start: 1, end: 2, routineIds: ['r1'], routineId: 'r1', name: 'Push', entries: [] }] }); mount()
     const order = [...page().children].map(c => c.className)
     expect(order[1]).toContain('today-primary')
-    expect(host.querySelectorAll('.m1-tile-week .week .wday')).toHaveLength(7)
+    expect(host.querySelectorAll('.td-week .week .wday')).toHaveLength(7)
     expect(host.textContent).toContain('Check in')
     expect(host.textContent).toContain('Body weight')
-    expect(host.textContent).toMatch(/workouts? total/)
     act(() => { host.querySelector('button[aria-label="Next week"]').click() })
     expect(host.querySelector('.m1-week-top').textContent).not.toContain('this week')
   })
 
   it('check-in goes to /checkin and the gear to /settings', () => {
     setS(); mount()
-    act(() => { [...host.querySelectorAll('.m1-row')].find(c => c.textContent.includes('Check in')).click() })
+    act(() => { buttonByText('Check in').click() })
     expect(nav).toHaveBeenCalledWith('/checkin')
     act(() => { host.querySelector('.today-hdr .iconbtn').click() })
     expect(nav).toHaveBeenCalledWith('/settings')
   })
 
-  it('greets by the time of day, and a signed-in name gets its initial, which opens the account page', () => {
+  it('shows the date and no greeting; a signed-in name gets its initial, which opens the account page', () => {
     setS(); mount()
-    expect(host.querySelector('.today-hdr h1').textContent).toMatch(/^Good (morning|afternoon|evening)$/)
+    expect(host.querySelector('.today-date').textContent).toContain(String(new Date().getDate()))
+    expect(host.textContent).not.toMatch(/Good (morning|afternoon|evening)/)
+    expect(host.querySelectorAll('h1')).toHaveLength(1)
     expect(host.querySelector('.today-me')).toBeNull()
     act(() => { useStore.setState({ user: { name: 'Robin' } }) })
-    expect(host.querySelector('.today-hdr h1').textContent).toMatch(/, Robin$/)
+    expect(host.querySelector('.today-me').textContent).toBe('R')
     act(() => { host.querySelector('.today-me').click() })
     expect(nav).toHaveBeenCalledWith('/settings/account')
   })

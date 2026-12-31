@@ -30,6 +30,12 @@ export function useFoodWords() {
     value: (n, x) => (x === null || x === undefined ? '–' : `${fine(n, x)} ${UNIT[n] ?? 'g'}`),
     /** A total, which says so when something in it has no known value. */
     total: (n, { value, atLeast }) => { const s = `${whole(value)} ${UNIT[n] ?? 'g'}`; return atLeast ? t('at least {0}', s) : s },
+    /** A total beside what was planned: "1,480 / 2,200 kcal". */
+    against: (n, total, target) => {
+      const unit = UNIT[n] ?? 'g'
+      const s = `${whole(total.value)}${target ? ` / ${whole(target)}` : ''} ${unit}`
+      return total.atLeast ? t('at least {0}', s) : s
+    },
     whole,
     typed: x => (x === null || x === undefined ? '' : (Math.round(x * 100) / 100).toString().replace('.', lang === 'fr' ? ',' : '.')),
   }

@@ -20,10 +20,10 @@
 :root[data-theme="light"] .sheet .gx-bar{background:var(--m1-surface-2)}
 
 /* Today */
-.m1-tile.gx-today{margin:var(--m1-card-gap) 0 0;padding:4px 16px 8px}
-.gx-today h2{margin:0}
-.gx-open{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
-.gx-open .chev{color:var(--m1-muted)}
+.gx-today{padding-bottom:8px}
+.gx-today h2{margin:0;font-weight:400}
+.gx-today .gx-line{padding:8px 0}
+.gx-today .gx-line-t>:first-child{font-weight:400}
 .gx-due{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:12px 0 4px;border-top:var(--hair) solid var(--sep-op)}
 .gx-due p,.gx-due h2{margin:0;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
 .gx-due p{font-weight:400}

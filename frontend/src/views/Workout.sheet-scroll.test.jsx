@@ -88,10 +88,10 @@ const runFrames = async () => {
 describe('rating a superset set closes a sheet and moves the marker in one tap', () => {
   it('scrolls to the partner row after the sheet has finished putting the page back', async () => {
     await mount()
-    const partnerRow = () => host.querySelectorAll('.setrow')[2]
+    const partnerRow = () => host.querySelector('[data-exidx="1"] .wk-panel')
 
     // The RIR cell of the first set of the first exercise.
-    await click(host.querySelector('.setrow .effcell.is-empty'))
+    await click(host.querySelector('.wk-panel .wk-quiet'))
     expect(useUI.getState().sheets.length).toBe(1)
     expect(document.body.style.position).toBe('fixed')       // the page is pinned behind the sheet
     await runFrames()
@@ -124,8 +124,8 @@ describe('rating a superset set closes a sheet and moves the marker in one tap',
   it('a plain tick still scrolls to the partner row at once', async () => {
     await mount()
     scrolls.length = 0
-    await click(host.querySelector('[role="checkbox"]'))
+    await click(host.querySelector('[data-dock]'))
     expect(useStore.getState().S.active.cur).toBe(1)
-    expect(scrolls).toEqual([host.querySelectorAll('.setrow')[2]])
+    expect(scrolls).toEqual([host.querySelector('[data-exidx="1"] .wk-panel')])
   })
 })

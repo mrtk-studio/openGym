@@ -1,11 +1,13 @@
 // The sheets of the food diary: adding food, an amount, a quick entry, repeating a day, a saved meal.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MEALS, NUTRIENTS } from '../../lib/food/types.ts'
-import { eatAgain, itemsOf, lastUses, savedMeals } from '../../lib/food/diary.ts'
+import { eatAgain, itemsOf, lastUses, proteinFoods, savedMeals, todays } from '../../lib/food/diary.ts'
 import { findFoods, foodFor } from '../../lib/food/find.ts'
 import { useFood } from '../../lib/food/live.ts'
-import { addFoods, changeEntry, deleteEntry, deleteMeal, saveMeal } from '../../lib/food/log.ts'
-import { grams, parseAmount, parseValue, scaled, sum } from '../../lib/food/values.ts'
+import { searchable } from '../../lib/food/catalogue.ts'
+import { codeOf, keptFoods, MILLILITRE } from '../../lib/food/kept.ts'
+import { addFoods, changeEntry, deleteEntry, deleteMeal, keepFood, saveMeal } from '../../lib/food/log.ts'
+import { grams, mealAt, parseAmount, parseValue, scaled, sum } from '../../lib/food/values.ts'
 import { todayISO } from '../../lib/format.js'
 import { t, tn } from '../../lib/i18n.js'
 import { useUI } from '../../store/useUI.js'
@@ -13,25 +15,40 @@ import Icon from '../Icon.jsx'
 import { SearchField } from '../ui.jsx'
 import { Field, Pills, RoundButton, undoToast } from '../entry-parts.jsx'
 import { FoodLines, mealName, mealOptions, useCatalogue, useFoodWords, valueName } from './parts.jsx'
+import { labelSheet, scanSheet } from './ScanSheets.jsx'
 
 const open = render => useUI.getState().openSheet(render)
 const NO_FOODS = []
 const unknown = Object.fromEntries(NUTRIENTS.map(n => [n, null]))
 const kcalOf = item => scaled(item).kcal
 
+/** Every food there is to pick from: this person's own and kept ones, then the Canadian file once it is there. */
+function useFoods() {
+  const { list, failed, retry } = useCatalogue()
+  const docs = useFood(s => s.docs)
+  const kept = keptFoods(docs)
+  const foods = useMemo(() => [...kept.foods.map(f => searchable(f)), ...(list ?? NO_FOODS)], [kept, list])
+  return { foods, loaded: !!list, failed, retry }
+}
+
 const Submit = ({ children, ...rest }) => <button type="submit" className="fd-main" {...rest}>{children}</button>
 
 /* ---------- amount ---------- */
 
 const GRAM = 'g'
-const unitsOf = food => [{ id: GRAM }, ...(food.ml ? [{ id: 'ml', unit: { en: 'ml', fr: 'ml', g: food.ml } }] : []),
+const poured = food => !!food.ml && food.src !== 'cnf'
+/** A drink whose label counts in mL says nothing about grams, so there it offers none. */
+const unitsOf = food => [...(poured(food) ? [] : [{ id: GRAM }]), ...(food.ml ? [{ id: 'ml', unit: { ...MILLILITRE, g: food.ml } }] : []),
   ...food.units.map((unit, i) => ({ id: 'u' + i, unit }))]
 
+/** Where a food's values come from. */
+const sourceOf = food => [food.brand, food.src === 'cnf' ? t('Canadian Nutrient File') : food.src === 'off' ? 'Open Food Facts' : food.src === 'own' ? t('From the label') : null].filter(Boolean).join(' · ')
+
 /** How much, and at which meal: for a food being added and for one already logged. */
-function AmountSheet({ food, amount, meal: first, submit, onSubmit, onDelete, close }) {
+function AmountSheet({ food, amount, meal: first, submit, onSubmit, onDelete, onCorrect, close }) {
   const w = useFoodWords()
   const units = useMemo(() => unitsOf(food), [food])
-  const idOf = u => (u && units.find(x => x.unit && x.unit.en === u.en && x.unit.g === u.g)?.id) || GRAM
+  const idOf = u => (u && units.find(x => x.unit && x.unit.en === u.en && x.unit.g === u.g)?.id) || units[0].id
   const [unitId, setUnitId] = useState(() => idOf(amount.unit))
   const [text, setText] = useState(() => w.typed(amount.q))
   const [meal, setMeal] = useState(first)
@@ -50,7 +67,7 @@ function AmountSheet({ food, amount, meal: first, submit, onSubmit, onDelete, cl
   }
   return <form className="fd-sheet kb-lift" onSubmit={e => { e.preventDefault(); if (now) { close(); onSubmit({ amount: now, meal }) } }}>
     <h3>{w.name(food)}</h3>
-    {(food.src === 'cnf' || food.brand) && <p className="fd-src">{food.src === 'cnf' ? t('Canadian Nutrient File') : food.brand}</p>}
+    <p className="fd-src">{sourceOf(food)}</p>
     <Field label={t('Amount')} value={text} onChange={setText} suffix={unitId === GRAM ? 'g' : unitId === 'ml' ? 'mL' : '×'} inputMode="decimal" onFocus={e => e.target.select()} />
     {units.length > 1 && <Pills label={t('Measure')} options={units.map(u => ({ id: u.id, label: w.unit(u.unit) }))} value={unitId} onChange={choose} />}
     <div className="fd-card">
@@ -65,6 +82,7 @@ function AmountSheet({ food, amount, meal: first, submit, onSubmit, onDelete, cl
     </div>
     <Pills label={t('Meal')} options={mealOptions(MEALS)} value={meal} onChange={setMeal} />
     <Submit disabled={!now}>{submit}</Submit>
+    {onCorrect && <button type="button" className="fd-quiet" onClick={() => { close(); onCorrect() }}>{t('Correct the values')}</button>}
     {onDelete && <button type="button" className="fd-quiet" onClick={() => { close(); onDelete() }}>{t('Delete')}</button>}
   </form>
 }
@@ -103,19 +121,39 @@ function QuickSheet({ start, meal: first, submit, onSubmit, onDelete, close }) {
 /** The amount screen with every measure the food file has, once it is there. */
 function EntrySheet({ logged, close }) {
   const w = useFoodWords()
-  const { list, failed } = useCatalogue()
+  const { foods, loaded, failed } = useFoods()
   const { entry } = logged
   const save = change => undoToast(t('Saved'), changeEntry(logged, change))
   const drop = () => undoToast(t('Deleted: {0}', w.short(entry)), deleteEntry(logged))
   if (!entry.amount) return <QuickSheet start={entry} meal={entry.meal} submit={t('Save')} onSubmit={save} onDelete={drop} close={close} />
-  if (!list && !failed && entry.src === 'cnf') return <div className="fd-sheet"><h3>{w.name(entry)}</h3></div>
-  return <Entry entry={entry} list={list ?? NO_FOODS} save={save} drop={drop} close={close} />
+  if (!loaded && !failed && entry.src === 'cnf') return <div className="fd-sheet"><h3>{w.name(entry)}</h3></div>
+  return <Entry entry={entry} list={foods} save={save} drop={drop} close={close} />
 }
 function Entry({ entry, list, save, drop, close }) {
   const food = useMemo(() => foodFor(entry, list), [entry, list])
   return <AmountSheet food={food} amount={entry.amount} meal={entry.meal} submit={t('Save')} onSubmit={save} onDelete={drop} close={close} />
 }
 export const entrySheet = logged => open(close => <EntrySheet logged={logged} close={close} />)
+
+/* ---------- a food picked, scanned or typed from its label ---------- */
+
+const copyOf = ({ units: _units, ml: _ml, start: _start, ref, ...f }) => ({ ...f, ...(f.src !== 'quick' && { ref }) })
+
+/** `to`: { day, meal, onDone }. */
+function AddAmount({ food, to, close }) {
+  const w = useFoodWords()
+  const mine = food.src === 'own' || food.src === 'off'
+  return <AmountSheet food={food} amount={food.start} meal={to.meal} submit={t('Add')} close={close}
+    onCorrect={mine ? () => addFromLabel(to, { code: codeOf(food.ref), food }) : undefined}
+    onSubmit={({ amount, meal }) => {
+      if (mine) keepFood(food)
+      undoToast(t('Added: {0}', w.short(food)), addFoods(to.day, meal, [{ ...copyOf(food), amount }]))
+      to.onDone?.()
+    }} />
+}
+const addAmount = (food, to) => open(close => <AddAmount food={food} to={to} close={close} />)
+const addFromLabel = (to, known) => labelSheet({ ...known, onSaved: food => addAmount(food, to) })
+export const addByScan = to => scanSheet({ onFood: food => addAmount(food, to), onLabel: known => addFromLabel(to, known) })
 
 /* ---------- repeat a day ---------- */
 
@@ -179,42 +217,44 @@ const List = ({ title, children }) => <section>
 function AddSheet({ day, meal, focus, close }) {
   const w = useFoodWords()
   const docs = useFood(s => s.docs)
-  const { list, failed, retry } = useCatalogue()
+  const { foods, loaded, failed, retry } = useFoods()
   const [query, setQuery] = useState('')
   const input = useRef(null)
   useEffect(() => { if (focus) input.current?.focus() }, [])
   // What was logged from this sheet moves nothing in it: a row stays under the finger.
   const [seen] = useState(docs)
-  const again = useMemo(() => eatAgain(seen, meal, todayISO()), [seen, meal])
+  const usual = useMemo(() => eatAgain(seen, meal, todayISO()), [seen, meal])
+  const again = useMemo(() => usual.map(item => todays(item, keptFoods(docs))), [usual, docs])
   const uses = useMemo(() => lastUses(docs), [docs])
   const saved = useMemo(() => savedMeals(docs), [docs])
   const searching = query.trim() !== ''
-  const found = useMemo(() => (searching ? findFoods(query, list ?? NO_FOODS, uses) : NO_FOODS), [query, list, uses])
+  const found = useMemo(() => (searching ? findFoods(query, foods, uses) : NO_FOODS), [query, foods, uses])
 
   const log = (items, name, at = meal) => undoToast(t('Added: {0}', name), addFoods(day, at, items))
-  const copy = ({ units, ml, start, ref, ...f }) => ({ ...f, ...(f.src !== 'quick' && { ref }) })
-  const logFood = (food, amount, at) => log([{ ...copy(food), ...(amount && { amount }) }], w.short(food), at)
-  const openFood = food => open(shut => <AmountSheet food={food} amount={food.start} meal={meal} submit={t('Add')} close={shut}
-    onSubmit={({ amount, meal: at }) => { logFood(food, amount, at); setQuery('') }} />)
+  const to = { day, meal, onDone: () => setQuery('') }
   const openQuick = start => open(shut => <QuickSheet start={start} meal={meal} submit={t('Add')} close={shut}
     onSubmit={({ name, v, meal: at }) => { log([{ src: 'quick', name, v }], name || t('Quick entry'), at); setQuery('') }} />)
   const kcal = item => w.value('kcal', kcalOf(item))
   const row = (food, item) => <AddRow key={food.ref} name={w.name(food)} detail={[w.amount(item.amount), kcal(item)].filter(Boolean).join(' · ')}
-    onOpen={() => (item.amount ? openFood(food) : openQuick(item))} onAdd={() => logFood(food, item.amount)} />
+    onOpen={() => (item.amount ? addAmount(food, to) : openQuick(item))} onAdd={() => log([{ ...copyOf(food), ...(item.amount && { amount: item.amount }) }], w.short(food))} />
 
   return <div className="fd-sheet fd-addsheet kb-lift">
     <div className="fd-top"><h3>{mealName(meal)}</h3><button type="button" className="fd-done" onClick={close}>{t('Done')}</button></div>
     <SearchField ref={input} value={query} onChange={e => setQuery(e.target.value)} onClear={() => setQuery('')} type="search" enterKeyHint="search"
       aria-label={t('Search foods')} placeholder={t('Search in English or French')} autoComplete="off" autoCorrect="off" spellCheck={false}
       onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
-    <button type="button" className="fd-pill fd-quickbtn" onClick={() => openQuick()}><Icon name="pencil" />{t('Quick entry')}</button>
+    <div className="fd-pills">
+      <button type="button" className="fd-pill" onClick={() => addByScan(to)}><Icon name="barcode" />{t('Scan')}</button>
+      <button type="button" className="fd-pill" onClick={() => openQuick()}><Icon name="pencil" />{t('Quick entry')}</button>
+      {searching && <button type="button" className="fd-pill" onClick={() => addFromLabel(to, { name: query.trim() })}><Icon name="note" />{t('Add from the label')}</button>}
+    </div>
     {searching ? <>
       {found.length > 0 && <List>{found.map(f => row(f, { ...f, amount: f.src === 'quick' ? undefined : f.start }))}</List>}
       {failed ? <p className="fd-note" role="status">{t('The food list did not load.')} <button type="button" onClick={retry}>{t('Try again')}</button></p>
-        : !list ? <p className="fd-note" role="status">{t('Loading foods…')}</p>
-          : !found.length && <p className="fd-note" role="status">{t('No match for “{0}”. Try another word, or use a quick entry.', query.trim())}</p>}
+        : !loaded ? <p className="fd-note" role="status">{t('Loading foods…')}</p>
+          : !found.length && <p className="fd-note" role="status">{t('No match for “{0}”. Try another word, or add it from the label.', query.trim())}</p>}
     </> : <>
-      {again.length > 0 && <List title={t('Eat again')}>{again.map(item => row(foodFor(item, list ?? NO_FOODS), item))}</List>}
+      {again.length > 0 && <List title={t('Eat again')}>{again.map(item => row(foodFor(item, foods), item))}</List>}
       {saved.length > 0 && <List title={t('Saved meals')}>{saved.map(m => <AddRow key={m.id} name={m.meal.name}
         detail={tn('{0} food', '{0} foods', m.meal.items.length) + ' · ' + w.total('kcal', sum(m.meal.items).kcal)}
         onOpen={() => savedMealSheet(m)} onAdd={() => log(m.meal.items, m.meal.name)} />)}</List>}
@@ -222,4 +262,22 @@ function AddSheet({ day, meal, focus, close }) {
     </>}
   </div>
 }
+/** What is eaten anyway that carries the most protein, by the amount it was last eaten in. */
+function ProteinSheet({ close }) {
+  const w = useFoodWords()
+  const { foods } = useFoods()
+  const docs = useFood(s => s.docs)
+  const [list] = useState(() => proteinFoods(docs))
+  const to = { day: todayISO(), meal: mealAt(new Date()) }
+  return <div className="fd-sheet">
+    <div className="fd-top"><h3>{t('High-protein foods you eat')}</h3><button type="button" className="fd-done" onClick={close}>{t('Done')}</button></div>
+    {list.length ? <List>{list.map(item => <AddRow key={item.ref} name={w.name(item)}
+      detail={[w.amount(item.amount), t('{0} protein', w.value('protein', scaled(item).protein)), w.value('kcal', kcalOf(item))].join(' · ')}
+      onOpen={() => addAmount(foodFor(item, foods), to)}
+      onAdd={() => undoToast(t('Added: {0}', w.short(item)), addFoods(to.day, to.meal, [item]))} />)}</List>
+      : <p className="fd-note">{t('Nothing you logged so far is high in protein. Try searching for chicken, tofu, Greek yogurt or eggs.')}</p>}
+    <button type="button" className="fd-quiet" onClick={() => { close(); addFoodSheet({ ...to, focus: true }) }}>{t('Search foods')}</button>
+  </div>
+}
+export const proteinSheet = () => open(close => <ProteinSheet close={close} />)
 export const addFoodSheet = props => open(close => <AddSheet {...props} close={close} />)

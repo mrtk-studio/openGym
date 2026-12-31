@@ -29,26 +29,24 @@ const today = new Date().toISOString().slice(0, 10)
 const mountWith = (modules, extra = {}) => {
   useStore.setState(s => ({
     S: { ...s.S, routines: [{ id: 'r1', name: 'Push', ex: [] }], workouts: [{ id: 'w1', d: today, start: Date.now() - 4e6, end: Date.now() - 3e6, entries: [] }],
-      bodyweight: [{ d: today, w: 80, t: Date.now() }], dayPlan: {}, week: {}, active: null, modules, homeMuscleSets: false, ...extra },
+      bodyweight: [{ d: today, w: 80, t: Date.now() }], dayPlan: {}, week: {}, active: null, modules, homeMuscleSets: false, layout: { home: { shown: ['bodyweight'] } }, ...extra },
     user: null,
   }))
   act(() => root.render(<Home />))
 }
-const heads = () => [...host.querySelectorAll('.today-secondary h2, .m1-checkin .m1-row-t, .m1-streak')].map(el => el.textContent)
+const heads = () => [...host.querySelectorAll('.today-secondary h2, .td-checkin .td-row-l')].map(el => el.textContent)
 
 describe('Home follows the modules', () => {
-  it('Everything: the weight card, the check-in and the streak are there', () => {
+  it('Everything: the weight card and the check-in are there', () => {
     mountWith(undefined)
     expect(heads()).toContain('Body weight')
     expect(heads()).toContain('Check in')
-    expect(heads().some(h => /streak/i.test(h))).toBe(true)
   })
 
   it('Just training: none of them, and the week strip and today row stay', () => {
     mountWith(presetModules('training'))
     expect(heads()).not.toContain('Body weight')
     expect(heads()).not.toContain('Check in')
-    expect(heads().some(h => /streak/i.test(h))).toBe(false)
     expect(host.querySelector('[data-tour="today"]')).toBeTruthy()
     expect(host.querySelector('.week')).toBeTruthy()
   })
@@ -66,7 +64,7 @@ describe('Home follows the modules', () => {
     const labels = async (hosted, modules, user) => {
       setHostedBuild(hosted); mountWith(modules)
       await act(async () => { useStore.setState({ user }) })
-      return [...host.querySelectorAll('.fd-intro .m1-row-t, .gx-today h2')].map(el => el.textContent)
+      return [...host.querySelectorAll('.fd-intro .td-row-l, .gx-today h2')].map(el => el.textContent)
     }
     const ann = { id: 'u1', name: 'Ann' }
     expect(await labels(true, undefined, ann)).toEqual(['Track what you eat', 'Set a goal'])

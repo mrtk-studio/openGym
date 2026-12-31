@@ -26,7 +26,7 @@ function renderWorkout(entries, over = {}) {
   S.sound = true
   S.autoHolds = true
   Object.assign(S, over)
-  S.active = { id: 'auto-test', d: '2026-10-27', start: Date.now(), routineId: null, name: 'Holds', bw: null, cur: 0, entries }
+  S.active = { id: 'auto-test', d: '2026-10-27', start: Date.now(), workoutView: 'list', routineId: null, name: 'Holds', bw: null, cur: 0, entries }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)

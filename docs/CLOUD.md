@@ -16,6 +16,7 @@ or a product built on it). For a few known people, without a server to run. The
   row belongs to one person or to a household, never both. The database hands out only the asking
   person's own rows and those of their household; another person's private goal answers exactly like
   one that does not exist. Whoever can open the database itself can read everything in it.
+- A product scanned in the diary is looked up in Open Food Facts by the function: only the barcode is sent.
 - The function holds the publishable key only, and acts as the person signed in. The database
   decides who sees what (`frontend/cloud/schema.sql`): no table can be reached from outside, and an
   account that is not in `opengym.members` can neither read nor save.

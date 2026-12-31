@@ -50,6 +50,7 @@ afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }); vi
 
 describe('the Customize sheet', () => {
   it('leaves out a card that has nothing to show today, and keeps a hidden one', () => {
+    act(() => useStore.getState().update(s => { s.layout = { home: { shown: ['recap'] } } }))
     render(<Page />)
     let sh = openSheet()
     expect(rows(sh)).not.toContain('recap')

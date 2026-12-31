@@ -43,6 +43,9 @@ function render(node = <MemoryRouter><Workout /></MemoryRouter>) {
   document.body.appendChild(container)
   root = createRoot(container)
   act(() => root.render(node))
+  // Cards keep the map with the exercise chips, behind "Exercise 1 of 2".
+  const at = container.querySelector('.whdr-at')
+  if (at) act(() => at.click())
 }
 const headerMap = () => container.querySelector('[data-session-map]')
 const lastHeaderLevels = () => maps.filter(p => /bm-mini/.test(p.className)).at(-1)?.levels
@@ -68,7 +71,7 @@ describe('Workout muscle map (#670)', () => {
   }
 
   it('moves into the header bar when the exercise chips are off', () => {
-    setActive([entry(BENCH, [row(), row()])], { wc: { exerciseChips: false } })
+    setActive([entry(BENCH, [row(), row()])], { wc: { exerciseChips: false }, workoutView: 'list' })
     render()
     expect(container.querySelector('.whdr-bar [data-session-map]')).toBeTruthy()
   })

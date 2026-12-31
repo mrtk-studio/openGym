@@ -235,17 +235,16 @@ describe('the Coach tab', () => {
     expect(nav).toHaveBeenCalledWith('/coach'); expect(toasts).not.toHaveBeenCalled()
   })
 
-  it('explains itself instead of hiding or doing nothing when the server has no Coach', () => {
+  it('opens the weekly review when the server has no Coach', () => {
     setup({}); render()
     expect(tabs()).toHaveLength(5)
     click(tabs()[4])
-    expect(nav).not.toHaveBeenCalled()
-    expect(toasts).toHaveBeenCalledWith('The Coach is not turned on for this server. Ask its admin to enable it.')
+    expect(nav).toHaveBeenCalledWith('/coach/week', { replace: true }); expect(toasts).not.toHaveBeenCalled()
   })
 
-  it('also explains for a guest, who has no account for the server Coach', () => {
+  it('does so too for a guest, who has no account for the server Coach', () => {
     setup({ coach: { enabled: true } }, null); localStorage.setItem('gym_guest', '1')
-    try { render(); click(tabs()[4]); expect(toasts).toHaveBeenCalled(); expect(nav).not.toHaveBeenCalled() } finally { localStorage.removeItem('gym_guest') }
+    try { render(); click(tabs()[4]); expect(nav).toHaveBeenCalledWith('/coach/week', { replace: true }) } finally { localStorage.removeItem('gym_guest') }
   })
 
   it('sends the phone app to its Coach setup when the Coach is not set up', () => {

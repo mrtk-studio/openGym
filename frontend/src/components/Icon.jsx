@@ -162,6 +162,7 @@ const P = {
   qr: <><rect x="3.6" y="3.6" width="6" height="6" rx="1.2" /><rect x="14.4" y="3.6" width="6" height="6" rx="1.2" /><rect x="3.6" y="14.4" width="6" height="6" rx="1.2" /><path d="M14.4 14.4h2.4v2.4M20.4 14.4v.01M14.4 20.4h.01M17.4 17.4h3M17.4 20.4h3" /></>,
   // NFC sticker: a rounded tag with the contactless waves
   nfc: <><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4" /><path d="M9 9.2a4 4 0 0 1 0 5.6M11.8 7.4a6.6 6.6 0 0 1 0 9.2M14.6 5.8a9 9 0 0 1 0 12.4" /></>,
+  barcode: <><path d="M3.6 8V6a2 2 0 0 1 2-2h2M16.4 4h2a2 2 0 0 1 2 2v2M20.4 16v2a2 2 0 0 1-2 2h-2M7.6 20h-2a2 2 0 0 1-2-2v-2" /><path d="M7.6 8.4v7.2M10.6 8.4v7.2M13.4 8.4v7.2M16.4 8.4v7.2" /></>,
   camera: <><path d="M3.6 8.8a2 2 0 0 1 2-2h1.9l1.3-2.1h6.4l1.3 2.1h1.9a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2Z" /><circle cx="12" cy="12.8" r="3.3" /></>,
   image: <><rect x="3.6" y="4.8" width="16.8" height="14.4" rx="2.6" /><circle cx="8.6" cy="9.6" r="1.7" /><path d="m4.4 17.4 4.8-4.6 3.3 3 3-2.6 4.1 4" /></>,
   warning: <><path d="M12 3.4 21.2 19.4H2.8Z" /><path d="M12 9.6v4.4" /><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none" /></>,

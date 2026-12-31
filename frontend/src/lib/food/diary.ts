@@ -2,6 +2,9 @@
 import { fold } from './catalogue.ts'
 import { docIdOf, isGone, MAIN } from './doc.ts'
 import { MEALS } from './types.ts'
+import { keptFoods } from './kept.ts'
+import { scaled } from './values.ts'
+import type { Kept } from './kept.ts'
 import type { Amount, Entry, FoodCopy, FoodDocs, Item, MealId, SavedItem, SavedMeal } from './types.ts'
 
 export interface Logged { id: string; entry: Entry }
@@ -35,13 +38,24 @@ export const keyOf = (f: FoodCopy) => f.ref ?? 'quick:' + fold(f.name.trim())
 /** A food as an entry has it, without the day it was eaten. */
 const itemOf = ({ src, ref, name, nameFr, brand, v, amount }: Entry): SavedItem =>
   ({ src, ...(ref && { ref }), name, ...(nameFr && { nameFr }), ...(brand && { brand }), v, ...(amount && { amount }) })
+/** The same with the food's values as they are known today: what was corrected is not eaten again. */
+export const todays = (item: SavedItem, kept: Kept): SavedItem => {
+  const food = kept.find(item.ref)
+  if (!food) return item
+  const { units: _units, ml: _ml, start: _start, ...copy } = food
+  return { ...copy, ...(item.amount && { amount: item.amount }) }
+}
 const newestFirst = (a: Logged, b: Logged) => (a.entry.d === b.entry.d ? (b.entry.at || 0) - (a.entry.at || 0) : a.entry.d < b.entry.d ? 1 : -1)
 const named = (x: Logged) => !!(x.entry.ref || x.entry.name.trim())
 
 /** Each food ever logged as it was used last, the latest first. */
 export function lastUses(docs: FoodDocs): Map<string, SavedItem> {
   const out = new Map<string, SavedItem>()
-  for (const { entry } of all(docs).filter(named).sort(newestFirst)) if (!out.has(keyOf(entry))) out.set(keyOf(entry), itemOf(entry))
+  const kept = keptFoods(docs)
+  for (const { entry } of all(docs).filter(named).sort(newestFirst)) {
+    const item = todays(itemOf(entry), kept)
+    if (!out.has(keyOf(item))) out.set(keyOf(item), item)
+  }
   return out
 }
 
@@ -50,9 +64,11 @@ const LOOK_BACK_DAYS = 90
 export function eatAgain(docs: FoodDocs, meal: MealId, today: string, limit = 25): SavedItem[] {
   const from = shiftDay(today, 1 - LOOK_BACK_DAYS)
   const foods = new Map<string, { item: SavedItem; here: number }>()
+  const kept = keptFoods(docs)
   for (const { entry } of all(docs).filter(x => named(x) && x.entry.d >= from && x.entry.d <= today).sort(newestFirst)) {
-    const key = keyOf(entry)
-    const food = foods.get(key) ?? { item: itemOf(entry), here: 0 }
+    const item = todays(itemOf(entry), kept)
+    const key = keyOf(item)
+    const food = foods.get(key) ?? { item, here: 0 }
     if (entry.meal === meal) food.here++
     foods.set(key, food)
   }
@@ -60,10 +76,20 @@ export function eatAgain(docs: FoodDocs, meal: MealId, today: string, limit = 25
   return [...foods.values()].sort((a, b) => b.here - a.here).slice(0, limit).map(x => x.item)
 }
 
-export const savedMeals = (docs: FoodDocs): Saved[] =>
-  Object.entries(docs[MAIN]?.items ?? {})
-    .flatMap(([id, x]) => { const m = x as SavedMeal; return !isGone(x) && m.kind === 'meal' && typeof m.name === 'string' && Array.isArray(m.items) ? [{ id, meal: m }] : [] })
+/** The ten foods logged that carry the most protein, among those where it is a quarter of the calories or more. */
+export const proteinFoods = (docs: FoodDocs): SavedItem[] => [...lastUses(docs).values()]
+  .flatMap(item => {
+    const { protein, kcal } = item.ref && item.amount ? scaled(item) : { protein: null, kcal: null }
+    return protein && protein >= 8 && protein * 4 >= (kcal ?? 0) * 0.25 ? [{ item, protein }] : []
+  })
+  .sort((a, b) => b.protein - a.protein).slice(0, 10).map(x => x.item)
+
+export const savedMeals = (docs: FoodDocs): Saved[] => {
+  const kept = keptFoods(docs)
+  return Object.entries(docs[MAIN]?.items ?? {})
+    .flatMap(([id, x]) => { const m = x as SavedMeal; return !isGone(x) && m.kind === 'meal' && typeof m.name === 'string' && Array.isArray(m.items) ? [{ id, meal: { ...m, items: m.items.map(x => todays(x, kept)) } }] : [] })
     .sort((a, b) => a.meal.name.localeCompare(b.meal.name))
+}
 
 export const itemsOf = (list: Logged[]): SavedItem[] => list.map(x => itemOf(x.entry))
 

@@ -174,6 +174,26 @@ condition for anything else.
   changes a past day. A value nobody knows is `null`, shown as "at least" in a total, never as 0.
 - **Foods.** The Canadian Nutrient File 2026, made by `frontend/scripts/build-cnf.mjs` into
   `frontend/src/lib/food/cnf.json`. Loaded when first needed and searched on the device.
+- **Packaged products.** A scan reads EAN and UPC codes, the short UPC-E too (`barcode.js`,
+  `scan-web.js`), and every way of writing one number is one product (`products.ts`). This person's
+  own foods are asked first, then Open Food Facts through `GET /api/food/product`
+  (`api/food-products.js`): signed in only, the barcode and nothing else is sent, answers are cached
+  and shared by the server's users, at most 80 lookups a minute. A phone app without a server asks
+  directly; the offline Android build cannot. Values there are typed in by people, so what cannot be
+  is unknown.
+- **Kept foods.** A product that was used and a food typed from its label live in `main` as `off:…`
+  and `own:…` (`kept.ts`). The label stands for the looked-up product of the same barcode, and eating
+  again uses today's values; past entries stay.
+- **Targets.** `target:<day>` in `main` holds from that day until the next one, so past days keep
+  theirs. The starting target and the weekly check-in are openNutrition's calculations
+  (`targets.ts`, `expenditure.ts`), joined to the diary and the profile in `plan.ts`. Goal weight,
+  weekly range, weigh-ins, sex and year of birth stay the profile's; only what it does not have is
+  in `setup` (height, activity, "average of both", pregnant or breastfeeding, paused).
+- **Limits on advice.** Nothing is suggested to anyone who could be under 18, pregnant or
+  breastfeeding. A check-in never changes a target by itself and never proposes less than 1,500
+  (male), 1,200 (female) or 1,350 kcal (average). A day counts for it only when every entry has
+  calories and it comes to 800 kcal and 40 % of the target; today and unlogged days never count.
+  Workout calories are not added: the measured burn already holds them.
 - **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
   `frontend/src/components/food/`). No tab of its own.
 
@@ -200,6 +220,36 @@ backup or "Reset everything".
   goal that is not shown there leaves no trace: the card looks as if there were none.
 - **Screens.** A card on Today and one Goals screen opened from it (`frontend/src/views/Goals.jsx`,
   `frontend/src/components/goals/`). Everything else is in one sheet.
+
+## Goal weight
+
+`lib/weight-goal.ts` turns the goal weight (`targetW`) into steps of 5 lb or 2 kg. Which are reached
+and when the rest are due is worked out from the weigh-ins each time, never stored, so a corrected
+weigh-in or a second device cannot leave a wrong tick. A step counts by the average of the last seven
+days (three weigh-ins at least), never by one weigh-in, and stays reached. Dates come from the
+app's weekly trend and are left out when it is flat, points away or is over a year out.
+
+Stored are `weightStart` (where the current goal started, or that it is being held) and
+`weightGoals` (finished goals, merged per goal). Change the goal only through `setGoalWeight`: it
+keeps or renews the start, files a reached goal, and turns a weekly range that says the opposite.
+No steps under 18, pregnant or breastfeeding, as with food targets. Trainers see neither.
+
+## Weekly coach
+
+Fixed rules, no AI and no request: `frontend/src/lib/coach-week.ts`, shown by `frontend/src/views/CoachWeek.jsx`
+on the Coach tab whenever the upstream AI Coach is not available. The AI Coach itself is untouched, and
+the store build of the phone app still opens the AI Coach's own setup there.
+
+- Reviews the last full week by the profile's week start, so the answer holds still all week. Weight trend,
+  full food days and lifts come from the code that already computes them.
+- One suggestion at most, first match wins: food when weight drops too fast and two lifts dropped, or gaining
+  does not happen; protein under 85 % of the target; food for any other pace off plan; a planned lift with
+  no new best in three sessions, following what progression has next for it.
+- New calorie targets come only from the food check-in (`checkIn`), never from a second formula.
+- At the goal weight or past it the pace is judged as holding, so nobody is told to keep losing.
+- Nothing changes without a yes. Stored is only the decision, `review:<first day of the week>` in the food
+  document `main`; a skipped suggestion rests for three weeks.
+- Under 18, pregnant or breastfeeding: no food or weight suggestions. Modules that are off are left out.
 
 ## Mobile-first implementation rules
 

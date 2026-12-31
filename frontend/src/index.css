@@ -1031,7 +1031,7 @@ h4.sec{
    rows before that). So a strip never scrolls vertically (overflow-y:hidden), keeps its sideways
    overscroll to itself, and leaves both pan axes to the browser: a sideways swipe scrolls the
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
-.chips,.m1-strip,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
+.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
 :is(.chips,.seg.seg-scroll,.fv-strip,.pc-picks,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
@@ -2981,32 +2981,19 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 [dir="rtl"] .pbar i{clip-path:inset(0 0 0 calc((1 - var(--p, 0)) * 100%) round 99px)}
 @starting-style{[dir="rtl"] .pbar i{clip-path:inset(0 0 0 100% round 99px)}}
 
-/* The party: a warm banner in the card, its icon popping in on a burst of confetti (under 1.2 s). */
-.streak-party{position:relative;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:8px 14px 8px 8px;border:0;border-radius:16px;
-  background:rgba(255,159,10,.14);color:var(--label);font:inherit;font-size:var(--fs-subhead);font-weight:600;line-height:1.3;letter-spacing:-.01em;text-align:start;cursor:pointer;
-  animation:party-in .42s cubic-bezier(.23,1,.32,1) both;touch-action:manipulation}
-[dir="rtl"] .streak-party{padding:8px 8px 8px 14px}
-@media (hover:hover) and (pointer:fine){.streak-party:hover{background:rgba(255,159,10,.2)}.streak-party.gold:hover{background:rgba(255,214,10,.24)}}
-.streak-party:active{transform:scale(var(--press-scale-card));transition:transform var(--fast) var(--ease)}
-.streak-party.gold{background:rgba(255,214,10,.18)}
-.streak-party.is-week{background:var(--flame-soft)}
-.streak-party-icon{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);font-size:1.875rem}
-.streak-party-art{display:inline-flex;animation:party-pop .55s cubic-bezier(.34,1.56,.64,1) .08s both}
+/* A week done or a badge: one quiet line between hairlines, like the rows around it. */
+.streak-party{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 0;border:0;border-top:var(--hair) solid var(--sep-op);
+  background:none;color:var(--label);font:inherit;font-size:1rem;line-height:1.35;text-align:start;cursor:pointer;
+  animation:party-in var(--med) var(--ease) both;transition:opacity var(--fast) var(--ease);touch-action:manipulation}
+.streak-party:active{opacity:.6}
+.streak-party-icon{flex:none;display:grid;place-items:center;width:24px;font-size:1.5rem}
 .streak-party-text{min-width:0;text-wrap:pretty}
-.streak-party.still,.streak-party.still .streak-party-art{animation:none}
-.streak-party .sparks,.burst{position:absolute;inset:50% auto auto 50%;pointer-events:none}
-.burst i{position:absolute;width:4px;height:8px;margin:-4px -2px;border-radius:1.5px;background:var(--orange);opacity:0;animation:burst .9s cubic-bezier(.23,1,.32,1) .12s both}
-.burst i:nth-child(3n+1){background:var(--acc)}
-.burst i:nth-child(3n+2){background:var(--yellow)}
-.burst i:nth-child(4n){width:5px;height:5px;margin:-2.5px;border-radius:50%}
-.ch-party.gold .burst i:nth-child(3n+1){background:var(--yellow)}
-@keyframes party-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes party-pop{from{opacity:0;transform:scale(.6) rotate(-14deg)}to{opacity:1;transform:none}}
-@keyframes burst{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.5)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1)}}
+.streak-party-text::first-letter{text-transform:uppercase}
+.streak-party.still{animation:none}
+@keyframes party-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){
-  .flame.lit .flame-o,.flame.lit .flame-i,.streak-party,.streak-party-art,.burst i{animation:none}
+  .flame.lit .flame-o,.flame.lit .flame-i,.streak-party{animation:none;transition:none}
   .pbar i{transition:none}
-  .burst{display:none}
 }
 
 /* Monthly challenges (components/Challenges.jsx): Home's card, Stats' trophy shelf. */
@@ -3859,9 +3846,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    is set by views/Home.jsx while it is mounted; the rest of the app keeps --bg until a later
    phase moves it deliberately. Cards inside .today take the M1 surfaces, radii and gaps. --- */
 body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
-.today-hdr{margin:8px 0 16px;padding-inline:4px;align-items:center}
-.today-hdr h1{color:var(--m1-text);font-family:var(--font-text);font-size:1.0625rem;font-weight:500;letter-spacing:0;line-height:1.3;overflow-wrap:anywhere}
-.today-date{font-size:0.875rem;color:var(--m1-muted);margin-top:2px}
+.today-hdr{margin:4px 0 8px;align-items:center}
+.today-date{flex:1;min-width:0;margin:0;font-size:0.9375rem;color:var(--m1-muted)}
 .today-hdr-acts{display:flex;gap:8px;flex:none}
 .today-hdr .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--m1-surface-2);color:var(--m1-text);font-size:1.25rem}
 .today-hdr .today-me{font-size:0.9375rem;font-weight:500}
@@ -3875,20 +3861,8 @@ body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
   background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-hero);
   padding:var(--m1-pad-hero) var(--m1-pad-hero) 16px;margin-bottom:var(--m1-card-gap);
 }
-.m1-hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.m1-hero-side{flex:none;font-size:0.875rem;color:var(--m1-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .m1-kicker{font-size:0.8125rem;font-weight:400}
 .m1-hero .m1-kicker{color:var(--m1-muted)}
-.m1-status{white-space:nowrap}
-.m1-status .icn{font-size:0.9375rem;margin-inline-end:4px;vertical-align:-2px}
-.m1-hero-title{font-family:var(--font-title);font-weight:600;letter-spacing:-.015em;line-height:1.08;min-width:0;margin:0;overflow-wrap:anywhere;color:var(--m1-text)}
-.m1-hero-title.lg{font-size:2.125rem}
-.m1-hero-title.md{font-size:1.875rem}
-.m1-hero-title.sm{font-size:1.5rem;line-height:1.15}
-.m1-hero-names{list-style:none;margin:0;min-width:0;display:grid;gap:4px}
-.m1-hero-names li+li::before{content:'+ ';opacity:.7}
-.m1-hero-names li{font-family:var(--font-title);font-size:1.5rem;font-weight:600;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere;color:var(--m1-text)}
-.m1-hero-meta{font-size:0.9375rem;line-height:1.4;color:var(--m1-muted);margin:8px 0 16px}
 .m1-hero-cta,.m1-welcome-cta{
   width:100%;min-height:56px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px;
   border-radius:99px;background:var(--m1-action-fill);color:var(--m1-on-action);padding:6px;padding-inline-start:22px;
@@ -3897,49 +3871,17 @@ body.today-canvas,html:has(body.today-canvas){background:var(--m1-canvas)}
 .m1-hero-cta:active,.m1-welcome-cta:active{transform:scale(.98)}
 .m1-hero-cta .icn[data-icon=play]{fill:currentColor;--icon-stroke:0}
 .m1-hero-cta .icn,.m1-welcome-cta .icn{box-sizing:content-box;font-size:1.125rem;padding:13px;border-radius:50%;background:rgba(255,255,255,.15);flex:none}
-/* Done: the button steps back too, and still starts another session. */
-.m1-hero.done .m1-hero-cta,.m1-hero.quiet .m1-hero-cta{background:var(--m1-surface-2);color:var(--m1-text)}
-.m1-hero.done .m1-hero-cta .icn,.m1-hero.quiet .m1-hero-cta .icn{background:rgba(128,128,128,.18);background:color-mix(in srgb,var(--m1-text) 9%,transparent)}
-/* The exercises as pictures, edge to edge in the card. The catalogue art is drawn on white and is
-   shown as it is, on a white tile in both themes. */
-.m1-strip{
-  list-style:none;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
-  margin:0 calc(-1*var(--m1-pad-hero)) 18px;padding:2px var(--m1-pad-hero);scroll-padding-inline:var(--m1-pad-hero);
-}
-.m1-strip::-webkit-scrollbar{display:none}
-.m1-strip li{flex:0 0 124px;scroll-snap-align:start}
-.m1-strip button{display:block;width:100%;text-align:start;transition:transform var(--fast) var(--ease)}
-.m1-strip button:active{transform:scale(.98)}
-.m1-strip .thumb{width:100%;height:auto;aspect-ratio:1;border-radius:16px}
-.m1-strip .thumb-x{font-size:2.125rem}
-.m1-strip-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;margin-top:8px;font-size:0.875rem;font-weight:500;line-height:1.25;color:var(--m1-text);overflow-wrap:anywhere;hyphens:auto}
-.m1-strip-s{display:block;margin-top:3px;font-size:0.8125rem;color:var(--m1-muted)}
-.m1-strip .now .m1-strip-s{color:var(--m1-action-text)}
-/* Names read as a sentence here, one capital, not a capital per word. */
-:is(.today,.m1v) .capitalize:not(.chip),.m1-xb .xb-name.capitalize,.m1-next-up .capitalize,.exdetail-name.capitalize{text-transform:none}
-:is(.today,.m1v) .capitalize:not(.chip)::first-letter,.m1-xb .xb-name.capitalize::first-letter,.m1-next-up .capitalize::first-letter,.exdetail-name.capitalize::first-letter{text-transform:uppercase}
+:is(.today,.m1v) .capitalize:not(.chip),.m1-xb .xb-name.capitalize,.exdetail-name.capitalize{text-transform:none}
+:is(.today,.m1v) .capitalize:not(.chip)::first-letter,.m1-xb .xb-name.capitalize::first-letter,.exdetail-name.capitalize::first-letter{text-transform:uppercase}
 .m1-tile{display:block;width:100%;background:var(--m1-surface);color:var(--m1-text);border-radius:var(--m1-r-card);padding:16px;margin-bottom:var(--m1-card-gap);min-width:0;text-align:start}
 button.m1-tile{transition:transform var(--fast) var(--ease)}
 button.m1-tile:active{transform:scale(.985)}
 .m1-tile .m1-kicker{font-size:0.8125rem;color:var(--m1-muted)}
 .m1-tile-note{font-size:0.8125rem;color:var(--m1-muted)}
-/* The week: filled is trained, the red ring is today, dashed is planned. */
 .m1-week-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;font-size:0.9375rem;color:var(--m1-muted)}
 .m1-week-top .m1-metric{white-space:nowrap;font-weight:500;color:var(--m1-text)}
 .m1-week-nav{display:flex;gap:4px;margin:-11px -8px -11px 0;margin-inline:0 -8px;flex:none}
 .m1-week-nav button{width:40px;height:44px;display:grid;place-items:center;color:var(--m1-muted);font-size:0.9375rem}
-.m1-tile-week .week{margin-top:10px;gap:0}
-.m1-tile-week .wday{padding:6px 0 2px;border-radius:14px;cursor:pointer}
-.m1-tile-week .wday:active{background:var(--m1-surface-2)}
-.m1-tile-week .wday .lbl{margin-top:8px;font-size:0.75rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--m1-muted)}
-.m1-tile-week .wday.today .lbl{color:var(--m1-text)}
-.m1-tile-week .wday .dot{box-sizing:border-box;width:20px;height:20px;border-radius:50%;margin:0 auto;background:radial-gradient(circle,var(--m1-muted) 3px,transparent 3.6px)}
-.m1-tile-week .wday .dot:is(.plan,.ovr){background:none;border:1px dashed var(--m1-muted)}
-.m1-tile-week .wday .dot.noted{background:none;border:1px solid var(--m1-muted)}
-.m1-tile-week .wday.today .dot{background:none;border:2px solid var(--m1-action)}
-.m1-tile-week .wday .dot.done{background:var(--m1-text);border:0}
-.m1-tile-week .wday.today .dot.done{box-shadow:0 0 0 2px var(--m1-surface),0 0 0 4px var(--m1-action)}
-.m1-tile-week .queue,.m1-tile-week .empty{margin-top:12px}
 /* Recovery: one row. */
 .m1-tile-recovery{display:flex;align-items:center;gap:12px;padding-block:14px;font-size:0.9375rem}
 .m1-tile-recovery::before,.m1-rest-line i{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--m1-recovery)}
@@ -3967,14 +3909,6 @@ button.m1-tile:active{transform:scale(.985)}
 .m1-stat-v{font-size:1.5rem;font-weight:500;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.m1-hero-cta{transition:none}}
 
-/* --- Today (M1): Active. The same quiet surface: the clock sits where the usual duration was, one
-   segment per exercise, and the pictures say which one is Now. Editing a saved workout and logging a
-   past one are not live, so they get none of that. --- */
-.m1-seg{display:flex;gap:6px;height:4px;margin-bottom:16px}
-.m1-seg i{flex:1;min-width:3px;border-radius:2px;background:var(--m1-surface-2);overflow:hidden;display:block}
-.m1-seg b{display:block;height:100%;background:var(--m1-text);border-radius:2px}
-.m1-seg .now{background:var(--m1-surface-2);background:color-mix(in srgb,var(--m1-action) 45%,var(--m1-surface-2))}
-.m1-seg .now b{background:var(--m1-action)}
 
 /* --- Today (M1): Rest and New User. The two quiet states, deliberately not recoloured Planned:
    Rest is a calm M1 surface with room around it and the lime kept to small marks; New User is
@@ -4040,41 +3974,16 @@ body.no-tabbar .focus-card{background:none;box-shadow:none}
 .m1-xb>.exhd{margin-bottom:0!important}
 .ss-ex .m1-xb .xb-name{font-size:1.1875rem}
 .m1-xb .xb-tags .tag{font-size:0.6875rem}
-.m1-cur{margin:0 0 14px}
-.m1-cur-line{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;font-size:0.875rem}
-.m1-cur-muscle{color:var(--m1-muted)}
-.m1-cur-muscle::first-letter{text-transform:uppercase}
-.m1-cur-val{font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text);text-align:end}
-.m1-cur-side{font-weight:400;color:var(--m1-text-2)}
-.m1-cur.done .m1-cur-val{color:var(--m1-text-2)}
-.m1-cur .m1-seg{margin:12px 0 0}
-.m1-cur-sub{display:block;margin-top:10px;font-size:0.875rem;color:var(--m1-text-2)}
-.m1-lt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0;font-size:0.8125rem;color:var(--m1-muted);font-variant-numeric:tabular-nums}
-.m1-xb>.m1-lt{margin-bottom:12px;padding-inline:4px}
-.m1-lt .refline{position:relative;width:auto;margin:0;gap:4px;align-items:center;font-size:0.8125rem;color:var(--m1-muted)}
-.m1-lt .refline::before{content:'';position:absolute;inset:-14px -4px}
-.m1-lt .refline .icn{margin:0;font-size:0.75rem}
-.m1-lt .refline :is(bdi,.sep,.ref-ago){display:none}
-.m1-lt-rows{list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px}
-.m1-lt-rows .now{font-weight:500;color:var(--m1-text)}
-.m1-next-up{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:12px 16px;margin-bottom:10px;border-radius:var(--m1-r-compact);background:var(--m1-surface);color:var(--m1-text);text-align:start}
-.m1-next-up:active{background:var(--m1-surface-2)}
-.m1-nu-body{display:grid;gap:2px;min-width:0}
-.m1-next-up .m1-kicker{color:var(--m1-muted)}
-.m1-nu-name{font-size:0.9375rem;font-weight:500;overflow-wrap:anywhere}
-.m1-nu-names{list-style:none;display:grid;gap:1px;font-size:0.9375rem;font-weight:500}
-.m1-nu-names li+li::before{content:'+ ';opacity:.6}
-.m1-next-up .icn{flex:none;color:var(--m1-muted)}
 
 /* Cards: the animation leads the card at about half its full height (Expand for all of it), the one forward action under last
    time, and Prev / Next with what is next as one region. */
 .m1-media{position:relative;margin-bottom:14px}
 .m1-media .exmedia{margin-bottom:0;border-radius:var(--m1-r-card)}
-/* The picture takes what the rest of the card leaves, between 148 and 288px. */
-.m1-media{--m1-demo:clamp(148px,calc(100dvh - 556px),288px)}
+/* The picture takes what the rest of the card leaves, between 120 and 200px. */
+.m1-media{--m1-demo:clamp(120px,calc(100dvh - 520px),200px)}
 /* Measured (WorkoutMediaPeek): what the header, the name and the numbers take, so the action also
    clears the rest timer with a two or three line name. */
-.m1-media.fit{--m1-demo:clamp(148px,calc(100dvh - var(--m1-rest) - 86px - var(--sab)),288px)}
+.m1-media.fit{--m1-demo:clamp(120px,calc(100dvh - var(--m1-rest) - 80px - var(--sab)),200px)}
 .m1-media:not(.open) .exmedia :is(img,video),.m1-media:not(.open) .exmedia-x{height:var(--m1-demo);object-fit:contain}
 /* A long uploaded video plays with the browser's own controls once tapped: a strip would bury them. */
 .m1-media .exmedia:has(> video[controls]) video{height:max(220px,var(--m1-demo));object-fit:contain}
@@ -4085,40 +3994,9 @@ body.no-tabbar .focus-card{background:none;box-shadow:none}
 .exmedia-credit{position:absolute;bottom:6px;inset-inline-start:16px;padding:8px 0;font-size:0.6875rem;color:rgba(17,17,17,.65);text-decoration:none}
 .exmedia-pp{position:absolute;bottom:8px;inset-inline-end:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(17,17,17,.06);color:#111;font-size:1.125rem}
 .exmedia-pp .icn{fill:currentColor}
-.m1-act{display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
-.m1-act-sum{font-size:1.125rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--m1-text);overflow-wrap:anywhere}
-.m1-act-vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.m1-act-vals.n1{grid-template-columns:minmax(0,1fr)}
-.m1-act-f{display:grid;align-content:end;gap:12px;min-width:0;background:var(--m1-surface);border-radius:var(--m1-r-card);padding:16px 8px 8px;position:relative}
-.m1-act-fl:not(.vh){margin-bottom:-6px;font-size:0.8125rem;color:var(--m1-muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.m1-act-num{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
-.m1-act-fv{font-size:2.25rem;font-weight:500;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;color:var(--m1-text)}
-.m1-act-fv.long{font-size:1.875rem}
-.m1-act-u{font-size:0.875rem;color:var(--m1-muted)}
-.m1-act-st{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.m1-act-b{height:48px;border-radius:16px;display:grid;place-items:center;background:var(--m1-surface-2);color:var(--m1-text);font-size:1.25rem}
-.m1-act-b:active{background:var(--m1-contrast);color:var(--m1-on-contrast)}
-.m1-act-ref{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline-start:4px}
-.m1-act-ref .m1-lt{flex:1}
-.m1-act-eff{flex:none;position:relative;min-height:32px;padding:0 14px;border-radius:99px;background:var(--m1-surface-2);color:var(--m1-text);font-size:0.8125rem}
-.m1-act-eff::before{content:'';position:absolute;inset:-6px}
-.m1-act-go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:6px;padding-inline-start:20px;text-align:start;line-height:1.15;border-radius:99px;background:var(--m1-action-fill);color:var(--m1-on-action);font-size:1rem;font-weight:500;transition:transform var(--fast) var(--ease)}
-.m1-act-go:active:not(:disabled){transform:scale(.985)}
-.m1-act-go:disabled{opacity:.45}
-.m1-act-go .icn{box-sizing:content-box;flex:none;font-size:1.25rem;padding:12px;border-radius:50%;background:rgba(255,255,255,.15)}
-@media (max-width:340px){.m1-act-fv{font-size:1.875rem}.m1-act-fv.long{font-size:1.5rem}.m1-act-vals{gap:8px}}
 
 /* Up next shows the exercise that follows, picture first; tapping it is Next. Prev and Next under
    it are the plain navigation. */
-.m1-nav{margin-bottom:10px}
-.m1-nav .m1-next-up{margin:0 0 8px;padding:8px;padding-inline-end:16px}
-.m1-nu-pics{display:flex;gap:4px;flex:none}
-.m1-nu-pics .thumb{width:56px;height:56px;border-radius:14px}
-.m1-nu-body{flex:1}
-.m1-nav .row{gap:8px}
-.m1-nav .row .btn{min-height:48px;border-radius:99px;font-size:0.9375rem;font-weight:500;color:var(--m1-text-2)}
-.m1-place{margin-top:12px}
-.m1-nav .row .btn:last-child{background:var(--m1-surface);color:var(--m1-text)}
 
 /* The swipe pager's cards are opaque so the neighbour never shows through mid-swipe; on the M1
    canvas that means the canvas colour, not the app's pure black, or the card reads as a black slab. */
@@ -4153,10 +4031,6 @@ body.no-tabbar .wchip:not(.cur):not(.done):not(.partial){color:var(--m1-text-2)}
 @media (max-height:700px){
   .m1-media{margin-bottom:10px}
   .m1-xb .xb-name{font-size:1.25rem}
-  .m1-cur{margin-bottom:10px}
-  .m1-act{gap:8px;margin-bottom:8px}
-  .m1-act-f{padding-top:12px;gap:8px}
-  .m1-act-b{height:44px}
 }
 /* Touch targets: the exercise chips (28px), the small text buttons (35px), the swipe hint and the
    media toggle (25px) read small on screen and keep their look; their tap area is grown the way
@@ -4169,7 +4043,7 @@ body.no-tabbar .swhint button::before{content:'';position:absolute;inset:-10px -
 
 /* Scripts with tall marks (Devanagari, Bengali, Thai) and Arabic collide at the big names' tight
    line-height; the same names and titles get a looser one in those languages. */
-:is(:lang(hi),:lang(bn),:lang(th),:lang(ar)) :is(.m1-xb .xb-name,.focus-card-header h2,.m1-hero-title,.today-hdr h1,.m1-cur-val){line-height:1.3}
+:is(:lang(hi),:lang(bn),:lang(th),:lang(ar)) :is(.m1-xb .xb-name,.focus-card-header h2,.today-hdr h1){line-height:1.3}
 
 /* --- Owner-review pass: the work timer and the guest banner in the light theme. The accent green
    (#34c759-class) is ~2:1 on white and on the warm canvas, so text that is the timer or the Sign in
@@ -4178,7 +4052,6 @@ body.no-tabbar .swhint button::before{content:'';position:absolute;inset:-10px -
 :root[data-theme="light"]{--m1-timer:color-mix(in srgb,var(--acc) 50%,#000)}
 #timer.working .t{color:var(--m1-timer)}
 #timer .lbl{color:var(--m1-text-2)}
-.m1-act-go.working,.m1-act-go.working:disabled{color:var(--m1-timer);box-shadow:inset 0 0 0 1.5px var(--m1-timer)}
 .focus-timed .btn[data-state="running"],.focus-timed.running .btn{color:var(--m1-timer);box-shadow:inset 0 0 0 1.5px var(--m1-timer);font-size:1.1875rem}
 .conn-bar.quiet .conn{color:var(--m1-text-2)}
 .conn-bar.quiet .conn-a{color:var(--m1-timer)}
@@ -4283,30 +4156,36 @@ body.no-tabbar #timer .btn.plain:active{background:rgba(128,128,128,.18);backgro
 .m1v .lrow-v{font-size:0.9375rem;letter-spacing:0}
 .m1v .btn:not(.danger){border-radius:99px;font-weight:500}
 
-/* Plan. A week is one card of rows. */
-.plan-views{margin-bottom:var(--m1-card-gap)}
-.plan-week{gap:0!important;background:var(--m1-surface);border-radius:var(--m1-r-card);overflow:hidden}
-.plan-day.item{border-radius:0;min-height:56px;padding:10px 16px;gap:10px;position:relative;background:none}
-.plan-day.item:active{background:var(--m1-surface-2)}
-.plan-day+.plan-day::before{content:'';position:absolute;top:0;inset-inline:16px;height:var(--hair);background:var(--sep-op)}
-.plan-day-n{font-size:0.8125rem;color:var(--m1-muted)}
-.plan-day.rest .plan-day-n,.plan-day.rest .ss{font-size:0.9375rem;margin:0}
+/* Plan. One list, as Today: hairlines part the rows and the canvas is the only surface. */
+.plan-views{margin-bottom:20px}
+.plan .td-row-v{max-width:75%}
+.plan :is(.plan-week,.plan-loop,.plan-routines){gap:0!important}
+.plan :is(.plan-week,.plan-loop,.plan-routines) .item{min-height:56px;padding:10px 0;border-radius:0;background:none;transition:opacity var(--fast) var(--ease)}
+.plan :is(.plan-week,.plan-loop,.plan-routines)>*{border-top:var(--hair) solid var(--sep-op)}
+.plan :is(.plan-day,.plan-routine):active{opacity:.6}
+.plan .swrow.swrow-item{border-radius:0}
+.plan .swfront{background:var(--m1-canvas)}
+.plan [data-reorder-row][data-held],.plan [data-reorder-row][data-held] .swfront{background:var(--m1-surface-2)}
+.plan h4.sec{padding:0}
+.plan .item .chev{color:var(--m1-muted)}
+.plan .plan-empty{background:none;padding-inline:0}
+.plan-day-n{font-size:0.875rem;color:var(--m1-muted)}
+.plan-day.rest .plan-day-n{font-size:1rem;margin:0}
+.plan-day.rest .ss{font-size:0.9375rem;margin:0}
 .plan-day .plan-day-n.today{color:var(--m1-action-text)}
 .m1v .item .tt{font-size:0.9375rem;font-weight:500;letter-spacing:0;overflow-wrap:anywhere}
 .m1-thumbs{display:flex;gap:4px;flex:none}
 .m1-thumbs .thumb{width:36px;height:36px;border-radius:10px;font-size:1rem}
-.plan-mode p{margin:12px 4px 2px;font-size:0.875rem;line-height:1.4;color:var(--m1-muted)}
-.plan-mode-locked{display:block;padding:4px;font-size:0.9375rem}
+.plan-mode{position:relative}
+.plan-mode p{margin:12px 0 2px;font-size:0.875rem;line-height:1.4;color:var(--m1-muted)}
+.plan-mode-locked{display:block;padding:4px 0;font-size:0.9375rem}
 .plan .plan-order.next{background:var(--m1-contrast);color:var(--m1-on-contrast)}
-.plan-card.item{display:block;border-radius:var(--m1-r-hero);padding:var(--m1-pad-hero);overflow:hidden;background:var(--m1-surface)}
-.plan .swrow.swrow-item:has(.plan-card){border-radius:var(--m1-r-hero)}
-.plan-card .m1-hero-side{flex:0 1 auto;max-width:60%;white-space:normal;text-align:end}
-.plan-routines{gap:var(--m1-card-gap)!important}
-.m1v .plan-card .tt{font-family:var(--font-title);font-size:1.625rem;font-weight:600;letter-spacing:-.015em;line-height:1.12;min-width:0}
-.m1v .plan-card .ss{font-size:0.9375rem;line-height:1.4;margin-top:6px}
-.m1-pics{display:flex;gap:12px;margin:16px calc(-1*var(--m1-pad-hero)) 0 0}
-.m1-pics .thumb{width:96px;height:96px;border-radius:16px;font-size:1.75rem}
-.plan-new{margin-top:16px}
+.plan .item .tt{font-size:1rem;font-weight:400}
+.plan-routine .ss{font-size:0.875rem;line-height:1.4;margin-top:2px;color:var(--m1-muted)}
+.plan-when{margin-top:2px;font-size:0.875rem;line-height:1.4;color:var(--m1-muted);font-variant-numeric:tabular-nums}
+@media (max-width:360px){.plan-routine .m1-thumbs .thumb+.thumb{display:none}}
+.plan .sect-f{padding-inline:0}
+.plan-new{margin-top:24px}
 .plan-edit.plan-textbtn{display:block;margin:8px auto 0;min-height:44px;padding:0 16px;font-size:0.9375rem;color:var(--m1-muted)}
 .plan .plan-textbtn:not(.plan-edit){color:var(--m1-text-2);font-size:0.9375rem}
 
@@ -4443,7 +4322,7 @@ body.no-tabbar #timer .btn.plain:active{background:rgba(128,128,128,.18);backgro
 .btn.ghost:not(.dim):not(.danger),.btn.plain:not(.dim):not(.danger){color:var(--label)}
 .ob-eyebrow{color:var(--label-2)}
 .m1-status{display:flex;align-items:center;margin-top:4px}
-@media (max-height:600px){.m1-media.fit{--m1-demo:clamp(96px,calc(100dvh - var(--m1-rest) - 86px - var(--sab)),288px)}}
+@media (max-height:600px){.m1-media.fit{--m1-demo:clamp(96px,calc(100dvh - var(--m1-rest) - 80px - var(--sab)),200px)}}
 :is(.lrow,.item):not(.danger)>.lrow-i:not(.rec-i):not(.act-i):not(.rest){background:var(--surface-2);color:var(--label)}
 .exdetail .steps-list{margin-bottom:20px}
 .exdetail .ex-best{margin-bottom:14px}
@@ -4451,9 +4330,7 @@ body.no-tabbar #timer .btn.plain:active{background:rgba(128,128,128,.18);backgro
 .exdetail-facts dd>span:not(.vh)::first-letter{text-transform:uppercase}
 .exdetail-facts{grid-template-columns:1.15fr 1.25fr .9fr;gap:12px}
 .exdetail-facts small{white-space:nowrap}
-/* While you rest, Complete set stays reachable just above the timer. */
 body.no-tabbar .workout-swipe-surface{overflow:clip}   /* hidden would be a scroller, and the button could not hold */
-body.no-tabbar.resting .m1-act-go{position:sticky;bottom:calc(86px + var(--sab));z-index:2}
 /* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
    back to slides in underneath with a shade over it. The sliding page's own ground reaches the
    screen's edges (--eb-*: how far #app's padding and margins leave it short of them). */

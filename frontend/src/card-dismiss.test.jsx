@@ -92,17 +92,15 @@ describe('Home: the streak card and check-in', () => {
     useStore.setState(s => ({ S: { ...s.S, routines: [{ id: 'r1', name: 'Push', ex: [] }], workouts: [bench(todayISO())], homeMuscleSets: true, ...patch } }))
     return render(<Home />)
   }
-  it('the weekly-sets line opens Stats → Lifts and not the calendar; the card opens the calendar', () => {
+  it('the weekly-sets line opens Stats → Lifts and not the calendar', () => {
     const host = mount()
     act(() => host.querySelector('.wsets-home').click())
     expect(navSpy).toHaveBeenCalledWith('/stats?section=lifts')
     expect(calendarSheet).not.toHaveBeenCalled()
-    act(() => host.querySelector('.m1-streak').click())
-    expect(calendarSheet).toHaveBeenCalledTimes(1)
   })
   it('check-in opens from its text, a real button', () => {
     const host = mount()
-    const main = host.querySelector('.m1-checkin')
+    const main = host.querySelector('.td-checkin button')
     expect(nameOf(main)).toMatch(/^Check in/)
     act(() => main.click())
     expect(navSpy).toHaveBeenCalledWith('/checkin')

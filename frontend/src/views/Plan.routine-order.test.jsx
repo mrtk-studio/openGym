@@ -53,7 +53,8 @@ describe('routine order', () => {
     expect(host.querySelector('button[aria-label="Move down"]')).toBe(null)
     expect(handles()).toEqual([])
     expect(rows()[1].querySelector('.ss').textContent).toMatch(/^1 exercise/)
-    expect(rows()[1].querySelector('.m1-hero-side').textContent).toBe('Mo')
+    expect(rows()[1].querySelector('.plan-when').textContent).toBe('Mo')
+    expect(rows()[0].querySelector('.plan-when')).toBe(null)
   })
 
   it('Edit shows a handle and a delete button per row; tapping a row then opens nothing', () => {

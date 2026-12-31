@@ -2,7 +2,8 @@
 // to one line, or hidden, and moved up or down among its neighbours. Each page is one list.
 //
 // What is stored, with the rest of the profile (it syncs like any other setting):
-//   S.layout = { home: { order: [ids], hidden: [ids], folded: [ids] }, stats: { ... } }
+//   S.layout = { home: { order: [ids], hidden: [ids], folded: [ids], shown: [ids] }, stats: { ... } }
+// A card with `off` starts hidden, so Today stays short; `shown` holds the ones switched on.
 // Nothing stored means the page as it always was. An id the list does not know (a card from a
 // newer version, or one that was removed) is ignored, and a card that is not in `order` yet
 // (new in this version) keeps its built-in place, so an update never drops a card off the page.
@@ -22,13 +23,13 @@ export const PAGES = {
     // The food diary (docs/FORK_ARCHITECTURE.md): logged several times a day, so not at the bottom.
     { id: 'food', label: 'Food', needs: 'food' },
     { id: 'goals', label: 'Goals', needs: 'goals' },
-    { id: 'recap', label: 'Your week' },
-    { id: 'recovery', label: 'Recovery tips', needs: 'health' },
+    { id: 'recap', label: 'Your week', off: true },
+    { id: 'recovery', label: 'Recovery tips', needs: 'health', off: true },
     { id: 'deload', label: 'Deload week' },
-    { id: 'challenges', label: 'Challenges' },
+    { id: 'challenges', label: 'Challenges', off: true },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
-    { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
+    { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body', off: true },
   ],
   // One list too: the weigh-ins, the effort and the streak are tiles of Totals with a sheet behind.
   stats: [
@@ -75,20 +76,32 @@ export const GROUP_LABELS = { overview: 'Overview', body: 'Body', lifts: 'Lifts'
 
 const list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : [])
 
-/** The stored layout of a page, cleaned: three lists of known ids, never undefined. */
+/** The stored layout of a page, cleaned: four lists of known ids, never undefined. */
 export function layoutOf(S, page) {
   const known = new Set((PAGES[page] || []).map(c => c.id))
   const raw = (S && S.layout && S.layout[page]) || {}
   const only = v => [...new Set(list(v).filter(id => known.has(id)))]
   const hidden = only(raw.hidden)
   for (const c of PAGES[page] || []) if (c.legacy && S && S[c.legacy] === false && !hidden.includes(c.id)) hidden.push(c.id)
-  return { order: only(raw.order), hidden, folded: only(raw.folded).filter(id => !hidden.includes(id)) }
+  const order = only(raw.order)
+  // A page arranged before some cards started switched off keeps the ones it was drawn with. The ×
+  // on the Food row only puts that row away, so on its own it is not arranging.
+  const arranged = order.length || list(raw.folded).length || list(raw.hidden).some(id => id !== 'food')
+  const shown = raw.shown === undefined && arranged
+    ? (PAGES[page] || []).filter(c => c.off && !hidden.includes(c.id)).map(c => c.id)
+    : only(raw.shown).filter(id => !hidden.includes(id))
+  return { order, hidden, folded: only(raw.folded).filter(id => !hidden.includes(id)), shown }
+}
+
+const hiddenIds = (S, page) => {
+  const { hidden, folded, shown } = layoutOf(S, page)
+  const off = (PAGES[page] || []).filter(c => c.off && !shown.includes(c.id) && !folded.includes(c.id)).map(c => c.id)
+  return new Set([...hidden, ...off])
 }
 
 /** 'shown', 'folded' or 'hidden'. */
 export function cardState(S, page, id) {
-  const l = layoutOf(S, page)
-  return l.hidden.includes(id) ? 'hidden' : l.folded.includes(id) ? 'folded' : 'shown'
+  return hiddenIds(S, page).has(id) ? 'hidden' : layoutOf(S, page).folded.includes(id) ? 'folded' : 'shown'
 }
 
 /**
@@ -117,21 +130,21 @@ export function orderedCards(S, page) {
 /** The ids of `ids` (the cards a view can draw right now) in drawing order, hidden ones left out. */
 export function arrange(S, page, ids) {
   const have = new Set(ids)
-  const { hidden } = layoutOf(S, page)
-  return orderedCards(S, page).map(c => c.id).filter(id => have.has(id) && !hidden.includes(id))
+  const hidden = hiddenIds(S, page)
+  return orderedCards(S, page).map(c => c.id).filter(id => have.has(id) && !hidden.has(id))
 }
 
 /** True when every card of this part of the page is hidden: the part and its index entry go too. */
 export function groupHidden(S, page, group) {
-  const { hidden } = layoutOf(S, page)
+  const hidden = hiddenIds(S, page)
   const mine = (PAGES[page] || []).filter(c => groupOf(c, S) === group)
-  return mine.length > 0 && mine.every(c => hidden.includes(c.id))
+  return mine.length > 0 && mine.every(c => hidden.has(c.id))
 }
 
 /** True when the person changed anything on this page. */
 export function isCustom(S, page) {
   const l = layoutOf(S, page)
-  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && linksOff(S).length > 0)
+  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || l.shown.length > 0 || (page === 'stats' && linksOff(S).length > 0)
 }
 
 // The writers below change the draft `s` in place (useStore's update(s => …)).
@@ -173,7 +186,9 @@ export function setCardState(s, page, id, state) {
   const l = slot(s, page)
   l.hidden = l.hidden.filter(x => x !== id)
   l.folded = l.folded.filter(x => x !== id)
-  const legacy = (PAGES[page] || []).find(c => c.id === id)?.legacy
+  l.shown = l.shown.filter(x => x !== id)
+  const { legacy, off } = (PAGES[page] || []).find(c => c.id === id) || {}
+  if (off && state === 'shown') l.shown.push(id)
   if (legacy) s[legacy] = state !== 'hidden'
   else if (state === 'hidden') l.hidden.push(id)
   if (state === 'folded') l.folded.push(id)

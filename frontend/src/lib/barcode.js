@@ -51,6 +51,21 @@ function eanCheck(digits) {
 }
 export const eanValid = v => eanCheck(v.slice(0, -1)) === Number(v[v.length - 1])
 
+// UPC-E, the short code of small packages: six digits after a bar-first guard, whose parity says the
+// number system (0 or 1) and the check digit of the UPC-A it stands for.
+const UPCE_PARITY = ['GGGLLL', 'GGLGLL', 'GGLLGL', 'GGLLLG', 'GLGGLL', 'GLLGGL', 'GLLLGG', 'GLGLGL', 'GLGLLG', 'GLLGLG']
+const flip = p => p.replace(/./g, c => (c === 'L' ? 'G' : 'L'))
+
+/** The 12 digits of the UPC-A an 8-digit UPC-E stands for, or null when it is none. */
+export function expandUpce(v) {
+  const m = /^([01])(\d)(\d)(\d)(\d)(\d)(\d)(\d)$/.exec(v)
+  if (!m) return null
+  const [, ns, a, b, c, d, e, f, check] = m
+  const body = f <= '2' ? a + b + f + '0000' + c + d + e : f === '3' ? a + b + c + '00000' + d + e : f === '4' ? a + b + c + d + '00000' + e : a + b + c + d + e + '0000' + f
+  const upca = ns + body + check
+  return eanValid(upca) ? upca : null
+}
+
 /* ---------------------------------------------------------------- encoding -- */
 
 // Widths (alternating bar, space, starting with a bar) → modules, with a 10-module quiet zone
@@ -98,6 +113,11 @@ function eanWidths(value) {
   return ws
 }
 
+function upceWidths(value) {
+  const parity = value[0] === '0' ? UPCE_PARITY[value[7]] : flip(UPCE_PARITY[value[7]])
+  return [1, 1, 1, ...[...value.slice(1, 7)].flatMap((d, i) => widths(parity[i] === 'G' ? rev(EAN_L[d]) : EAN_L[d])), 1, 1, 1, 1, 1, 1]
+}
+
 // value + fmt → array of 1 (dark) / 0 (light) modules, or null when the value cannot be drawn in
 // that symbology. A card is only saved when this succeeds, so what we draw is what was scanned.
 export function encodeBars(value, fmt) {
@@ -109,6 +129,7 @@ export function encodeBars(value, fmt) {
   else if (fmt === 'ean13' && /^\d{13}$/.test(v) && eanValid(v)) ws = eanWidths(v)
   else if (fmt === 'ean8' && /^\d{8}$/.test(v) && eanValid(v)) ws = eanWidths(v)
   else if (fmt === 'upca' && /^\d{12}$/.test(v) && eanValid(v)) ws = eanWidths('0' + v)
+  else if (fmt === 'upce' && expandUpce(v)) ws = upceWidths(v)
   return ws && toModules(ws)
 }
 
@@ -231,6 +252,29 @@ function decodeEan(runs) {
   return null
 }
 
+function decodeUpce(runs) {
+  const len = 3 + 6 * 4 + 6
+  for (let i = 1; i + len <= runs.length; i += 2) {
+    const guard = runs.slice(i, i + 3)
+    const m = (guard[0] + guard[1] + guard[2]) / 3
+    if (guard.some(g => g > m * 1.8 || g < m * 0.5) || !quietBefore(runs, i, m)) continue
+    let digits = '', parity = ''
+    for (let k = 0, j = i + 3; k < 6; k++, j += 4) {
+      const d = nearest(runs.slice(j, j + 4), EAN_LGW, 7)
+      if (d < 0) break
+      digits += d % 10; parity += d < 10 ? 'L' : 'G'
+    }
+    if (digits.length !== 6) continue
+    // The left half of an EAN-13 looks the same up to here: only a UPC-E ends in six narrow runs and a margin.
+    const end = runs.slice(i + 27, i + 33)
+    if (end.some(g => g > m * 1.8 || g < m * 0.5) || !(runs[i + 33] >= 5 * m || i + 34 >= runs.length)) continue
+    const zero = UPCE_PARITY.indexOf(parity), one = UPCE_PARITY.indexOf(flip(parity))
+    const value = zero >= 0 ? '0' + digits + zero : one >= 0 ? '1' + digits + one : ''
+    if (expandUpce(value)) return { value, fmt: 'upce' }
+  }
+  return null
+}
+
 function decode39(runs) {
   const char = seg => {
     if (seg.length < 9) return null
@@ -303,4 +347,95 @@ export function decodeBarcodeImage(img) {
     seen[key] = true
   }
   return null
+}
+
+/* -------------------------------------------------------- products (EAN, UPC) -- */
+
+// The bars of one row from where it turns: between a light and the next dark extreme the edge is
+// where the brightness is halfway, to a fraction of a pixel. Follows light that falls off across a
+// package and bars gone grey from blur, which one threshold for the whole row does not.
+function edgesToRuns(lum, part) {
+  let lo = 255, hi = 0
+  for (const v of lum) { if (v < lo) lo = v; if (v > hi) hi = v }
+  const min = Math.max(14, (hi - lo) * part)
+  if (hi - lo < 30) return null
+  const turns = []                                 // alternating light and dark extremes
+  let top = 0, low = 0, dir = 0
+  for (let x = 1; x < lum.length; x++) {
+    if (lum[x] > lum[top]) top = x
+    if (lum[x] < lum[low]) low = x
+    if (dir >= 0 && lum[top] - lum[x] >= min) { turns.push({ x: top, dark: false }); dir = -1; low = x; top = x }
+    else if (dir <= 0 && lum[x] - lum[low] >= min) { turns.push({ x: low, dark: true }); dir = 1; top = x; low = x }
+    if (dir === 1) low = x
+    if (dir === -1) top = x
+  }
+  if (dir) turns.push(dir === 1 ? { x: top, dark: false } : { x: low, dark: true })
+  if (turns.length < 20) return null
+  const edges = []
+  for (let k = 1; k < turns.length; k++) {
+    const a = turns[k - 1], b = turns[k], mid = (lum[a.x] + lum[b.x]) / 2
+    let x = a.x
+    while (x < b.x && (a.dark ? lum[x + 1] < mid : lum[x + 1] > mid)) x++
+    const step = lum[x + 1] - lum[x]
+    edges.push(x + (step ? (mid - lum[x]) / step : 0.5))
+  }
+  const runs = edges.map((e, k) => e - (k ? edges[k - 1] : 0))
+  runs.push(lum.length - edges[edges.length - 1])
+  if (turns[0].dark) runs.unshift(0)               // the first run is light
+  if (runs.length % 2 === 0) runs.push(0)
+  return runs
+}
+
+// Against a camera that has not focused yet: what a point differs from its surroundings, doubled.
+function sharpened(lum, d) {
+  const at = x => lum[Math.min(lum.length - 1, Math.max(0, x))]
+  return lum.map((v, x) => v + 1.6 * (v - (at(x - d) + at(x + d)) / 2))
+}
+
+function productInRow(lum) {
+  // Coarse steps ignore grain, fine ones see bars that blur has nearly closed.
+  for (const [row, part] of [[lum, 0.18], [sharpened(lum, 2), 0.18], [sharpened(lum, 3), 0.18], [lum, 0.1], [sharpened(lum, 3), 0.1]]) {
+    const runs = edgesToRuns(row, part)
+    if (!runs) continue
+    for (const r of [runs, [...runs].reverse()]) {
+      const hit = decodeEan(r) || decodeUpce(r)
+      if (hit) return hit
+    }
+  }
+  return null
+}
+
+// The barcode of a product in { data (RGBA), width, height }, or null: across, then down, so a
+// package held sideways reads too. One wrong digit in ten passes the check digit, and what was
+// scanned is looked up without anyone reading it, so two lines have to agree.
+export function decodeProductImage(img, lines = 24) {
+  if (!img || !img.data || !img.width || !img.height) return null
+  const { data, width, height } = img
+  const read = (length, across, at) => {
+    const seen = new Set()
+    for (let r = 0; r < lines; r++) {
+      const off = Math.ceil(r / 2) * (r % 2 ? 1 : -1)
+      const line = Math.min(across - 2, Math.max(1, Math.round(across / 2 + off * across / (lines + 1))))
+      // Neighbouring lines together: grain evens out. Few of them for a tilted code, more for a dark one.
+      const reach = r % 2 ? 1 : 4
+      const lum = new Float32Array(length)
+      let n = 0
+      for (let k = -reach; k <= reach; k++) {
+        if (line + k < 0 || line + k >= across) continue
+        n++
+        for (let x = 0; x < length; x++) {
+          const i = at(x, line + k) * 4
+          lum[x] += (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000
+        }
+      }
+      for (let x = 0; x < length; x++) lum[x] /= n
+      const hit = productInRow(lum)
+      if (!hit) continue
+      if (seen.has(hit.value)) return hit
+      seen.add(hit.value)
+    }
+    return null
+  }
+  if (width < 3 || height < 3) return null
+  return read(width, height, (x, y) => y * width + x) || read(height, width, (y, x) => y * width + x)
 }

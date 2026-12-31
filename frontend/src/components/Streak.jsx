@@ -80,21 +80,6 @@ export function Medal ({ tier = 'gold', className = '' }) {
   </svg>
 }
 
-/**
- * The party's burst: a dozen bits of confetti flying out of the icon, gone within a second
- * (index.css .burst). Decorative; the caller leaves it out with reduced motion.
- */
-const BURST = 12
-export function Burst () {
-  return <span className="burst" aria-hidden="true">
-    {Array.from({ length: BURST }, (_, i) => {
-      const a = (i / BURST) * Math.PI * 2 + (i % 2 ? 0.22 : -0.12)
-      const d = [30, 23, 17][i % 3]
-      return <i key={i} style={{ '--dx': Math.round(Math.cos(a) * d) + 'px', '--dy': Math.round(Math.sin(a) * d) + 'px', '--rot': ((i * 67) % 240 - 120) + 'deg', animationDelay: (i % 4) * 30 + 'ms' }} />
-    })}
-  </span>
-}
-
 /** A chosen flame or freeze: an openGym icon in its own colour, or the emoji itself. */
 function OwnSymbol ({ own, cls, style }) {
   return <span className={cls + ' own-' + own.k} style={style} aria-hidden="true">
@@ -295,8 +280,8 @@ export function ExcusedWeeks ({ excused, left }) {
 export const PARTY_MS = 7000
 
 /**
- * A party banner, the streak's and the challenges': the icon popping in with its burst, one line,
- * tap anywhere on it to close. It sits in the card's flow, never over anything, and one short buzz
+ * A week done or a badge, the streak's and the challenges': a small icon and one line, as quiet as
+ * the rows around it. Tap anywhere on it to close. It sits in the card's flow, never over anything, and one short buzz
  * on the phone goes with it (lib/sound.js vibrate; Settings → Vibrate turns it off).
  */
 export function PartyBanner ({ text, icon, className = '', onClose, children }) {
@@ -309,8 +294,7 @@ export function PartyBanner ({ text, icon, className = '', onClose, children }) 
       onClick={onClose} aria-label={text}>
       {children}
       <span className="streak-party-icon" aria-hidden="true">
-        <span className="streak-party-art">{icon}</span>
-        {!still && <span className="sparks"><Burst /></span>}
+        {icon}
       </span>
       <span className="streak-party-text">{text}</span>
     </button>
@@ -341,7 +325,7 @@ export function StreakParty ({ S, info, tally }) {
   if (!party) return null
   const text = party.kind === 'badge'
     ? t('{0} weeks in a row. New badge!', party.weeks)
-    : t('Week done. The flame lives on.')
+    : t('{0} week streak', party.weeks)
   const tier = TIERS[STREAK_BADGES.indexOf(party.weeks)] || 'gold'
   return <PartyBanner text={text} className={party.kind === 'badge' ? 'is-badge' : 'is-week'} onClose={() => setParty(null)}
     icon={party.kind === 'badge' ? <Medal tier={tier} /> : <StreakFlame />}>

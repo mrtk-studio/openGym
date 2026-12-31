@@ -55,7 +55,7 @@ const rows = (e = 0) => useStore.getState().S.active.entries[e].sets
 const work = () => useUI.getState().work
 const rest = () => useUI.getState().timer
 const key = k => act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) })
-const startBtn = () => container.querySelector('.setgo[aria-label$="Start set"]')
+const startBtn = () => container.querySelector('[data-dock="hold"]')
 
 describe('F1: backfill never starts a live work timer', () => {
   it('live: a timed row still exposes Start set, and it still runs the work timer', () => {
@@ -65,16 +65,16 @@ describe('F1: backfill never starts a live work timer', () => {
     expect(work()).toBeTruthy()
     expect(work().owner.idx).toBe(0)
   })
-  it('backfill: no Start set in the grid, and nothing in Cards offers one', () => {
+  it('backfill: Cards offers the set to complete, not a hold to start', () => {
     mount([entry(BENCH, timedRows(false, false), { target: TIMED })], { backfill: true })
     expect(startBtn()).toBeNull()
-    expect(container.querySelector('.m1-act-go')).toBeNull()
+    expect(container.querySelector('[data-dock]').textContent).toBe('Complete set')
   })
   it('backfill: the timed values stay editable and the row logs by hand, with no work or rest timer', () => {
     mount([entry(BENCH, timedRows(false, false), { target: TIMED })], { backfill: true })
-    const secs = container.querySelector('.xb-sets input[aria-label^="Seconds"], .xb-sets input[inputmode="numeric"]')
+    const secs = container.querySelector('.wk-panel input[aria-label*="Seconds"]')
     expect(secs).toBeTruthy()
-    tap(all('[role="checkbox"]')[0])
+    tap(container.querySelector('[data-dock]'))
     expect(rows().map(s => s.done)).toEqual([true, false])
     expect(rows()[0].sec).toBe(30)
     expect(work()).toBeNull()
@@ -113,8 +113,8 @@ describe('F1: backfill never starts a live work timer', () => {
   })
 })
 
-describe('F3: grid fields and ± buttons say which set and column they are', () => {
-  const inputs = () => all('.xb-sets .stp input')
+describe('F3: number fields and ± buttons say which set and column they are', () => {
+  const inputs = () => all('.wk-sets .stp input')
   const labelOf = el => el.getAttribute('aria-label')
   const describedBy = btn => container.querySelector('#' + CSS.escape(btn.getAttribute('aria-describedby')))?.textContent
   afterEach(async () => { await setLang('en') })
@@ -122,13 +122,15 @@ describe('F3: grid fields and ± buttons say which set and column they are', () 
   it('English: weight and reps inputs are named by set number and column', () => {
     mount([entry(BENCH, [row(), row()])])
     const names = inputs().map(labelOf)
-    expect(names).toEqual(expect.arrayContaining(['Set 1: Weight (kg)', 'Set 1: Reps', 'Set 2: Weight (kg)', 'Set 2: Reps']))
+    tap(all('.wk-line')[0])
+    names.push(...inputs().map(labelOf))
+    expect(names).toEqual(['Set 1: Weight (kg)', 'Set 1: Reps', 'Set 2: Weight (kg)', 'Set 2: Reps'])
     expect(names.every(Boolean)).toBe(true)
   })
   it('English: ± say which set and column they step', () => {
     mount([entry(BENCH, [row(), row()])])
-    const names = all('.xb-sets .stp button').map(labelOf)
-    expect(names).toEqual(expect.arrayContaining(['Set 1: Weight (kg): Increase', 'Set 2: Reps: Decrease']))
+    const names = all('.wk-sets .stp button').map(labelOf)
+    expect(names).toEqual(expect.arrayContaining(['Set 1: Weight (kg): Increase', 'Set 1: Reps: Decrease']))
     expect(names.every(Boolean)).toBe(true)
   })
   it('English: an assistance machine says assistance', () => {
@@ -139,12 +141,12 @@ describe('F3: grid fields and ± buttons say which set and column they are', () 
     await setLang('fr')
     mount([entry(BENCH, [row(), row()])])
     const names = inputs().map(labelOf)
-    expect(names).toEqual(expect.arrayContaining(['Série 2 : Poids (kg)', 'Série 2 : Reps']))
+    expect(names).toEqual(expect.arrayContaining(['Série 1 : Poids (kg)', 'Série 1 : Reps']))
     expect(names.some(n => /\bSet\b|Weight/.test(n))).toBe(false)
   })
   it('naming the fields changes nothing a person sees or the data', () => {
     mount([entry(BENCH, [row(), row()])])
-    tap(all('.xb-sets button[aria-label$="Increase"]')[0])
+    tap(all('.wk-sets button[aria-label$="Increase"]')[0])
     expect(rows()[0].w).toBeGreaterThan(60)
   })
 })

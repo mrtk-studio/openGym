@@ -1,3 +1,4 @@
+import { contradicts, setGoalWeight } from './lib/weight-goal.ts'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -975,19 +976,22 @@ function GoalSheet({ close }) {
   const st = S()
   const bw = lastBW(st)
   const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
+  const range = contradicts(st, Math.round((v || 0) * 10) / 10)
   return <>
     <h3>{t('Target weight')}</h3>
     <div className="muted small">{t('Your goal is drawn as a line through the weight charts, and gains/losses are colored by whether they move toward it.')}</div>
     <WeightInput value={v} setValue={setV} unit={st.unit} />
+    {/* the weekly range is what the food target goes by, so it does not change unseen */}
+    {range && <div className="muted small" style={{ marginTop: 10 }}>{t(range.dir === 'lose' ? 'Your weekly range changes to losing {0} to {1} a week, to match this goal.' : 'Your weekly range changes to gaining {0} to {1} a week, to match this goal.', fmtNum(range.lo), fmtNum(range.hi) + ' ' + st.unit)}</div>}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={() => {
       const n = Math.round((v || 0) * 10) / 10
       if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
       if (bwTooHeavy(n, st.unit)) return
-      update(s => { s.targetW = n }); close()
+      update(s => setGoalWeight(s, n, todayISO())); close()
       const b = lastBW(S()); toast(t('Goal set: {0}', fmtNum(n) + ' ' + st.unit) + (b ? ' (' + t('{0} to go', fmtNum(Math.abs(n - b.w))) + ')' : ''))
     }}>{t('Save goal')}</Button>
-    {st.targetW && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { update(s => { s.targetW = null }); close(); toast(t('Goal removed')) }}>{t('Remove goal')}</Button></>}
+    {st.targetW && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { update(s => setGoalWeight(s, null, todayISO())); close(); toast(t('Goal removed')) }}>{t('Remove goal')}</Button></>}
   </>
 }
 export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} />)

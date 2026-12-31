@@ -327,17 +327,21 @@ describe('Plan — someone else’s queue, and a broken one', () => {
 })
 
 describe('Plan — Schedule extras', () => {
-  it('leads with today: its routine opens the editor, and the week’s dots are there', () => {
+  it('leads with the week, then today as one row that opens its routine', () => {
     mount({ week: { [new Date().getDay()]: ['c'] } })
-    expect(host.querySelector('.m1-hero-title').textContent).toBe('C')
-    click(byLabel('Open routine'))
+    const today = host.querySelector('.plan-today .td-row')
+    expect(today.querySelector('.td-row-l').textContent).toBe('Today')
+    expect(today.querySelector('.td-row-v').textContent).toMatch(/^C\d+ exercises?$/)
+    // the exercises themselves are Today's to list, not Plan's to repeat
+    expect(host.querySelector('.td-ex, .m1-strip')).toBe(null)
+    click(today)
     expect(mocks.nav).toHaveBeenCalledWith('/plan/r/c')
-    expect(host.querySelectorAll('.m1-tile-week .wday').length).toBe(7)
+    expect(host.querySelectorAll('.td-week .wday').length).toBe(7)
   })
 
-  it('has no card for today on a rest day', () => {
+  it('has no row for today on a rest day', () => {
     mount({ routines: [], week: {} })
-    expect(host.querySelector('.m1-hero')).toBe(null)
+    expect(host.querySelector('.plan-today')).toBe(null)
   })
 
   it('switches to Routines and remembers it for next time', () => {

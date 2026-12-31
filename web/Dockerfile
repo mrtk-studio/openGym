@@ -18,6 +18,7 @@ COPY frontend/package.json frontend/package-lock.json* ./
 # break it (@capacitor/assets' sharp download once timed out on the shared runners; the icon
 # tool is now run with npx, docs/MOBILE.md, and not installed here).
 RUN npm ci --ignore-scripts
+COPY api/food-products.js /app/api/
 COPY api/coach/core/ /app/api/coach/core/
 COPY frontend/ ./
 # Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every

@@ -111,7 +111,7 @@ describe('a streak that ran through a gap', () => {
 describe('Home party', () => {
   const Party = ({ inf }) => { const S = useStore(s => s.S); return <StreakParty S={S} info={inf} tally={{ done: 2, planned: 0 }} /> }
 
-  it('celebrates the top badge once, with its tier, a burst and one buzz', () => {
+  it('says the top badge once, with its medal and one buzz, and no confetti', () => {
     const buzz = vi.fn()
     setNativeBuzzer(buzz)
     const el = render(<Party inf={info()} />)
@@ -121,22 +121,21 @@ describe('Home party', () => {
     expect(party.parentElement.getAttribute('role')).toBe('status')
     expect(party.getAttribute('role')).toBeNull()
     expect(party.querySelector('.medal-silver')).toBeTruthy()
-    expect(party.querySelectorAll('.burst i')).toHaveLength(12)
+    expect(party.querySelector('.burst')).toBeNull()
     expect(buzz).toHaveBeenCalledTimes(1)
     expect(useStore.getState().S.streakSeen).toEqual({ badge: 12, wk: '2026-10-26' })
     act(() => party.click())
     expect(el.querySelector('.streak-party')).toBeNull()
   })
 
-  it('says a week done with the flame, and stays still with reduced motion', () => {
+  it('says a week done as the plain streak count, still with reduced motion', () => {
     matches = true
     useStore.getState().update(s => { s.streakSeen = { badge: 12, wk: null } })
     const el = render(<Party inf={info()} />)
     const party = el.querySelector('.streak-party')
-    expect(party.textContent).toContain('Week done. The flame lives on.')
+    expect(party.querySelector('.streak-party-text').textContent).toMatch(/^\d+ week streak$/)
     expect(party.querySelector('svg.flame')).toBeTruthy()
     expect(party.classList.contains('still')).toBe(true)
-    expect(party.querySelector('.burst')).toBeNull()
   })
 
   it('never celebrates in the app tour', () => {

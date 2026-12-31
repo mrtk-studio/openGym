@@ -38,14 +38,14 @@ const links = () => [...host.querySelectorAll('[data-stats-links] .lrow-t')].map
 describe('Stats follows the modules', () => {
   it('Everything: the streak, weight and effort tiles, and the links', () => {
     mount(undefined)
-    expect(tiles()).toEqual(['Week streak', 'This month', 'Body weight', 'Effort', 'Lifted in total'])
+    expect(tiles()).toEqual(['Week streak', 'This month', 'Volume', 'Body weight', 'Effort', 'Lifted in total'])
     expect(heads()).toContain('More')
     expect(links()).toContain('Body measurements')
   })
 
   it('Just training: no weight, no streak and none of their links; Effort stays', () => {
     mount(presetModules('training'))
-    expect(tiles()).toEqual(['Workouts', 'This month', 'Effort', 'Lifted in total'])
+    expect(tiles()).toEqual(['Workouts', 'This month', 'Volume', 'Effort', 'Lifted in total'])
     expect(links()).toEqual(['Structural balance', 'Journal', 'Tools'])
   })
 
