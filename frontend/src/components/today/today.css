@@ -1,0 +1,46 @@
+/* Today as one list (views/Home.jsx): a title, the week, the exercises, then one fact per line.
+   No cards: hairlines part the rows, and the canvas is the only surface. Action Red marks today,
+   the exercise you are on and the one main button. */
+.td-head{padding:8px 0 24px}
+.td-title{margin:0;font-family:var(--font-title);font-size:2.125rem;font-weight:600;letter-spacing:-.015em;line-height:1.12;color:var(--m1-text);overflow-wrap:anywhere}
+.td-title.long{font-size:1.625rem;line-height:1.2}
+.td-title span{display:block}
+.td-detail{margin:6px 0 0;font-size:1rem;line-height:1.4;color:var(--m1-muted);overflow-wrap:anywhere}
+.td-detail:empty{display:none}
+
+.td-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;width:100%;min-height:56px;padding:12px 0;border-top:var(--hair) solid var(--sep-op);text-align:start;font-size:1rem;line-height:1.35;color:var(--m1-text)}
+button.td-row{transition:opacity var(--fast) var(--ease)}
+button.td-row:active{opacity:.6}
+.td-row-l{min-width:0;overflow-wrap:anywhere}
+.td-row-v{display:flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:0.9375rem;color:var(--m1-muted);font-variant-numeric:tabular-nums;text-align:end}
+.td-row-v small{display:block;margin-top:2px;font-size:0.875rem}
+.td-row .chev{flex:none;color:var(--m1-muted)}
+.td-row.td-more{color:var(--m1-muted);font-size:0.9375rem}
+
+/* The exercises. The catalogue art is drawn on white and stays on a white tile in both themes. */
+.td-ex{list-style:none;margin:0;padding:0}
+.td-ex .td-row{flex-wrap:nowrap;justify-content:flex-start;gap:14px;padding:10px 0}
+.td-ex .thumb{flex:none;width:48px;height:48px;border-radius:12px}
+.td-ex-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.td-ex-t>:first-child{display:inline-block;min-width:0;overflow-wrap:anywhere}
+.td-ex-s{font-size:0.9375rem;color:var(--m1-muted);font-variant-numeric:tabular-nums}
+.td-ex .now .td-ex-s{font-weight:500;color:var(--m1-action-text)}
+
+/* The week: a check is trained, the red ring is today, dashes are planned. */
+.td-week{padding-bottom:16px}
+.td-week .week{gap:0}
+.td-week .wday{padding:4px 0;border-radius:14px;cursor:pointer}
+.td-week .wday .lbl{font-size:0.75rem;font-weight:400;text-transform:none;color:var(--m1-muted)}
+.td-week .wday.today .lbl{color:var(--m1-text)}
+.td-day{display:grid;place-items:center;width:36px;height:36px;margin:6px auto 0;box-sizing:border-box;border-radius:50%;font-size:0.875rem;color:var(--m1-muted);font-variant-numeric:tabular-nums}
+.td-day:is(.plan,.ovr){border:1px dashed var(--m1-muted)}
+.td-day.noted{border:1px solid var(--m1-muted)}
+.td-day.done{background:var(--m1-text);color:var(--m1-canvas)}
+.wday.today .td-day{border:2px solid var(--m1-action);color:var(--m1-text)}
+.wday.today .td-day.done{border:0;color:var(--m1-canvas);box-shadow:0 0 0 2px var(--m1-canvas),0 0 0 4px var(--m1-action)}
+.td-week .m1-week-top{margin-top:12px;min-height:44px}
+.td-week .m1-week-nav{margin:0;margin-inline-end:-12px}
+.td-week .m1-week-nav button{width:44px}
+.td-week .m1-week-note{margin-top:0}
+@media (max-width:340px){.td-day{width:32px;height:32px}}
+@media (prefers-reduced-motion:reduce){button.td-row{transition:none}}

@@ -14,17 +14,11 @@
 .fd-alt,.fd-repeat{background:var(--m1-surface-2);color:var(--m1-text)}
 
 /* Today */
-.fd-intro{display:flex;align-items:center;padding-inline-end:4px}
-.fd-intro .m1-row{flex:1;min-width:0}
+.fd-intro{display:flex;align-items:center;border-top:var(--hair) solid var(--sep-op)}
+:is(.fd-intro,.fd-today) .td-row{flex:1;min-width:0;border:0}
 .fd-intro .chev{margin-inline-start:0}
-.m1-tile.fd-today{margin:var(--m1-card-gap) 0 0}
-.fd-open{display:block;width:100%;text-align:start}
-.fd-today-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.fd-today-h h2{margin:0;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
-.fd-today-h .chev{color:var(--m1-muted)}
-.fd-open .fd-big{display:block}
-.fd-sub{display:block;margin-top:6px;font-size:0.875rem;color:var(--m1-muted)}
-.fd-today .fd-pill{margin-top:14px}
+.fd-today{display:flex;align-items:center;gap:4px;border-top:var(--hair) solid var(--sep-op)}
+.fd-today .fd-round{color:var(--m1-text)}
 
 /* The day */
 .fd-page{padding-bottom:76px}
