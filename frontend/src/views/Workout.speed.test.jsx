@@ -19,7 +19,7 @@ function mount(settings = {}) {
   if (root) unmount()
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
   S.active = {
-    id: 'speed-test', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Cardio', bw: null, cur: 0,
+    id: 'speed-test', d: '2026-09-23', start: Date.now(), workoutView: 'list', routineId: null, name: 'Cardio', bw: null, cur: 0,
     entries: [{ id: BIKE, target: { sets: 1, min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }],
   }
   useStore.setState({ S, user: null })

@@ -98,9 +98,13 @@ export default function RestTimer() {
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
-  const on = countIn || work || timer
+  // On the workout's Cards the rest takes the main button's place (WorkoutDock). A rest before a hold
+  // that starts by itself keeps this bar, for its Stop auto.
+  const dock = useUI(s => s.dock)
+  const docked = !!dock && !(timer?.autoNext && dock !== 'edit')
+  const on = countIn || work || (docked ? null : timer)
   const actsRef = useRef(null)
-  const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
+  const skipFits = useSkipFits(actsRef, [!!on && !work, t('Skip'), t('Dismiss')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
   useEffect(() => {

@@ -53,16 +53,10 @@ const before = (a, b) => !!(container.querySelector(a).compareDocumentPosition(c
 const hist = { workouts: [{ id: 'w', d: '2026-09-16', start: Date.parse('2026-09-16T18:00:00'), entries: [{ id: BENCH, target: { mode: 'reps' }, sets: [{ w: 215, r: 8, done: true }] }] }] }
 
 describe('Cards: the DOM reads in the order the screen does', () => {
-  it('name, current set, last time, action, then the sets, then the tags — no CSS order needed', () => {
+  it('name, then the sets, then add a set, what comes next, and the main button last', () => {
     mount([entry(BENCH, [row(), row()]), entry(SQUAT, [row()])], {}, hist)
-    const chain = ['.xb-name', '.m1-cur', '.m1-act-vals', '.m1-lt', '.m1-act-go', '.xb-sets', '.xb-tags']
+    const chain = ['.xb-name', '.wk-ref', '.wk-fields', '.wk-line', '.wk-add', '.wk-next', '.wk-end', '[data-dock]']
     for (let i = 0; i < chain.length - 1; i++) expect(before(chain[i], chain[i + 1]), chain[i] + ' before ' + chain[i + 1]).toBe(true)
-  })
-  it('Tab meets the controls top to bottom: the action’s buttons before the grid’s, the progression line after it', () => {
-    mount([entry(BENCH, [row(), row()])], {}, hist)
-    expect(before('.m1-act-go', '.xb-sets')).toBe(true)
-    expect(before('.m1-act-vals', '.refline')).toBe(true)
-    expect(before('.refline', '.m1-act-go')).toBe(true)
   })
   it('List and Compact keep their old order (tags first)', () => {
     mount([entry(BENCH, [row()])], { workoutView: 'list' })
@@ -72,10 +66,10 @@ describe('Cards: the DOM reads in the order the screen does', () => {
 })
 
 describe('assistance is not a weight', () => {
-  it('the sets grid heads an assistance machine’s load as assistance, in Cards', () => {
+  it('an assistance machine’s load reads as assistance, in Cards', () => {
     mount([entry(ASSISTED, [row(false, { w: 20 })], { target: { mode: 'reps', reps: 8, weight: 20 } })])
-    expect(container.querySelector('.sethead .w-sp').textContent).toBe('Assistance (kg)')
-    expect(container.querySelector('.m1-act-fl').textContent).toBe('Assistance (kg)')
+    expect(container.querySelector('.wk-unit').textContent).toBe('Assistance (kg)')
+    expect(container.querySelector('.wk-panel input').getAttribute('aria-label')).toBe('Set 1: Assistance (kg)')
   })
   it('and in Focus', () => {
     mount([entry(ASSISTED, [row(false, { w: 20 })], { target: { mode: 'reps', reps: 8, weight: 20 } })], { workoutView: 'focus' })
@@ -83,8 +77,8 @@ describe('assistance is not a weight', () => {
   })
   it('an ordinary exercise still says weight, and the stored value is untouched', () => {
     mount([entry(BENCH, [row()])])
-    expect(container.querySelector('.sethead .w-sp').textContent).toBe('Weight (kg)')
-    tap(container.querySelector('.m1-act button[aria-label="Increase: Weight (kg)"]'))
+    expect(container.querySelector('.wk-panel input').getAttribute('aria-label')).toBe('Set 1: Weight (kg)')
+    tap(container.querySelector('.wk-panel button[aria-label="Set 1: Weight (kg): Increase"]'))
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBeGreaterThan(60)
   })
 })

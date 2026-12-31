@@ -32,7 +32,7 @@ afterEach(() => {
 
 function mount(entries, patch = {}) {
   const S = clone(DEF)
-  S.unit = 'kg'
+  S.unit = 'kg'; S.workoutView = 'list'
   Object.assign(S, patch)
   S.active = { id: 'vol-test', d: '2026-10-23', start: Date.now(), routineId: null, name: 'Push', bw: null, cur: 0, entries, workoutView: S.workoutView }
   useStore.setState({ S, user: null })
@@ -44,12 +44,18 @@ function mount(entries, patch = {}) {
 const shown = () => container.querySelector('.whdr [data-session-volume]')?.textContent ?? null
 
 describe('session volume in the workout header', () => {
-  for (const view of ['cards', 'list', 'compact', 'focus']) {
+  for (const view of ['list', 'compact', 'focus']) {
     it(`shows the work done so far in ${view}`, () => {
       mount([entry(BENCH, [warm(40, 5, true), work(60, 5, true), work(60, 5, false)])], { workoutView: view })
       expect(shown()).toBe('300 kg')
     })
   }
+
+  it('is not in the header in Cards, which keeps to where you are and the time', () => {
+    mount([entry(BENCH, [work(60, 5, true), work(60, 5, false)])], { workoutView: 'cards' })
+    expect(shown()).toBeNull()
+    expect(container.querySelector('.whdr .wprog')).toBeNull()
+  })
 
   it('is there before the first set, and follows each tick', () => {
     mount([entry(BENCH, [work(60, 5, false), work(60, 5, false)])])
