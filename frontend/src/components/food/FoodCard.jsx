@@ -10,7 +10,8 @@ import { setCardState } from '../../lib/page-layout.js'
 import { useStore } from '../../store/useStore.js'
 import Icon from '../Icon.jsx'
 import { addFoodSheet } from './FoodSheets.jsx'
-import { RoundButton, undoToast, useFoodWords, valueName } from './parts.jsx'
+import { RoundButton, undoToast } from '../entry-parts.jsx'
+import { useFoodWords, valueName } from './parts.jsx'
 
 const show = state => useStore.getState().update(s => { setCardState(s, 'home', 'food', state) })
 

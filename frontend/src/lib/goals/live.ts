@@ -3,7 +3,8 @@
 import { create } from 'zustand'
 import { api } from '../api.js'
 import { todayISO } from '../format.js'
-import { isOn } from '../modules.js'
+import { t } from '../i18n.js'
+import { isOn, moduleBuilt } from '../modules.js'
 import type { Command, World } from './types.ts'
 
 export type NewCommand = Command extends infer C ? (C extends Command ? Omit<C, 'id' | 'today'> : never) : never
@@ -33,7 +34,10 @@ const PREFIX = 'gym_goals:'
 const LOOK_MS = 15000
 const EMPTY: GoalsState = { ready: false, world: null, me: null, asOf: null, offline: false, opened: false }
 
-const newId = () => {
+/** Goals are nobody's training data: a reset or an imported backup leaves them, and its question says so. */
+export const goalsStay = (user: unknown) => (user && moduleBuilt('goals') ? ' ' + t('Your goals stay.') : '')
+
+export const newId = () => {
   if (crypto.randomUUID) return crypto.randomUUID()
   const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
@@ -43,7 +47,7 @@ const isWorld = (x: unknown): x is World => {
   return !!w && typeof w === 'object' && [w.goals, w.reviews, w.people].every(Array.isArray)
 }
 
-export function createGoals({ api: call, session, storage, now = Date.now }: Deps) {
+export function createGoals({ api: call, session, storage, now = () => Date.now() }: Deps) {
   const use = create<GoalsState>(() => EMPTY)
   let owner: string | null = null
   let looked = -Infinity

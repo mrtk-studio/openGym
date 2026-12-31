@@ -11,7 +11,8 @@ import { t, tn } from '../../lib/i18n.js'
 import { useUI } from '../../store/useUI.js'
 import Icon from '../Icon.jsx'
 import { SearchField } from '../ui.jsx'
-import { Field, FoodLines, mealName, mealOptions, Pills, RoundButton, undoToast, useCatalogue, useFoodWords, valueName } from './parts.jsx'
+import { Field, Pills, RoundButton, undoToast } from '../entry-parts.jsx'
+import { FoodLines, mealName, mealOptions, useCatalogue, useFoodWords, valueName } from './parts.jsx'
 
 const open = render => useUI.getState().openSheet(render)
 const NO_FOODS = []

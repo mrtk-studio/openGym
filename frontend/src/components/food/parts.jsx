@@ -1,11 +1,9 @@
 // The small pieces of the food diary's screens. They draw what they are given; the diary itself is
 // lib/food.
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { loadCatalogue } from '../../lib/food/catalogue.ts'
 import { amountText, nameIn, unitText } from '../../lib/food/diary.ts'
 import { baseLang, dateLocale, getLang, t, useLang } from '../../lib/i18n.js'
-import { useUI } from '../../store/useUI.js'
-import Icon from '../Icon.jsx'
 import './food.css'
 
 export const mealName = id => ({ breakfast: t('Breakfast'), lunch: t('Lunch'), dinner: t('Dinner'), snacks: t('Snacks') })[id]
@@ -49,39 +47,7 @@ export function useCatalogue() {
   return useMemo(() => ({ ...state, retry: () => { set({ list: null, failed: false }); again(n => n + 1) } }), [state])
 }
 
-export function undoToast(msg, undo) {
-  // The keyboard would hide it, and there is nothing left to type.
-  document.activeElement?.blur?.()
-  useUI.getState().toast(msg, { action: t('Undo'), onAction: undo })
-}
-
-export function Field({ label, value, onChange, suffix, inputMode = 'text', error, ...rest }) {
-  const id = useId()
-  return <div className="fd-field">
-    <label htmlFor={id}>{label}</label>
-    <div className="fd-input">
-      <input id={id} value={value} onChange={e => onChange(e.target.value)} inputMode={inputMode} autoComplete="off"
-        aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-e' : undefined} {...rest} />
-      {suffix && <span>{suffix}</span>}
-    </div>
-    {error && <p id={id + '-e'} className="fd-err">{error}</p>}
-  </div>
-}
-
-/** A short set of choices, one picked. */
-export function Pills({ label, options, value, onChange }) {
-  return <div role="group" aria-label={label} className="fd-field">
-    <p aria-hidden="true">{label}</p>
-    <div className="fd-pills">
-      {options.map(o => <button key={o.id} type="button" className={'fd-pill' + (o.id === value ? ' on' : '')} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>)}
-    </div>
-  </div>
-}
-
 export const mealOptions = meals => meals.map(id => ({ id, label: mealName(id) }))
-
-export const RoundButton = ({ icon, label, className = '', ...rest }) =>
-  <button type="button" className={'fd-round ' + className} aria-label={label} {...rest}><Icon name={icon} /></button>
 
 /** Foods listed with their amount and calories, and whatever stands before each. */
 export function FoodLines({ items, children }) {
