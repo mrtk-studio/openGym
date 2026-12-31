@@ -56,6 +56,10 @@ describe('sign-in', () => {
       expect([r.status, r.body.code, r.set.length]).toEqual([401, 'bad-credentials', 0])
     }
   })
+  it('does not call the password wrong when the backend refuses for another reason', async () => {
+    be.signIn = async () => { throw new BackendError(422, 'email_provider_disabled') }
+    expect((await call('POST', '/api/login/password', { body: { name: 'a@x.test', password: 'correct horse' } })).status).toBe(503)
+  })
   it('turns away an account that is not a member, and ends its session', async () => {
     const r = await call('POST', '/api/login/password', { body: { name: 'c@x.test', password: 'no member here' } })
     expect([r.status, r.body.code, r.set.length]).toEqual([403, 'disabled', 0])

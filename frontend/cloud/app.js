@@ -131,7 +131,7 @@ export function createApp({ backend, now = Date.now }) {
       if (!email.includes('@') || typeof body.password !== 'string' || !body.password) throw wrong
       let s
       try { s = await backend.signIn(email, body.password) }
-      catch (e) { if (e.status === 429 || e.status === 503) throw e; throw wrong }
+      catch (e) { throw e.code === 'invalid_credentials' ? wrong : e }
       const me = await backend.me(s.access)
       if (!me?.id) {
         await backend.signOut(s.access, 'local').catch(() => {})
@@ -157,7 +157,7 @@ export function createApp({ backend, now = Date.now }) {
       if (typeof body.current !== 'string' || !body.current) throw wrong
       let s
       try { s = await backend.signIn(me.email, body.current) }
-      catch (e) { if (e.status === 429 || e.status === 503) throw e; throw wrong }
+      catch (e) { throw e.code === 'invalid_credentials' ? wrong : e }
       try { await backend.setPassword(s.access, body.next) }
       catch (e) {
         await backend.signOut(s.access, 'local').catch(() => {})

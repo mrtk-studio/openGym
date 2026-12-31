@@ -26,7 +26,8 @@ videos stay on the device they were added on; back them up from Settings.
 ## Setting it up
 
 1. Run `frontend/cloud/schema.sql` in the backend's SQL editor. It can be run again.
-2. Switch new sign-ups off in the backend's authentication settings, and add each person there.
+2. In the backend's authentication settings, switch e-mail and password sign-in on and new
+   sign-ups off, then add each person there.
 3. Make them members:
 
    ```sql
