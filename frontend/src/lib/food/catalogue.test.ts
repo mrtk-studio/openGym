@@ -56,3 +56,9 @@ describe('food search', () => {
     expect((performance.now() - t) / 5).toBeLessThan(120)
   })
 })
+
+it('never starts a food at a whole pie or loaf, and still offers it', () => {
+  expect(all.filter(x => (x.food.start.unit?.g ?? 0) > 400 && x.food.start.unit?.en !== '250 ml').map(x => x.food.name)).toEqual([])
+  const pie = all.find(x => x.food.name.startsWith('Pie, ') && x.food.units.some(u => u.g > 400))!.food
+  expect(pie.start.q * (pie.start.unit?.g ?? 1)).toBeLessThanOrEqual(400)
+})

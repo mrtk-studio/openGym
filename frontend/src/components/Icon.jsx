@@ -182,6 +182,8 @@ const P = {
   // per side: one line down the middle, an arrow out to each side
   sides: <><path d="M12 3.6v16.8" /><path d="M8.6 8.4 5.2 12l3.4 3.6M15.4 8.4l3.4 3.6-3.4 3.6" /></>,
   hourglass: <path d="M6.8 3.8h10.4M6.8 20.2h10.4M8 3.8v2.6c0 2.2 4 3.6 4 5.6s-4 3.4-4 5.6v2.6M16 3.8v2.6c0 2.2-4 3.6-4 5.6s4 3.4 4 5.6v2.6" />,
+  // the food diary: a fork and a knife
+  food: <><path d="M5.4 3.8v4.6a2.6 2.6 0 0 0 5.2 0V3.8M8 3.8v16.4" /><path d="M16 20.2V3.8c2 .9 3 3.2 3 6.2 0 2.2-1 3.6-3 3.6" /></>,
   // effort per set (RIR / RPE)
   gauge: <><path d="M4.2 16.6a8 8 0 1 1 15.6 0" /><path d="m12 14.4 3.6-4.6" /><circle cx="12" cy="14.6" r="1.2" /></>,
   // don't count for progression, and a deload routine (pause is only for pausing)

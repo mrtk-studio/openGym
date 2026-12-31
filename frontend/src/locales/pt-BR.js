@@ -4473,4 +4473,6 @@ export const PT_BR_OVERRIDES = {
   "Save workout": "Salvar treino",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+export default { ...pt, ...PT_BR_OVERRIDES,
+  "Food": "Alimentação",
+}

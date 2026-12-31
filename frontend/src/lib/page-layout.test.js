@@ -45,7 +45,7 @@ describe('page layout (Home and Stats, #1119)', () => {
   it('a card that is new in a later version keeps its built-in place in a stored order', () => {
     const s = { layout: { home: { order: ['streak', 'recap', 'deload'] } } }
     const got = orderedCards(s, 'home').map(c => c.id)
-    expect(got.slice(0, 3)).toEqual(['streak', 'note', 'recap'])
+    expect(got.slice(0, 4)).toEqual(['streak', 'note', 'food', 'recap'])
     expect(got).toHaveLength(ids('home').length)
     expect(got.indexOf('recovery')).toBe(got.indexOf('recap') + 1)
   })
@@ -80,7 +80,7 @@ describe('placeCard (a drag in the Customize sheet)', () => {
   it('puts a card after the one it was dropped on going down, before it going up', () => {
     const s = {}
     expect(placeCard(s, 'home', 'recap', 'challenges')).toBe(true)
-    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 6)).toEqual(['streak', 'note', 'recovery', 'deload', 'challenges', 'recap'])
+    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 7)).toEqual(['streak', 'note', 'food', 'recovery', 'deload', 'challenges', 'recap'])
     expect(placeCard(s, 'home', 'bodyweight', 'streak')).toBe(true)
     expect(orderedCards(s, 'home').map(c => c.id)[0]).toBe('bodyweight')
     expect(placeCard(s, 'home', 'streak', 'streak')).toBe(false)

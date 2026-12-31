@@ -31,7 +31,7 @@ function Tab({ active, icon, label, onClick, dot, tour }) {
 // Exercises left the bar and are reached from Plan. /coach hides the bar altogether; setup and
 // intake keep it, lit as Coach.
 export const tabOf = (cur, from) => (
-  ['home', 'settings', 'checkin', 'trainer'].includes(cur) ? 'today'
+  ['home', 'food', 'settings', 'checkin', 'trainer'].includes(cur) ? 'today'
   : cur === 'plan' ? 'plan'
   : ['stats', 'history', 'structural-balance', 'measurements', 'progress-photos', 'tools'].includes(cur) ? 'progress'
   : cur === 'muscles' && from === '/stats' ? 'progress'

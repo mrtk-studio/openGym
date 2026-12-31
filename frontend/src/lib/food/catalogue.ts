@@ -88,11 +88,13 @@ const ALSO: Record<number, string[]> = {
 }
 
 const DRINKS = 14
+/** Nobody means a whole pie, loaf or roast: past this many grams a measure is no first guess. */
+const ONE_MAX = 400
 
 export function foodsOf(file: CnfFile): Searchable[] {
   return file.foods.map(([code, en, fr, altEn, altFr, group, v, ml, measured]) => {
     const units: Unit[] = measured.map(([i, g]) => ({ en: file.measures[i]![0], fr: file.measures[i]![1], g }))
-    const one = units.find(u => u.en.startsWith('1 '))
+    const one = units.find(u => u.en.startsWith('1 ') && u.g <= ONE_MAX)
     const cup = units.find(u => u.en === '250 ml')
     const pour = group === DRINKS || /\bmilk, fluid|^milk\b/i.test(en)
     const food: Food = {

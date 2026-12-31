@@ -11,11 +11,13 @@ or a product built on it). For a few known people, without a server to run. The
   stamps come from the same module (`api/sync-stamps.js`).
 - Every person has one document in `opengym.state`. A save only goes through over the revision it
   read; otherwise the app gets the current document, merges and tries again.
+- The food diary has documents of its own in `opengym.food`, saved over a revision the same way.
 - The function holds the publishable key only, and acts as the person signed in. The database
   decides who sees what (`frontend/cloud/schema.sql`): no table can be reached from outside, and an
   account that is not in `opengym.members` can neither read nor save.
 - The session is in an `HttpOnly` cookie. Page code never sees a token.
-- The last 30 days on which someone saved are kept as daily copies in `opengym.state_day`.
+- The last 30 days on which someone saved are kept as daily copies in `opengym.state_day`, and the
+  last 7 of each food document in `opengym.food_day`.
 
 ## What is missing
 
@@ -25,7 +27,8 @@ videos stay on the device they were added on; back them up from Settings.
 
 ## Setting it up
 
-1. Run `frontend/cloud/schema.sql` in the backend's SQL editor. It can be run again.
+1. Run `frontend/cloud/schema.sql` in the backend's SQL editor. It can be run again, and has to be
+   after an update that changes it.
 2. In the backend's authentication settings, switch e-mail and password sign-in on and new
    sign-ups off, then add each person there.
 3. Make them members:

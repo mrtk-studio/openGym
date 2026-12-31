@@ -152,6 +152,31 @@ One exception, approved by the fork's owner: the hosted web app ([CLOUD.md](CLOU
 
 New screens should first derive information from existing state. New persisted fields require a clear product need, compatibility analysis, default/migration behavior, import/export consideration, and tests.
 
+## Food diary
+
+What someone eats is stored beside the profile document, never in it: the profile is limited to
+5 MB, a diary grows by about 1 MB a year, and an app from before food must neither see nor lose it.
+Approved by the fork's owner as new storage. Food is a module (Settings → Modules) and never a
+condition for anything else.
+
+- **Documents.** One per month of entries (`2026-12`) and one, `main`, for the rest (saved meals).
+  Each is `{ items: { [id]: item } }`; every item carries `t`, the time of its last edit, and a
+  deletion stays as `{ t, gone: true }`. An item a newer version wrote is kept as it is.
+  Types and rules: `frontend/src/lib/food/types.ts` and `doc.ts`.
+- **Joining.** Copies are joined item by item: the later edit wins, and nothing only one side holds
+  is lost. The server only checks revisions (`GET`/`PUT /api/food`); the app joins.
+- **On the device.** IndexedDB, apart per profile (`idb.ts`, `store.ts`). Nothing is opened or asked
+  for until a screen wants the diary. An older server answers 404 and the diary stays on the device.
+- **With the profile.** Sign-in, sign-out, "Reset everything" (also one from an older app, through
+  `resetAt`), account deletion, export and backups all take food along (`live.ts`). A backup
+  without food keeps the diary and says so.
+- **An entry keeps its own copy** of the food's name and values, so a food corrected later never
+  changes a past day. A value nobody knows is `null`, shown as "at least" in a total, never as 0.
+- **Foods.** The Canadian Nutrient File 2026, made by `frontend/scripts/build-cnf.mjs` into
+  `frontend/src/lib/food/cnf.json`. Loaded when first needed and searched on the device.
+- **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
+  `frontend/src/components/food/`). No tab of its own.
+
 ## Mobile-first implementation rules
 
 - Design for phone width first, then expand.
