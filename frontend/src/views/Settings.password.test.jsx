@@ -140,4 +140,17 @@ describe('Settings with password sign-in', () => {
     await act(async () => { passkey.click() })
     expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)
   })
+
+  it('the hosted app offers no passkeys, pairing, sign-in e-mail, account deletion or server push', async () => {
+    mocks.config = { cloud: true, password_login: true }
+    mocks.api.mockImplementation(p => p === '/api/account/password'
+      ? Promise.resolve({ set: true, passkeys: 0, name: 'a@example.com', email: 'a@example.com' }) : Promise.reject(Object.assign(new Error('not found'), { status: 404 })))
+    const page = mount(<Settings page="account" />)
+    await settle()
+    expect(titles(section(page, 'Account'))).toEqual(['Password', 'Sign out', 'Sign out everywhere', 'Account ID'])
+    expect(page.textContent).not.toContain('Delete my account')
+    const push = mount(<Settings page="notifications" />)
+    expect(titles(push)).not.toContain('Push notifications')
+    expect(push.textContent).not.toContain('Not supported in this browser.')
+  })
 })

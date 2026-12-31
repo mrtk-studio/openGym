@@ -99,4 +99,14 @@ describe('Login with password sign-in', () => {
     expect(sheet.querySelector('input[placeholder="Invite code"]')).toBeTruthy()
     expect(sheet.querySelector('input[autocomplete="new-password"]')).toBeTruthy()
   })
+
+  it('the hosted app offers one way in: e-mail and password', () => {
+    mocks.config = { cloud: true, password_login: true, invite_only: true, allow_guest: false }
+    const page = mount(<Login />)
+    expect(buttons(page)).toEqual(['Sign in'])
+    act(() => button(page, 'Sign in').click())
+    const sheet = mount(mocks.sheets.at(-1)(() => {}))
+    expect(sheet.querySelector('input[name="username"]').placeholder).toBe('E-mail address')
+    expect(buttons(sheet)).toEqual(['Sign in'])
+  })
 })

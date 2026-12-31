@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { cloudOn } from '../lib/cloud.ts'
 import { t } from '../lib/i18n.js'
 import { dateLocale } from '../lib/i18n-core.js'
 import { api, webauthnOK, passkeyAssertion, passwordLogin, passwordRegister, passwordResetRedeem } from '../lib/api.js'
@@ -98,6 +99,7 @@ export function PasswordSignInSheet({ close, onPasskey }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
   const nameRef = useRef(null)
+  const cloud = useStore(s => cloudOn(s.config))   // an e-mail only, and nobody hands out codes
   useEffect(() => { setTimeout(() => nameRef.current?.focus(), 250) }, [])
   const reset = mode === 'reset'
   const submit = async ev => {
@@ -118,14 +120,14 @@ export function PasswordSignInSheet({ close, onPasskey }) {
     finally { setBusy(false) }
   }
   return <>
-    <h3>{reset ? t('Reset your password') : t('Sign in with password')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{reset
+    <h3>{reset ? t('Reset your password') : cloud ? t('Sign in') : t('Sign in with password')}</h3>
+    {!cloud && <div className="muted small" style={{ marginBottom: 14 }}>{reset
       ? t('Enter the code your admin gave you and choose a new password. It signs you out everywhere else.')
-      : t('Use your profile name (or the e-mail you added to it) and your password.')}</div>
+      : t('Use your profile name (or the e-mail you added to it) and your password.')}</div>}
     <form onSubmit={submit} noValidate>
       {/* One field for both: the server looks an entry with an "@" up as an e-mail first. Not
           type="email", which would refuse a plain name. */}
-      <input ref={nameRef} className="input" name="username" autoComplete="username" placeholder={t('Name or e-mail')} maxLength={254}
+      <input ref={nameRef} className="input" name="username" autoComplete="username" placeholder={cloud ? t('E-mail address') : t('Name or e-mail')} maxLength={254} inputMode={cloud ? 'email' : undefined}
         value={name} onChange={e => setName(e.target.value)} {...field} />
       <div style={{ height: 10 }} />
       {reset ? <>
@@ -144,9 +146,9 @@ export function PasswordSignInSheet({ close, onPasskey }) {
       <div style={{ height: 12 }} />
       <Button type="submit" variant="primary" disabled={busy}>{reset ? t('Set password & sign in') : t('Sign in')}</Button>
     </form>
-    <div style={{ height: 8 }} />
+    {!cloud && <><div style={{ height: 8 }} />
     <Button type="button" variant="ghost" className="dim" onClick={() => { setErr(null); setMode(reset ? 'signin' : 'reset') }}>
-      {reset ? t('Sign in with password') : t('Have a reset code from your admin?')}</Button>
+      {reset ? t('Sign in with password') : t('Have a reset code from your admin?')}</Button></>}
     {onPasskey && !reset && webauthnOK() && <>
       <div style={{ height: 8 }} />
       <Button type="button" icon="fingerprint" onClick={() => { close(); onPasskey() }}>{t('Sign in with passkey')}</Button>
@@ -327,6 +329,7 @@ export function useAgainOnceReached(unreached, load) {
 export function PasswordRow({ version = 0 }) {
   const [st, setSt] = useState(null)   // GET /api/account/password
   const [unreached, setUnreached] = useState(false)
+  const cloud = useStore(s => cloudOn(s.config))   // the address is the account there
   const load = () => api('/api/account/password').then(r => { setSt(r); setUnreached(false) }).catch(e => setUnreached(notReached(e)))
   useEffect(() => { load() }, [version])
   useAgainOnceReached(unreached, load)
@@ -342,7 +345,7 @@ export function PasswordRow({ version = 0 }) {
       onClick={blocked ? undefined : () => ui().openSheet(close => <PasswordSheet status={st} close={close} done={load} />)} />
     {/* The server only signs in by an address that belongs to a profile with a password, so
         without one the row is left out; one already saved stays reachable to change or remove. */}
-    {(st.set || st.email) && <EmailRow status={st} done={load} />}
+    {(st.set || st.email) && !cloud && <EmailRow status={st} done={load} />}
   </>
 }
 

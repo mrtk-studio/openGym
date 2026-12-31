@@ -148,6 +148,8 @@ New dependencies require a concrete capability that is impractical to implement 
 
 Do not migrate persistence to Supabase/Postgres during the initial customization phase.
 
+One exception, approved by the fork's owner: the hosted web app ([CLOUD.md](CLOUD.md)) keeps the same per-profile document in a Postgres row instead of a file. The document, the sync protocol and the client store are unchanged, and the api container stays the reference.
+
 New screens should first derive information from existing state. New persisted fields require a clear product need, compatibility analysis, default/migration behavior, import/export consideration, and tests.
 
 ## Mobile-first implementation rules
