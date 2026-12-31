@@ -18,7 +18,7 @@ const unread = value => (value.trim() && parseMoney(value) === null ? notNumber(
 function Lines({ kind, lines, onChange, errorOf, min }) {
   const step = kind === 'step'
   const set = (id, change) => onChange(lines.map(l => (l.id === id ? { ...l, ...change } : l)))
-  return <fieldset className="gl-lines">
+  return <fieldset className="gx-lines">
     <legend>{step ? t('Its steps') : t('Milestones (optional)')}</legend>
     {lines.map((line, i) => <div key={line.id}>
       <Field label={step ? t('Step {0}', i + 1) : t('Milestone {0}', i + 1)} value={line.text} onChange={text => set(line.id, { text })}
@@ -48,7 +48,7 @@ function Theirs({ draft, mine, today }) {
     !same(draft.steps, mine.steps) && [t('Its steps'), draft.steps.map(s => s.label).join(', ')],
     !same(draft.milestones, mine.milestones) && [t('Milestones'), draft.milestones.map(m => amountText(m.amount, draft.unit)).join(', ') || '–']
   ].filter(Boolean)
-  return <ul className="gl-items">{rows.map(([label, value]) => <li key={label}>{label}: {value}</li>)}</ul>
+  return <ul className="gx-items">{rows.map(([label, value]) => <li key={label}>{label}: {value}</li>)}</ul>
 }
 
 /** `held` is the goal being changed, or nothing for a new one. */
@@ -118,12 +118,12 @@ export default function GoalForm({ held, today, onDone }) {
     setClash(true)
   }
 
-  return <form className="gl-body" onSubmit={e => { e.preventDefault(); void submit() }}>
+  return <form className="gx-body" onSubmit={e => { e.preventDefault(); void submit() }}>
     <Field label={t('Goal')} value={name} onChange={set('name')} maxLength={80} />
     {!held && <>
       <div>
         <Pills label={t('Whose is it?')} options={[...(alone ? [] : [{ id: 'ours', label: t('Ours') }]), { id: 'mine', label: t('Just me') }]} value={side} onChange={setSide} />
-        {side && <p className="gl-small">{side === 'ours'
+        {side && <p className="gx-small">{side === 'ours'
           ? t('Both of you can see and change it.')
           : t('Never shown to anyone else in the app. Whoever manages the database could still look.')}</p>}
       </div>
@@ -132,7 +132,7 @@ export default function GoalForm({ held, today, onDone }) {
     {numbers && <>
       {!held && <Pills label={t('Counted in')} options={[{ id: 'dollars', label: t('Dollars') }, { id: 'other', label: t('Something else') }]} value={counted} onChange={setCounted} />}
       {!held && counted === 'other' && <Field label={t('Counted in what?')} value={word} onChange={setWord} maxLength={40} placeholder={t('Such as books')} />}
-      <div className={held ? '' : 'fd-two gl-top'}>
+      <div className={held ? '' : 'fd-two gx-top'}>
         {!held && <Field label={kind === 'down' ? t('Balance at the start') : t('Amount at the start')} value={start} onChange={setStart} inputMode="decimal" suffix={unit}
           placeholder={kind === 'up' ? '0' : undefined} error={unread(start)} />}
         <Field label={t('Target amount')} value={target} onChange={set('target')} inputMode="decimal" suffix={unit} placeholder={kind === 'down' ? '0' : undefined} error={unread(target) ?? wrongWay} />
@@ -140,7 +140,7 @@ export default function GoalForm({ held, today, onDone }) {
     </>}
     {kind === 'steps' && <Lines kind="step" lines={steps} onChange={set('steps')} min={startDay} />}
     {kind && <>
-      <div className={held ? '' : 'fd-two gl-top'}>
+      <div className={held ? '' : 'fd-two gx-top'}>
         {!held && <DateField label={t('Start date')} value={startDay} onChange={setStartDay} max={today} error={startError} />}
         <DateField label={t('By when (optional)')} value={due} onChange={set('due')} min={startDay || undefined} error={dueError} />
       </div>
@@ -152,7 +152,7 @@ export default function GoalForm({ held, today, onDone }) {
       {draft && <Theirs draft={base.draft} mine={draft} today={today} />}
       <Pill onClick={() => { setForm(textOf(base.draft)); setClash(false); saver.clear() }}>{t('Use this version')}</Pill>
     </section>}
-    <div role="status">{asked && !saver.failed && <p className="gl-plain">{t('You already have five. Add it anyway?')}</p>}</div>
+    <div role="status">{asked && !saver.failed && <p className="gx-plain">{t('You already have five. Add it anyway?')}</p>}</div>
     <SaveButton saver={saver} disabled={!ready} message={clash && saver.failed !== 'offline' && saver.failed !== 'refused' ? '' : undefined}>
       {held ? (clash ? t('Save mine') : t('Save')) : asked ? t('Add anyway') : t('Add goal')}
     </SaveButton>

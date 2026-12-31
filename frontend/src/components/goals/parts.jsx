@@ -9,14 +9,14 @@ import './goals.css'
 export const Pill = ({ tone = '', className = '', ...rest }) => <button type="button" className={`fd-pill ${tone} ${className}`} {...rest} />
 
 /** Decoration for the number beside it. */
-export const ProgressLine = ({ part }) => <span className="gl-bar" aria-hidden="true"><i style={{ width: part * 100 + '%' }} /></span>
+export const ProgressLine = ({ part }) => <span className="gx-bar" aria-hidden="true"><i style={{ width: part * 100 + '%' }} /></span>
 
 /** One goal in a list: its name and distance, then its status and a plain bar. */
 export function GoalLine({ goal: { id, doc }, today, onOpen }) {
   const status = statusText(statusOf(doc, today), doc.unit)
-  return <button type="button" className="gl-line" onClick={() => onOpen(id)}>
-    <span className="gl-line-t"><span>{doc.name}</span><span className="fd-num">{progressText(progressOf(doc), doc.kind, doc.unit)}</span></span>
-    <span className="gl-line-b"><ProgressLine part={partDone(doc)} />{status && <span className="fd-num">{status}</span>}</span>
+  return <button type="button" className="gx-line" onClick={() => onOpen(id)}>
+    <span className="gx-line-t"><span>{doc.name}</span><span className="fd-num">{progressText(progressOf(doc), doc.kind, doc.unit)}</span></span>
+    <span className="gx-line-b"><ProgressLine part={partDone(doc)} />{status && <span className="fd-num">{status}</span>}</span>
   </button>
 }
 
@@ -59,8 +59,8 @@ export const failText = failed => ({
 /** Said beside the button, so a failed save is seen where it was pressed. */
 export function SaveButton({ saver, disabled = false, onClick, message, children }) {
   const text = message ?? failText(saver.failed)
-  return <div className="gl-save">
-    <div role="alert">{text && <p className="gl-said">{text}</p>}</div>
+  return <div className="gx-save">
+    <div role="alert">{text && <p className="gx-said">{text}</p>}</div>
     <button type={onClick ? 'button' : 'submit'} className="fd-main" disabled={disabled || saver.busy} onClick={onClick}>
       {saver.failed === 'offline' ? t('Try again') : children}
     </button>

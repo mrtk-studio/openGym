@@ -34,10 +34,10 @@ export default function GoalsCard() {
     </div></div>
   }
   const review = reviewForToday(world, today)
-  return <section className="m1-tile gl-today" aria-label={t('Goals')}>
-    <h2><button type="button" className="gl-open" onClick={open}>{t('Goals')}<Icon name="chevronRight" className="chev" /></button></h2>
+  return <section className="m1-tile gx-today" aria-label={t('Goals')}>
+    <h2><button type="button" className="gx-open" onClick={open}>{t('Goals')}<Icon name="chevronRight" className="chev" /></button></h2>
     {shown.slice(0, 3).map(g => <GoalLine key={g.id} goal={g} today={today} onOpen={id => goalsSheet({ at: 'goal', id })} />)}
-    {review && <div className="gl-due">
+    {review && <div className="gx-due">
       <p>{t('Monthly review is due')}</p>
       <Pill tone="strong" aria-label={t('Start the review')} onClick={() => goalsSheet({ at: 'review', side: review })}>{t('Start')}</Pill>
     </div>}

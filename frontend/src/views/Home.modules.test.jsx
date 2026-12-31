@@ -66,7 +66,7 @@ describe('Home follows the modules', () => {
     const labels = async (hosted, modules, user) => {
       setHostedBuild(hosted); mountWith(modules)
       await act(async () => { useStore.setState({ user }) })
-      return [...host.querySelectorAll('.fd-intro .m1-row-t, .gl-today h2')].map(el => el.textContent)
+      return [...host.querySelectorAll('.fd-intro .m1-row-t, .gx-today h2')].map(el => el.textContent)
     }
     const ann = { id: 'u1', name: 'Ann' }
     expect(await labels(true, undefined, ann)).toEqual(['Track what you eat', 'Set a goal'])

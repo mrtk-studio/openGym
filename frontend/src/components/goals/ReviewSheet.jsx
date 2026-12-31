@@ -103,7 +103,7 @@ export default function ReviewFlow({ side, today, close }) {
     top.current?.querySelector('h4')?.focus({ preventScroll: true })
   }, [page])
 
-  if (!due || state.over) return <p className="gl-plain" role="status">{t('This review is already done.')}</p>
+  if (!due || state.over) return <p className="gx-plain" role="status">{t('This review is already done.')}</p>
 
   const held = list.find(g => g.id === page), goal = held?.doc
   const item = items[page] ?? BLANK
@@ -127,15 +127,15 @@ export default function ReviewFlow({ side, today, close }) {
   const badDue = item.decision === 'adjust' && item.due !== '' && item.due !== currentPlan(goal).due && item.due <= today
   const canGo = goal ? !!item.decision && !badValue && !badTarget && !badDue : true
 
-  return <div className="gl-body" ref={top}>
-    <div className="gl-steps" role="progressbar" aria-label={t('Review progress')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={step + 1}>
+  return <div className="gx-body" ref={top}>
+    <div className="gx-steps" role="progressbar" aria-label={t('Review progress')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={step + 1}>
       {pages.map((p, i) => <i key={p} className={i <= step ? 'on' : ''} />)}
     </div>
 
     {page === 'last' && <>
-      <h4 tabIndex={-1} className="gl-page-h">{t('How did last month’s actions go?')}</h4>
-      {last.map(a => <section key={a.id} className="fd-card gl-stack">
-        <p className="gl-plain">{a.text}</p>
+      <h4 tabIndex={-1} className="gx-page-h">{t('How did last month’s actions go?')}</h4>
+      {last.map(a => <section key={a.id} className="fd-card gx-stack">
+        <p className="gx-plain">{a.text}</p>
         <Pills label={nameOf(a.by)} options={['done', 'partly', 'not-done'].map(id => ({ id, label: resultText(id) }))} value={draft.results[a.id] ?? null}
           onChange={r => set({ ...draft, results: { ...draft.results, [a.id]: r } })} />
       </section>)}
@@ -143,23 +143,23 @@ export default function ReviewFlow({ side, today, close }) {
 
     {goal && <>
       <div>
-        <h4 tabIndex={-1} className="gl-page-h">{goal.name}</h4>
-        <p className="gl-small fd-num">{[progressText(progressOf(goal), goal.kind, goal.unit), statusText(statusOf(goal, today), goal.unit)].filter(Boolean).join(' · ')}</p>
+        <h4 tabIndex={-1} className="gx-page-h">{goal.name}</h4>
+        <p className="gx-small fd-num">{[progressText(progressOf(goal), goal.kind, goal.unit), statusText(statusOf(goal, today), goal.unit)].filter(Boolean).join(' · ')}</p>
       </div>
-      {item.basis && item.basis !== basisOf(goal) && <p className="fd-card gl-plain" role="status">{t('This goal changed since you answered, so it is asked again. Your notes are kept.')}</p>}
+      {item.basis && item.basis !== basisOf(goal) && <p className="fd-card gx-plain" role="status">{t('This goal changed since you answered, so it is asked again. Your notes are kept.')}</p>}
       {goal.kind === 'steps'
         ? goal.steps.some(s => !s.done) && <div role="group" aria-label={t('Finished since')} className="fd-field">
           <p aria-hidden="true">{t('Finished since')}</p>
           {goal.steps.filter(s => !s.done).map(s => {
             const on = item.ticked.includes(s.id)
-            return <button key={s.id} type="button" role="checkbox" aria-checked={on} className="gl-check" onClick={() => setItem({ ticked: on ? item.ticked.filter(x => x !== s.id) : [...item.ticked, s.id] })}>
-              <span className={'gl-tick' + (on ? ' on' : '')} aria-hidden="true">{on && <Icon name="check" />}</span>{s.label}
+            return <button key={s.id} type="button" role="checkbox" aria-checked={on} className="gx-check" onClick={() => setItem({ ticked: on ? item.ticked.filter(x => x !== s.id) : [...item.ticked, s.id] })}>
+              <span className={'gx-tick' + (on ? ' on' : '')} aria-hidden="true">{on && <Icon name="check" />}</span>{s.label}
             </button>
           })}
         </div>
         : <div>
           <Field label={goal.kind === 'down' ? t('Balance today') : t('Total today')} value={item.value} onChange={value => setItem({ value })} suffix={goal.unit} inputMode="decimal" maxLength={40} error={badValue ? notNumber() : null} />
-          <p className="gl-small">{t('Leave empty if it is still {0}', amountText(currentValue(goal), goal.unit))}</p>
+          <p className="gx-small">{t('Leave empty if it is still {0}', amountText(currentValue(goal), goal.unit))}</p>
         </div>}
       <NoteField label={t('What helped? (optional)')} value={item.helped} onChange={helped => setItem({ helped })} />
       <NoteField label={t('What got in the way? (optional)')} value={item.hindered} onChange={hindered => setItem({ hindered })} />
@@ -174,15 +174,15 @@ export default function ReviewFlow({ side, today, close }) {
 
     {page === 'actions' && <>
       <div>
-        <h4 tabIndex={-1} className="gl-page-h">{t('One action for this month')}</h4>
-        <p className="gl-small">{t('Small enough to finish. The next review starts by asking about it.')}</p>
+        <h4 tabIndex={-1} className="gx-page-h">{t('One action for this month')}</h4>
+        <p className="gx-small">{t('Small enough to finish. The next review starts by asking about it.')}</p>
       </div>
       {people.map(p => <Field key={p.id} label={nameOf(p.id)} value={draft.actions[p.id] ?? ''} maxLength={2000} onChange={text => set({ ...draft, actions: { ...draft.actions, [p.id]: text } })} />)}
     </>}
 
     {page === 'summary' && <>
-      <h4 tabIndex={-1} className="gl-page-h">{t('Before you finish')}</h4>
-      <dl className="fd-card gl-sum">
+      <h4 tabIndex={-1} className="gx-page-h">{t('Before you finish')}</h4>
+      <dl className="fd-card gx-sum">
         {list.map(({ id, doc }) => {
           const entry = items[id] ?? BLANK, value = parseMoney(entry.value)
           const what = doc.kind === 'steps' ? (entry.ticked.length ? tn('{0} step finished', '{0} steps finished', entry.ticked.length) : t('No step finished'))
@@ -196,10 +196,10 @@ export default function ReviewFlow({ side, today, close }) {
     {page === 'summary'
       ? <SaveButton saver={state} message={state.failed === 'changed' ? t('Somebody changed this meanwhile. Look it over, then finish.') : undefined} onClick={() => end(finish, t('Review finished'))}>{t('Finish')}</SaveButton>
       : <>
-        <div role="alert">{state.failed && <p className="gl-said">{state.failed === 'offline' ? t('Not saved, the server did not answer. Try again.') : t('Somebody changed this meanwhile. Look it over, then finish.')}</p>}</div>
-        <Pill tone="strong" className="gl-wide gl-go" disabled={!canGo || state.busy} onClick={() => go(1)}>{t('Continue')}</Pill>
+        <div role="alert">{state.failed && <p className="gx-said">{state.failed === 'offline' ? t('Not saved, the server did not answer. Try again.') : t('Somebody changed this meanwhile. Look it over, then finish.')}</p>}</div>
+        <Pill tone="strong" className="gx-wide gx-go" disabled={!canGo || state.busy} onClick={() => go(1)}>{t('Continue')}</Pill>
       </>}
-    <div className="gl-between">
+    <div className="gx-between">
       {step > 0 ? <Pill tone="plain" onClick={() => go(-1)}>{t('Previous')}</Pill> : <span />}
       {step === 0 && <Pill tone="plain" disabled={state.busy} onClick={skip}>{t('Skip this month')}</Pill>}
     </div>

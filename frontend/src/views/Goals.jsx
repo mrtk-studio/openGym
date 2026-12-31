@@ -32,21 +32,21 @@ export default function Goals() {
   const sides = [['ours', ours], ['mine', mine]].filter(([, rows]) => rows.some(g => g.doc.state === 'active')).map(([side]) => side)
   const empty = !ours.length && !mine.length
 
-  return <div className="narrow m1v gl-page">
+  return <div className="narrow m1v gx-page">
     <div className="fd-hdr">
       <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Today')}><Icon name="chevronLeft" /></button>
       <h1>{t('Goals')}</h1>
       {!empty && <Pill onClick={add}><Icon name="plus" />{t('Add')}</Pill>}
     </div>
 
-    {!world && offline && <section className="m1-tile gl-first">
+    {!world && offline && <section className="m1-tile gx-first">
       <h2>{t('Goals could not be loaded')}</h2>
       <p>{t('They need a connection the first time on this device.')}</p>
       <Pill onClick={() => goals.look(true)}>{t('Try again')}</Pill>
     </section>}
     {world && <>
-      {offline && <p className="m1-tile gl-text" role="status">{t('No connection. This copy is from {0}', fmtChatTimestamp(asOf))}</p>}
-      {empty && <section className="m1-tile gl-first">
+      {offline && <p className="m1-tile gx-text" role="status">{t('No connection. This copy is from {0}', fmtChatTimestamp(asOf))}</p>}
+      {empty && <section className="m1-tile gx-first">
         <h2>{t('What do you want to reach?')}</h2>
         <p>{world.household
           ? t('Pay something down, put money aside, or finish something. Set it for both of you or only for yourself, then look at it together once a month.')
@@ -55,7 +55,7 @@ export default function Goals() {
       </section>}
       {sides.filter(side => reviewDue(world, side, today)).map(side => {
         const label = side === 'ours' ? t('Shared review') : t('Your review')
-        return <section key={side} className="m1-tile gl-due" aria-label={label}>
+        return <section key={side} className="m1-tile gx-due" aria-label={label}>
           <div><h2>{label}</h2><p>{t('Due now, about 10 minutes')}</p></div>
           <Pill tone={side === 'ours' ? 'main' : 'strong'} aria-label={side === 'ours' ? t('Start shared review') : t('Start your review')}
             onClick={() => goalsSheet({ at: 'review', side })}>{t('Start')}</Pill>
@@ -65,10 +65,10 @@ export default function Goals() {
       <Group title={t('Just me')} note={t('Only you see these')} rows={mine} today={today} />
       {sides.length > 0 && <section className="m1-tile" aria-label={t('Next reviews')}>
         <h2>{t('Next reviews')}</h2>
-        <dl className="gl-next">{sides.map(side => <div key={side}><dt>{side === 'ours' ? t('Ours') : t('Just me')}</dt><dd>{weekdayText(nextReviewDay(today))}</dd></div>)}</dl>
+        <dl className="gx-next">{sides.map(side => <div key={side}><dt>{side === 'ours' ? t('Ours') : t('Just me')}</dt><dd>{weekdayText(nextReviewDay(today))}</dd></div>)}</dl>
       </section>}
-      {closed(world).length > 0 && <div className="m1-tile gl-links">
-        <button type="button" className="gl-open" onClick={() => goalsSheet({ at: 'closed' })}>{t('Finished and dropped')}<Icon name="chevronRight" className="chev" /></button>
+      {closed(world).length > 0 && <div className="m1-tile gx-links">
+        <button type="button" className="gx-open" onClick={() => goalsSheet({ at: 'closed' })}>{t('Finished and dropped')}<Icon name="chevronRight" className="chev" /></button>
       </div>}
     </>}
   </div>

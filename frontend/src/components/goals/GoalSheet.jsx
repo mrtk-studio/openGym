@@ -20,8 +20,8 @@ export const goalsSheet = start => useUI.getState().openSheet(close => <GoalsShe
 
 function Confirm({ words, label, cmd, onDone }) {
   const saver = useSaver()
-  return <div className="gl-body">
-    <p className="gl-plain">{words}</p>
+  return <div className="gx-body">
+    <p className="gx-plain">{words}</p>
     <SaveButton saver={saver} onClick={() => saver.save(cmd, onDone)}>{label}</SaveButton>
   </div>
 }
@@ -48,22 +48,22 @@ function GoalsSheet({ start, close }) {
   const { at, id } = here
   const held = id ? findGoal(world, id) : null
   const back = () => go({ at: 'goal', id, from: here.from })
-  const panel = (title, body, onBack) => <div className="gl-sheet" ref={top}>
-    <div className="gl-head">{onBack && <RoundButton icon="chevronLeft" label={t('Back')} onClick={onBack} />}<h3 tabIndex={-1}>{title}</h3></div>
+  const panel = (title, body, onBack) => <div className="gx-sheet" ref={top}>
+    <div className="gx-head">{onBack && <RoundButton icon="chevronLeft" label={t('Back')} onClick={onBack} />}<h3 tabIndex={-1}>{title}</h3></div>
     {body}
   </div>
 
   if (at === 'add') return panel(t('Add a goal'), <GoalForm today={today} onDone={close} />)
   if (at === 'closed') return panel(t('Finished and dropped'), <ClosedGoals world={world} today={today} onOpen={goal => go({ at: 'goal', id: goal, from: 'closed' })} />)
   if (at === 'review') return panel(t('{0} review', monthText(lastReviewDay(today))), <ReviewFlow side={here.side} today={today} close={close} />)
-  if (!held) return panel(t('Goals'), <p className="gl-plain">{t('This goal is no longer here. Somebody may have deleted it.')}</p>)
+  if (!held) return panel(t('Goals'), <p className="gx-plain">{t('This goal is no longer here. Somebody may have deleted it.')}</p>)
   const { name } = held.doc
   switch (at) {
     case 'edit': return panel(t('Edit goal'), <GoalForm held={held} today={today} onDone={back} />, back)
     case 'update': return panel(name, <UpdatePanel held={held} today={today} onDone={back} />, back)
     case 'correct': {
       const wrong = held.doc.updates.find(u => u.id === here.update && !u.removed)
-      return panel(t('Change an update'), wrong ? <UpdatePanel held={held} wrong={wrong} today={today} onDone={back} /> : <p className="gl-plain">{t('Nothing here anymore.')}</p>, back)
+      return panel(t('Change an update'), wrong ? <UpdatePanel held={held} wrong={wrong} today={today} onDone={back} /> : <p className="gx-plain">{t('Nothing here anymore.')}</p>, back)
     }
     case 'drop': return panel(t('Drop {0}?', name), <Confirm label={t('Drop')} cmd={{ do: 'state', goal: id, state: 'dropped' }} onDone={close}
       words={t('It leaves your list and reviews. Its history stays, and you can reopen it.')} />, back)

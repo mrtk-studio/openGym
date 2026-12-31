@@ -6,7 +6,7 @@ import { Switch } from '../ui.jsx'
 import { failText, Pill, ProgressLine, useSaver } from './parts.jsx'
 import { amountText, dayText, eventText, progressText, stateText, statusText } from './words.ts'
 
-const Tick = ({ done }) => <span className={'gl-tick' + (done ? ' on' : '')} aria-hidden="true">{done && <Icon name="check" />}</span>
+const Tick = ({ done }) => <span className={'gx-tick' + (done ? ' on' : '')} aria-hidden="true">{done && <Icon name="check" />}</span>
 
 function rowsOf(doc, say) {
   const { unit, plans: [first] } = doc
@@ -43,56 +43,56 @@ export default function GoalDetail({ held, world, me, today, go, onClosed }) {
   const setState = to => send({ do: 'state', state: to }, to === 'reached' ? onClosed : undefined)
   const change = () => go({ at: 'edit', id })
 
-  return <div className="gl-stack">
-    <div role="alert">{saver.failed && <p className="gl-sticky">{saver.failed === 'offline' ? t('Not saved, the server did not answer. Try again.') : failText(saver.failed)}</p>}</div>
+  return <div className="gx-body gx-stack">
+    <div role="alert" className="gx-stuck">{saver.failed && <p className="gx-sticky">{saver.failed === 'offline' ? t('Not saved, the server did not answer. Try again.') : failText(saver.failed)}</p>}</div>
     <section className="fd-card" aria-label={t('Where it stands')}>
-      <p className="gl-big fd-num">{progress}</p>
+      <p className="gx-big fd-num">{progress}</p>
       <p className="fd-num">{[shared ? t('Ours') : t('Just me'), active ? statusText(status, unit) : stateText(state)].filter(Boolean).join(' · ')}</p>
       <ProgressLine part={partDone(doc)} />
-      {of && <p className="gl-small fd-num">{of}</p>}
-      {forecast && !doc.setback && <p className="gl-need fd-num">{forecast}</p>}
-      {moved && <p className="gl-small fd-num">{t('Was: {0}', was)}</p>}
-      {active && doc.setback && <div className="gl-ask" role="status">
-        <p className="gl-plain">{t('It moved the other way this time.')} {forecast ? forecast + '.' : ''}</p>
-        <div className="gl-row"><Pill onClick={change}>{t('Change the plan')}</Pill><Pill disabled={saver.busy} onClick={() => send({ do: 'keep-plan' })}>{t('Keep it')}</Pill></div>
+      {of && <p className="gx-small fd-num">{of}</p>}
+      {forecast && !doc.setback && <p className="gx-need fd-num">{forecast}</p>}
+      {moved && <p className="gx-small fd-num">{t('Was: {0}', was)}</p>}
+      {active && doc.setback && <div className="gx-ask" role="status">
+        <p className="gx-plain">{t('It moved the other way this time.')} {forecast ? forecast + '.' : ''}</p>
+        <div className="gx-row"><Pill onClick={change}>{t('Change the plan')}</Pill><Pill disabled={saver.busy} onClick={() => send({ do: 'keep-plan' })}>{t('Keep it')}</Pill></div>
       </div>}
-      {status?.k === 'past-date' && !doc.setback && <div className="gl-ask"><Pill onClick={change}>{t('Change the plan')}</Pill></div>}
+      {status?.k === 'past-date' && !doc.setback && <div className="gx-ask"><Pill onClick={change}>{t('Change the plan')}</Pill></div>}
     </section>
 
     {met && <button type="button" className="fd-main" disabled={saver.busy} onClick={() => setState('reached')}>{t('Mark as reached')}</button>}
     {active && kind !== 'steps' && (met
-      ? <Pill className="gl-wide" onClick={() => go({ at: 'update', id })}>{t('Update')}</Pill>
+      ? <Pill className="gx-wide" onClick={() => go({ at: 'update', id })}>{t('Update')}</Pill>
       : <button type="button" className="fd-main" onClick={() => go({ at: 'update', id })}>{t('Update')}</button>)}
 
     {kind === 'steps' && <section className="fd-card"><h4>{t('Its steps')}</h4>
-      {doc.steps.map(s => <button key={s.id} type="button" role="checkbox" aria-checked={!!s.done} className="gl-check" disabled={!running || saver.busy}
+      {doc.steps.map(s => <button key={s.id} type="button" role="checkbox" aria-checked={!!s.done} className="gx-check" disabled={!running || saver.busy}
         onClick={() => send({ do: 'step', step: s.id, done: !s.done })}>
         <Tick done={!!s.done} /><span className="grow">{s.label}</span>
         {(s.done || s.due) && <small>{s.done ? t('Done {0}', dayText(s.done, today)) : s.due < today ? t('Late, was due {0}', dayText(s.due, today)) : t('Due {0}', dayText(s.due, today))}</small>}
       </button>)}
     </section>}
-    {doc.why && <section className="fd-card"><h4>{t('Why it matters')}</h4><p className="gl-small">{doc.why}</p></section>}
+    {doc.why && <section className="fd-card"><h4>{t('Why it matters')}</h4><p className="gx-small">{doc.why}</p></section>}
     {doc.milestones.length > 0 && <section className="fd-card"><h4>{t('Milestones')}</h4>
-      <ul className="gl-items">{doc.milestones.map(m => <li key={m.id}>
+      <ul className="gx-items">{doc.milestones.map(m => <li key={m.id}>
         <Tick done={!!m.reached} /><span className="grow fd-num">{amountText(m.amount, unit)}</span>
         {(m.reached || m.due) && <small>{m.reached ? t('Reached {0}', dayText(m.reached, today)) : t('Due {0}', dayText(m.due, today))}</small>}
       </li>)}</ul>
     </section>}
     <section className="fd-card"><h4>{t('History')}</h4>
-      <ol className="gl-items gl-hist">{rowsOf(doc, e => eventText(e, unit, today)).map(h => {
+      <ol className="gx-items gx-hist">{rowsOf(doc, e => eventText(e, unit, today)).map(h => {
         const detail = [dayText(h.day, today), shared && who(h.by)].filter(Boolean).join(' · ')
         return <li key={h.id}>
-          <div><span className={'fd-num' + (h.gone ? ' gone' : '')}>{h.title}</span><small>{[detail, h.mark].filter(Boolean).join(' · ')}</small>{h.note && <p className="gl-small">{h.note}</p>}</div>
+          <div><span className={'fd-num' + (h.gone ? ' gone' : '')}>{h.title}</span><small>{[detail, h.mark].filter(Boolean).join(' · ')}</small>{h.note && <p className="gx-small">{h.note}</p>}</div>
           {h.update && <Pill tone="plain" aria-label={t('Change {0}, {1}', h.title, detail)} onClick={() => go({ at: 'correct', id, update: h.id })}>{t('Change')}</Pill>}
         </li>
       })}</ol>
     </section>
 
-    {!shared && running && <div className="fd-card gl-switch">
-      <div><h4>{t('Show on Today')}</h4><p className="gl-small">{t('Anyone who sees your screen can read it there')}</p></div>
+    {!shared && running && <div className="fd-card gx-switch">
+      <div><h4>{t('Show on Today')}</h4><p className="gx-small">{t('Anyone who sees your screen can read it there')}</p></div>
       <Switch checked={doc.onToday} disabled={saver.busy} aria-label={t('Show on Today')} onChange={on => send({ do: 'on-today', on })} />
     </div>}
-    <div className="gl-row">
+    <div className="gx-row">
       {active && <Pill onClick={change}>{t('Edit')}</Pill>}
       {!shared && running && world.household && <Pill onClick={() => go({ at: 'share', id })}>{t('Share it')}</Pill>}
       {active && <Pill disabled={saver.busy} onClick={() => setState('paused')}>{t('Pause')}</Pill>}
