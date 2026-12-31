@@ -21,7 +21,7 @@ function fakeBackend() {
       const id = sessions.get(t)
       for (const [k, v] of sessions) if (v === id && (scope === 'global' || (scope === 'others') !== (k === t))) sessions.delete(k)
     },
-    async setPassword(t, pw) { Object.values(people).find(p => p.id === who(t)).pw = pw },
+    async setPassword(t, current, pw) { if (Object.values(people).find(p => p.id === who(t)).pw !== current) throw new BackendError(400, 'current_password_required'); Object.values(people).find(p => p.id === who(t)).pw = pw },
     async me(t) { const id = sessions.get(t), e = Object.keys(people).find(k => people[k].id === id); return id && id !== 'C' ? { id, name: people[e].name, email: e } : null },
     async load(t) { if (this.down) throw new BackendError(503); const d = docs[who(t)]; return { rev: d ? JSON.parse(d)._rev : 0, wid: d ? JSON.parse(d)._wid : null, doc: d ? JSON.parse(d) : null } },
     async rev(t) { const d = docs[who(t)]; const x = d && JSON.parse(d); return { rev: x?._rev || 0, wid: x?._wid || null } },

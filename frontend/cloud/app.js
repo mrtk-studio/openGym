@@ -158,7 +158,7 @@ export function createApp({ backend, now = Date.now }) {
       let s
       try { s = await backend.signIn(me.email, body.current) }
       catch (e) { throw e.code === 'invalid_credentials' ? wrong : e }
-      try { await backend.setPassword(s.access, body.next) }
+      try { await backend.setPassword(s.access, body.current, body.next) }
       catch (e) {
         await backend.signOut(s.access, 'local').catch(() => {})
         if (/weak|same_password/.test(e.code || '')) throw new Refusal(400, { error: 'choose another password', code: 'too-common' })

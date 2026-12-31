@@ -36,7 +36,7 @@ export function createBackend({ url, key, fetch: doFetch = fetch, timeout = 1500
     signIn: async (email, password) => session(await call('/auth/v1/token?grant_type=password', { body: { email, password } })),
     refresh: async refresh => session(await call('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: refresh } })),
     signOut: (token, scope) => call('/auth/v1/logout?scope=' + scope, { token }),
-    setPassword: (token, password) => call('/auth/v1/user', { method: 'PUT', token, body: { password } }),
+    setPassword: (token, current, password) => call('/auth/v1/user', { method: 'PUT', token, body: { password, current_password: current } }),
     me: token => rpc('og_me', token),
     load: token => rpc('og_load', token),
     rev: token => rpc('og_rev', token),
