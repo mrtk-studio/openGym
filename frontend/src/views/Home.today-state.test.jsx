@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 const setS = (over = {}) => useStore.setState(s => ({
-  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: null, queue: null, rotation: null, scheduleMode: null, weighIn: false, ...over },
+  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: null, queue: null, rotation: null, scheduleMode: null, weighIn: false, layout: { home: { shown: ['bodyweight'] } }, ...over },
   user: null,
 }))
 const mount = () => act(() => root.render(<Home />))

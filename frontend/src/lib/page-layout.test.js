@@ -5,7 +5,7 @@ const ids = page => PAGES[page].map(c => c.id)
 
 describe('page layout (Home and Stats, #1119)', () => {
   it('nothing stored is the page as it always was', () => {
-    expect(arrange({}, 'home', ids('home'))).toEqual(ids('home'))
+    expect(orderedCards({}, 'home').map(c => c.id)).toEqual(ids('home'))
     expect(arrange({ layout: 'junk' }, 'stats', ids('stats'))).toEqual(ids('stats'))
     expect(isCustom({}, 'home')).toBe(false)
   })
@@ -24,7 +24,7 @@ describe('page layout (Home and Stats, #1119)', () => {
   })
 
   it('only draws the cards the view can draw right now', () => {
-    expect(arrange({}, 'home', ['recap', 'streak'])).toEqual(['streak', 'recap'])
+    expect(arrange({}, 'home', ['food', 'streak'])).toEqual(['streak', 'food'])
   })
 
   it('moves a card among its neighbours and stops at the edge', () => {
@@ -51,8 +51,8 @@ describe('page layout (Home and Stats, #1119)', () => {
   })
 
   it('ignores ids it does not know', () => {
-    const s = { layout: { home: { order: ['nope', 'streak'], hidden: ['ghost'], folded: [7] } } }
-    expect(layoutOf(s, 'home')).toEqual({ order: ['streak'], hidden: [], folded: [] })
+    const s = { layout: { home: { order: ['nope', 'streak'], hidden: ['ghost'], folded: [7], shown: ['nobody'] } } }
+    expect(layoutOf(s, 'home')).toEqual({ order: ['streak'], hidden: [], folded: [], shown: [] })
   })
 
   it('the old body weight switch and the layout are one setting', () => {
@@ -73,6 +73,48 @@ describe('page layout (Home and Stats, #1119)', () => {
     expect(isCustom(s, 'stats')).toBe(false)
     expect(s.showWeightCard).toBe(true)
     expect(arrange(s, 'stats', ids('stats'))).toEqual(ids('stats'))
+  })
+})
+
+describe('cards that start switched off (the calm Today)', () => {
+  const off = ['recap', 'recovery', 'challenges', 'bodyweight']
+
+  it('are hidden until the person switches them on', () => {
+    for (const id of off) expect(cardState({ showWeightCard: true }, 'home', id)).toBe('hidden')
+    expect(arrange({}, 'home', ids('home'))).toEqual(['streak', 'note', 'food', 'deload', 'checkin'])
+    expect(isCustom({}, 'home')).toBe(false)
+  })
+
+  it('stay once switched on, and hide again', () => {
+    for (const id of off) {
+      const s = {}
+      setCardState(s, 'home', id, 'shown')
+      expect(cardState(s, 'home', id)).toBe('shown')
+      expect(s.layout.home.shown).toEqual([id])
+      expect(isCustom(s, 'home')).toBe(true)
+      setCardState(s, 'home', id, 'hidden')
+      expect(cardState(s, 'home', id)).toBe('hidden')
+    }
+  })
+
+  it('can be folded, and Reset goes back to the start', () => {
+    const s = {}
+    setCardState(s, 'home', 'recap', 'folded')
+    expect(cardState(s, 'home', 'recap')).toBe('folded')
+    resetLayout(s, 'home')
+    expect(cardState(s, 'home', 'recap')).toBe('hidden')
+  })
+
+  it('stay on a Today arranged before this change, also after its next change', () => {
+    const s = { layout: { home: { order: ['food', 'recap', 'challenges'], hidden: ['deload'], folded: ['recap'] } } }
+    const check = () => {
+      expect(cardState(s, 'home', 'recap')).toBe('folded')
+      expect(cardState(s, 'home', 'challenges')).toBe('shown')
+      expect(cardState(s, 'home', 'deload')).toBe('hidden')
+    }
+    check()
+    setCardState(s, 'home', 'food', 'folded')
+    check()
   })
 })
 

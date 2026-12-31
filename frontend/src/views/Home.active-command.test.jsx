@@ -42,7 +42,7 @@ const session = (over = {}) => ({
   entries: [entry(BENCH, [row(true), row(true), row(false), row(false)]), entry(SQUAT, [row(false), row(false)]), entry(ROW, [row(false)])], ...over,
 })
 const setS = (over = {}) => useStore.setState(s => ({
-  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: session(), queue: null, rotation: null, scheduleMode: null, weighIn: false, ...over },
+  S: { ...s.S, routines, week: { [WD]: ['r1'] }, dayPlan: {}, workouts: [], active: session(), queue: null, rotation: null, scheduleMode: null, weighIn: false, layout: { home: { shown: ['bodyweight'] } }, ...over },
   user: null,
 }))
 const mount = () => act(() => root.render(<Home />))

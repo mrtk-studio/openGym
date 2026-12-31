@@ -70,7 +70,7 @@ describe('Stats redesign: Overview', () => {
   it('shows the streak once, folds Challenges, lists three recent workouts and History has the rest', () => {
     mount(Object.assign(clone(DEF), buildDemoState()))
     const labels = [...card('[data-tour="stats-tiles"]').querySelectorAll('.m1-kicker')].map(l => l.textContent)
-    expect(labels).toEqual(['Week streak', 'This month', 'Body weight', 'Effort', 'Lifted in total'])
+    expect(labels).toEqual(['Week streak', 'This month', 'Volume', 'Body weight', 'Effort', 'Lifted in total'])
     expect(host.textContent.match(/Week streak/g)).toHaveLength(1)
     const fold = host.querySelector('[data-challenge-shelf] .card-fold')
     if (fold) expect(fold.getAttribute('aria-expanded')).toBe('false')
