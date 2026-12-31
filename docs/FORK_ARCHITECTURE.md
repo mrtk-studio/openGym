@@ -193,7 +193,7 @@ backup or "Reset everything".
   is run again on the newest version. An edit of the plan is not: the form shows what the plan says
   now beside what was typed. A command carries its own id and is applied once, however often it is sent.
 - **History.** Updates, plan changes and corrections are added, never overwritten.
-- **Connection.** Saving needs one. The last answer is kept on the device (`openGym-goals`), for the
+- **Connection.** Saving needs one. The last answer is kept on the device (`gym_goals:`), for the
   account it was given to, shown with its time, and removed at sign-out.
 - **Words.** Stored values are codes. `components/goals/words.ts` alone turns them into text.
 - **Privacy on Today.** A private goal is on Today only where its owner switched that on. A private

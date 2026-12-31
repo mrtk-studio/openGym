@@ -12,9 +12,9 @@
 .gx-line{display:block;width:100%;min-height:44px;padding:10px 0;text-align:start}
 .gx-line-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:0.9375rem;color:var(--m1-text)}
 .gx-line-t>:first-child{min-width:0;font-size:1rem;font-weight:500;overflow-wrap:anywhere}
-.gx-line-t>:last-child{flex:none}
+.gx-line-t>:last-child{flex:0 1 auto;max-width:60%;overflow-wrap:anywhere;text-align:end}
 .gx-line-b{display:flex;align-items:center;gap:12px;margin-top:6px}
-.gx-line-b>:last-child:not(.gx-bar){flex:none;font-size:0.8125rem;color:var(--m1-muted)}
+.gx-line-b>:last-child:not(.gx-bar){flex:0 1 auto;max-width:70%;overflow-wrap:anywhere;text-align:end;font-size:0.8125rem;color:var(--m1-muted)}
 .gx-bar{flex:1;min-width:0;height:4px;border-radius:2px;overflow:hidden;background:var(--m1-surface-2)}
 .gx-bar i{display:block;height:100%;border-radius:2px;background:var(--m1-text)}
 :root[data-theme="light"] .sheet .gx-bar{background:var(--m1-surface-2)}

@@ -8,8 +8,9 @@ import { isOn, moduleBuilt } from '../modules.js'
 import type { Command, World } from './types.ts'
 
 export type NewCommand = Command extends infer C ? (C extends Command ? Omit<C, 'id' | 'today'> : never) : never
-/** 'offline': it may have been saved, and can be tried again. 'changed': the newest version is shown now. */
-export type Sent = 'ok' | 'offline' | 'changed' | 'refused'
+/** 'offline': it may have been saved, and can be tried again. 'changed': the newest version is shown now.
+    'before': the try before this one was saved after all, so this one was not sent. */
+export type Sent = 'ok' | 'offline' | 'changed' | 'refused' | 'before'
 export interface GoalsState {
   /** There is something to show: the copy from last time, or the server's. */
   ready: boolean
@@ -53,8 +54,8 @@ export function createGoals({ api: call, session, storage, now = () => Date.now(
   let looked = -Infinity
   // Requests in the order they were made, so that an older answer never replaces a newer one.
   let asked = 0, shown = 0
-  /** The ids of what may or may not have been saved, by what it was. */
-  const unsure = new Map<string, string>()
+  /** What may or may not have been saved, by what it was. */
+  const unsure = new Map<string, { id: string; cmd: NewCommand }>()
 
   const save = () => {
     const { world, me, asOf, opened } = use.getState()
@@ -98,12 +99,25 @@ export function createGoals({ api: call, session, storage, now = () => Date.now(
 
   async function send(cmd: NewCommand): Promise<Sent> {
     if (!mayAsk()) return 'refused'
-    const what = JSON.stringify(cmd), id = unsure.get(what) ?? newId()
-    unsure.set(what, id)
-    const who = owner, turn = ++asked
+    const who = owner, what = JSON.stringify(cmd)
+    // Typed on after an answer was lost: had that first try been saved, this would be a second one.
+    const first = (cmd.do === 'add' || cmd.do === 'update') && !unsure.has(what)
+      ? [...unsure.values()].find(u => u.cmd.do === cmd.do && 'goal' in u.cmd && u.cmd.goal === cmd.goal) : undefined
+    if (first) {
+      await look(true)
+      if (who !== owner) return 'refused'
+      if (use.getState().offline) return 'offline'
+      if (use.getState().world?.goals.some(g => g.doc.cmds.includes(first.id))) { unsure.clear(); return 'before' }
+    }
+    const id = unsure.get(what)?.id ?? newId()
+    unsure.set(what, { id, cmd })
+    const turn = ++asked
     try {
-      take(await call('/api/goals', { method: 'POST', body: JSON.stringify({ ...cmd, id, today: todayISO() }) }), who, turn)
-      unsure.delete(what)
+      const answer = await call('/api/goals', { method: 'POST', body: JSON.stringify({ ...cmd, id, today: todayISO() }) })
+      unsure.clear()
+      take(answer, who, turn)
+      // A look that began later and was answered sooner may still show how it was before.
+      if (who === owner && turn < shown) await look(true)
       return 'ok'
     } catch (e) {
       const { status, data } = e as { status?: number; data?: unknown }

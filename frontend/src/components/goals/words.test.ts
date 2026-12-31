@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { setLang } from '../../lib/i18n.js'
 import type { GoalEvent, Status } from '../../lib/goals/types.ts'
-import { amountText, dayText, eventText, progressText, statusText } from './words.ts'
+import { amountText, dayText, eventText, progressText, statusText, weekdayText } from './words.ts'
 
 afterEach(() => setLang('en'))
 const flat = (s: string | null) => s?.replace(/[\u00a0\u202f]/g, ' ')
@@ -39,4 +39,6 @@ it('writes amounts, progress and days', async () => {
   expect(dayText('2027-04-20', '2027-01-01')).toBe('20 April')
   await setLang('fr')
   expect(flat(amountText(7400, '$'))).toBe('7 400 $')
+  expect([dayText('2027-02-01', '2027-01-01'), dayText('2027-02-11', '2027-01-01'), weekdayText('2027-08-01')]).toEqual(['1er février', '11 février', 'dimanche 1er août'])
+  expect(flat(progressText({ left: 7000 }, 'up', '$'))).toBe('Encore 7 000 $')
 })

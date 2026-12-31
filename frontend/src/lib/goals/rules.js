@@ -151,6 +151,6 @@ export const basisOf = goal => {
 /** @param {string} id @param {HeldReview[]} reviews */
 const reviewed = (id, reviews) =>
   reviews.some(r => r.doc.outcome === 'finished' && r.doc.items.some(i => i.goalId === id))
-/** A shared goal is part of both people's history once a review with it is finished.
+/** A shared goal is part of both people's history once a shared review with it is finished.
  * @param {Held<Goal>} goal @param {HeldReview[]} reviews */
-export const canDelete = (goal, reviews) => !goal.shared || !reviewed(goal.id, reviews)
+export const canDelete = (goal, reviews) => !goal.shared || !reviewed(goal.id, reviews.filter(r => r.shared))

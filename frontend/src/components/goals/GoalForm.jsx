@@ -1,5 +1,6 @@
 // Adds a goal, or changes one. What it is and where it started stay as they were set.
 import { useState } from 'react'
+import { same } from '../../lib/goals/draft.ts'
 import { activeCount, draftOf } from '../../lib/goals/list.ts'
 import { goals, newId, useGoals } from '../../lib/goals/live.ts'
 import { parseMoney } from '../../lib/goals/money.js'
@@ -35,7 +36,6 @@ const textOf = d => ({
   steps: d.steps.map(s => ({ id: s.id, text: s.label, due: s.due ?? '' })), milestones: d.milestones.map(m => ({ id: m.id, text: typedText(m.amount), due: m.due ?? '' }))
 })
 const blank = { name: '', target: '', due: '', why: '', steps: [], milestones: [] }
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 /** What the plan says now, for someone whose own changes were made over an older one. */
 function Theirs({ draft, mine, today }) {
@@ -105,7 +105,7 @@ export default function GoalForm({ held, today, onDone }) {
     if (!draft) return
     if (!held) {
       if (activeCount(world) >= 5 && !asked) return setAsked(true)
-      return saver.save({ do: 'add', goal: id, draft }, () => { useUI.getState().toast(t('Added: {0}', draft.name)); onDone() })
+      return saver.save({ do: 'add', goal: id, draft }, sent => { if (sent === 'ok') useUI.getState().toast(t('Added: {0}', draft.name)); onDone() })
     }
     const edit = rev => saver.save({ do: 'edit', goal: id, over: rev, draft }, onDone)
     if (await edit(base.rev) !== 'changed') return

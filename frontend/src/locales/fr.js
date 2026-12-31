@@ -6350,4 +6350,9 @@ export default {
   "{0} steps finished": "{0} étapes terminées",
   "{0} step late": "{0} étape en retard",
   "{0} steps late": "{0} étapes en retard",
+  "Your first try was saved after all. You can change it in the goal.": "Ton premier essai a été enregistré finalement. Tu peux le changer dans l’objectif.",
+  "Your last answers are not saved yet. Open the review again when there is a connection.": "Tes dernières réponses ne sont pas encore enregistrées. Rouvre le bilan quand il y a une connexion.",
+  "Somebody changed this meanwhile. Look it over.": "Quelqu’un l’a changé entre-temps. Relis.",
+  "This review is already started. Skipping it drops the answers so far.": "Ce bilan est déjà commencé. Le sauter efface les réponses données.",
+  "Skip anyway": "Sauter quand même",
 }

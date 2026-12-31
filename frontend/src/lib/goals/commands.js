@@ -87,7 +87,7 @@ function goalDraft(raw, today, old) {
   const startDay = old ? old.plans[0].day : day(raw.startDay)
   const due = dayOrNone(raw.due)
   const plan = old && currentPlan(old)
-  need(startDay <= today)
+  need(old || startDay <= today)
   need(due === null || due > today || due === plan?.due)
   const from = old ? currentValue(old) : start
   need(!numbers || target === plan?.target || (kind === 'down' ? target < from : target > from))
@@ -249,7 +249,7 @@ function apply(world, cmd, me) {
     const side = oneOf(cmd.side, SIDES), id = key(cmd.review), due = day(cmd.due)
     const before = world.reviews.find(r => onSide(r, side) && r.due === due)
     if (before?.doc.outcome || reviewDue(world, side, today) !== due) no('changed')
-    if (cmd.do !== 'review-skip' && cmd.over !== (before?.rev ?? 0)) no('changed')
+    if (cmd.over !== (before?.rev ?? 0)) no('changed')
     /** @type {Review} */
     const doc = before?.doc ?? { outcome: null, draft: null, items: [], actions: [], notes: [], cmds: [] }
     /** @param {Review} after @returns {Write} */

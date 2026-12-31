@@ -2,7 +2,9 @@
 // one, the last to save decides.
 import type { ReviewDraft } from './types.ts'
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const inOrder = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
+/** The database gives the parts of a document back in an order of its own. */
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a, inOrder) === JSON.stringify(b, inOrder)
 function join<T>(base: Record<string, T>, mine: Record<string, T>, theirs: Record<string, T>): Record<string, T> {
   const out = { ...theirs }
   for (const [k, v] of Object.entries(mine)) if (!same(v, base[k]) || !(k in theirs)) out[k] = v

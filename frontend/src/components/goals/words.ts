@@ -11,7 +11,10 @@ export const amountText = (n: number, unit: string): string =>
 /** For a field: with its cents, and without thousands separators. */
 export const typedText = (n: number): string => (dateLocale().startsWith('fr') ? String(n).replace('.', ',') : String(n))
 
-const dateText = (day: Day, options: Intl.DateTimeFormatOptions) => new Date(day + 'T00:00:00Z').toLocaleDateString(dateLocale(), { timeZone: 'UTC', ...options })
+const dateText = (day: Day, options: Intl.DateTimeFormatOptions) => {
+  const text = new Date(day + 'T00:00:00Z').toLocaleDateString(dateLocale(), { timeZone: 'UTC', ...options })
+  return dateLocale().startsWith('fr') ? text.replace(/(^| )1(?= )/, '$11er') : text
+}
 /** "20 April", with the year when it is not the one we are in. */
 export const dayText = (day: Day, today: Day): string =>
   dateText(day, { month: 'long', day: 'numeric', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
@@ -36,7 +39,7 @@ export const decisionText = (d: Decision): string => ({ keep: t('Keep as is'), a
 export const resultText = (r: ActionResult): string => ({ done: t('Done'), partly: t('Partly'), 'not-done': t('Not done') })[r]
 
 export const progressText = (p: Progress, kind: GoalKind, unit: string): string =>
-  'of' in p ? t('{0} of {1} steps', p.done, p.of) : kind === 'down' ? t('{0} left', amountText(p.left, unit)) : t('{0} to go', amountText(p.left, unit))
+  'of' in p ? t('{0} of {1} steps', p.done, p.of) : kind === 'down' ? t('{0} left', amountText(p.left, unit)) : t('{0} to go', amountText(p.left, unit)).replace(/^\p{Ll}/u, (c: string) => c.toUpperCase())
 
 export function changeText({ target, due }: PlanChange, unit: string, today: Day): string {
   const say = (d: Day | null) => (d ? dayText(d, today) : t('no date'))

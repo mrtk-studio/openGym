@@ -108,3 +108,17 @@ describe('sending', () => {
     expect(name(g)).toBe('Saved')
   })
 })
+
+describe('after a lost answer', () => {
+  it('a later save of the same kind is a new one', async () => {
+    const g = make(); g.follow(); answer = () => fail(); await g.send(cmd)
+    answer = () => ({ me: 'A', ...world('Server') }); await g.send({ do: 'state', goal: 'g', state: 'active' }); await g.send(cmd)
+    expect(calls[2]!.body!.id).not.toBe(calls[0]!.body!.id)
+  })
+  it('a saved change is shown even when a look overtook it', async () => {
+    const g = make(); g.follow(); let let_go = () => {}
+    answer = c => (c.body ? new Promise(done => { let_go = () => done({ me: 'A', ...world('Saved') }) }) : { me: 'A', ...world('Old') })
+    const sent = g.send(cmd); await g.look(true); expect(name(g)).toBe('Old')
+    answer = () => ({ me: 'A', ...world('Saved') }); let_go(); expect(await sent).toBe('ok'); expect(name(g)).toBe('Saved')
+  })
+})

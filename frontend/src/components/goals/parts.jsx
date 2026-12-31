@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { goals } from '../../lib/goals/live.ts'
 import { partDone, progressOf, statusOf } from '../../lib/goals/rules.js'
 import { t } from '../../lib/i18n.js'
+import { useUI } from '../../store/useUI.js'
 import { progressText, statusText } from './words.ts'
 import './goals.css'
 
@@ -44,8 +45,10 @@ export function useSaver() {
     if (state.busy) return null
     set({ busy: true, failed: null })
     const sent = await goals.send(cmd)
-    set({ busy: false, failed: sent === 'ok' ? null : sent })
-    if (sent === 'ok') then?.()
+    const saved = sent === 'ok' || sent === 'before'
+    set({ busy: false, failed: saved ? null : sent })
+    if (sent === 'before') useUI.getState().toast(t('Your first try was saved after all. You can change it in the goal.'), { ms: 5000 })
+    if (saved) then?.(sent)
     return sent
   }
   return { ...state, save, clear: () => set({ busy: false, failed: null }) }

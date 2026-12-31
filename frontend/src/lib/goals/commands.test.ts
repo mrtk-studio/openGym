@@ -232,7 +232,7 @@ describe('the monthly review', () => {
     expect(done.reviews).toHaveLength(1)
     expect(why(done, finish(half, answers(half)))).toBe('changed')
     expect(why(done, finish(done, answers(done)))).toBe('changed')
-    expect(why(done, { do: 'review-skip', review: 'r1', side: 'ours', due: TODAY })).toBe('changed')
+    expect(why(done, { do: 'review-skip', review: 'r1', side: 'ours', due: TODAY, over: 0 })).toBe('changed')
   })
   it('notes how last month’s actions went, on last month’s review', () => {
     const w: World = { ...start, reviews: [{ id: 'r0', shared: true, rev: 3, due: '2027-03-28', doc: { outcome: 'finished', draft: null, items: [], notes: [], cmds: [], actions: [{ id: 'a1', by: ANN, text: 'Call', result: null }] } }] }
@@ -240,7 +240,7 @@ describe('the monthly review', () => {
     expect(after.reviews.find(r => r.id === 'r0')!.doc.actions).toEqual([{ id: 'a1', by: ANN, text: 'Call', result: 'done' }])
   })
   it('can be skipped, and only when it is due', () => {
-    expect(run(start, { do: 'review-skip', review: 'r1', side: 'ours', due: TODAY }).reviews[0]!.doc.outcome).toBe('skipped')
-    expect(why(start, { do: 'review-skip', review: 'r1', side: 'ours', due: '2027-03-28' })).toBe('changed')
+    expect(run(start, { do: 'review-skip', review: 'r1', side: 'ours', due: TODAY, over: 0 }).reviews[0]!.doc.outcome).toBe('skipped')
+    expect(why(start, { do: 'review-skip', review: 'r1', side: 'ours', due: '2027-03-28', over: 0 })).toBe('changed')
   })
 })

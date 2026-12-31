@@ -136,7 +136,7 @@ export type Command = { id: string; today: Day } & (
   | { do: 'keep-plan' | 'share' | 'delete' | 'restore'; goal: string }
   | { do: 'on-today'; goal: string; on: boolean }
   | { do: 'review-draft' | 'review-finish'; review: string; side: Side; due: Day; over: number; draft: ReviewDraft }
-  | { do: 'review-skip'; review: string; side: Side; due: Day }
+  | { do: 'review-skip'; review: string; side: Side; due: Day; over: number }
 )
 /** One document to save over revision `over`; 0 adds it. */
 export type Write =

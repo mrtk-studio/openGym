@@ -28,6 +28,7 @@ vi.mock('../lib/api.js', async original => ({ ...(await original()), api: async 
   const cmd = JSON.parse(opts.body); srv.sent.push(cmd)
   srv.before?.(cmd)
   const r = run(cmd)
+  if (srv.lost) throw new Error('offline')
   if (!r.ok) throw Object.assign(new Error(r.why), { status: { missing: 404, changed: 409, 'not-allowed': 403, invalid: 400 }[r.why], data: { code: r.why, me: srv.who, ...seen() } })
   return { me: srv.who, ...seen() }
 } }))
@@ -81,7 +82,7 @@ beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 3, 25, 12) })
   setHostedBuild(true); localStorage.clear(); nav.mockClear(); taps = 0
-  Object.assign(srv, { who: 'ann', down: false, home: true, goals: [], reviews: [], sent: [], before: null })
+  Object.assign(srv, { who: 'ann', down: false, home: true, goals: [], reviews: [], sent: [], before: null, lost: false })
   useStore.setState(s => ({ user: null, S: { ...s.S, layout: undefined, modules: undefined } }))
   useStore.setState({ user: { id: 'ann', name: 'Ann' } })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
@@ -169,6 +170,11 @@ describe('changing a goal', () => {
     expect(text()).toContain('What you entered is still here'); expect(input('Note (optional)').value).toBe('Bonus')
     srv.down = false; await submit(); expect(doc('car').updates.filter(u => u.value === 8200)).toHaveLength(1)
   })
+  it('says so when the first try was saved after all, instead of saving it twice', async () => {
+    inUse(); await mount(<Goals />); await tap('Car loan'); await tap('Update'); await type('New balance', '8200')
+    srv.lost = true; await submit(); srv.lost = false; await type('Note (optional)', 'Bonus'); await submit()
+    expect(doc('car').updates.filter(u => u.value === 8200)).toHaveLength(1); expect(useUI.getState().toastMsg).toContain('first try was saved'); expect(text()).toContain('$8,200 left')
+  })
   it('shows the current plan beside what was typed when somebody changed it meanwhile', async () => {
     inUse(); await mount(<Goals />); await tap('Car loan'); await tap('Edit'); await type('Target amount', '500')
     ready({ do: 'edit', goal: 'car', over: srv.goals[0].rev, draft: draft({ target: 1000, milestones: [{ id: 'm1', amount: 10000, due: null }] }) }, 'bo')
@@ -240,8 +246,47 @@ describe('the review', () => {
   })
   it('says so when the other person finished it first', async () => {
     inUse(); await mount(<Goals />); await tap('Start shared review'); await decide()
-    ready({ do: 'review-skip', review: 'x', side: 'ours', due: TODAY }, 'bo'); await decide()
+    ready({ do: 'review-skip', review: 'x', side: 'ours', due: TODAY, over: srv.reviews[0].rev }, 'bo'); await decide()
     expect(text()).toContain('This review is already done')
+  })
+  it('says when a page is not saved, and keeps what was typed for the next opening', async () => {
+    inUse(); await mount(<Goals />); await tap('Start shared review'); srv.down = true
+    await type('Total today', '4000'); await type('What helped? (optional)', 'Overtime'); await decide()
+    expect(text()).toContain('Not saved, the server did not answer')
+    await act(async () => { useUI.getState().closeAll() }); await settle(); expect(useUI.getState().toastMsg).toMatch(/not saved yet/)
+    srv.down = false; await tap('Start shared review'); await tap('Previous'); expect(input('What helped? (optional)').value).toBe('Overtime')
+    await tap('Continue'); expect(srv.reviews[0].doc.draft.items.fund).toMatchObject({ value: '4000', helped: 'Overtime' }); expect(text()).not.toContain('Not saved')
+  })
+  it('never carries unsaved answers to the next account', async () => {
+    inUse(); await mount(<Goals />); await tap('Start shared review'); srv.down = true; await type('What helped? (optional)', 'Overtime')
+    await as('bo'); srv.down = false; await act(() => goals.look(true)); await tap('Start shared review')
+    expect(input('What helped? (optional)').value).toBe(''); expect(JSON.stringify(srv.reviews)).not.toContain('Overtime')
+  })
+  it('shows as done as soon as the phone knows it is', async () => {
+    inUse(); await mount(<Goals />); await tap('Start shared review'); await decide()
+    ready({ do: 'review-skip', review: srv.reviews[0].id, side: 'ours', due: TODAY, over: srv.reviews[0].rev }, 'bo'); await act(() => goals.look(true))
+    expect(text()).toContain('This review is already done')
+  })
+  it('does not skip over what the other person answered, seen or not', async () => {
+    for (const refresh of [false, true]) {
+      srv.goals = []; srv.reviews = []; inUse(); await act(() => goals.look(true)); if (!refresh) await mount(<Goals />)
+      await tap('Start shared review')
+      ready({ do: 'review-draft', review: 'r1', side: 'ours', due: TODAY, over: 0, draft: { page: null, results: {}, items: {}, actions: { bo: 'Sell the skis' } } }, 'bo')
+      if (refresh) await act(() => goals.look(true))
+      await tap('Skip this month'); expect(srv.reviews[0].doc).toMatchObject({ outcome: null, draft: { actions: { bo: 'Sell the skis' } } }); expect(text()).toContain('already started')
+      await tap('Skip anyway'); expect(srv.reviews[0].doc.outcome).toBe('skipped')
+    }
+  })
+  it('goes back to an answer that is no longer possible', async () => {
+    inUse(); await mount(<Goals />); await tap('Start shared review'); await tap('Adjust'); await type('By when (optional)', '2027-04-26'); await tap('Continue'); await decide(); await tap('Continue')
+    expect(text()).toContain('Before you finish'); vi.setSystemTime(new Date(2027, 3, 26, 12)); await as('ann'); await act(() => goals.look(true)); await tap('Start shared review')
+    expect(text()).toMatch(/Emergency fund.*Choose a day still to come/)
+  })
+  it('saves nothing when it is only opened and closed', async () => {
+    inUse(); await mount(<Goals />); await tap('Start shared review'); await decide(); await act(async () => { useUI.getState().closeAll() }); await settle()
+    const { rev } = srv.reviews[0], turned = x => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).reverse().map(([k, v]) => [k, turned(v)])) : x)
+    srv.reviews[0].doc = turned(srv.reviews[0].doc); await act(() => goals.look(true))
+    await tap('Start shared review'); await act(async () => { useUI.getState().closeAll() }); await settle(); expect(srv.reviews[0].rev).toBe(rev)
   })
   it('starts each page at its heading', async () => {
     inUse(); await mount(<Goals />); await tap('Start shared review'); await decide()
