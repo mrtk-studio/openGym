@@ -13,7 +13,8 @@ import { todayISO } from '../../lib/format.js'
 import { dateLocale, t } from '../../lib/i18n.js'
 import { useStore } from '../../store/useStore.js'
 import { useUI } from '../../store/useUI.js'
-import { Field, Pills, undoToast, useFoodWords, valueName } from './parts.jsx'
+import { Field, Pills, undoToast } from '../entry-parts.jsx'
+import { useFoodWords, valueName } from './parts.jsx'
 
 const MACROS = ['protein', 'carbs', 'fat']
 const PACES = { lb: { lose: [0.5, 0.7, 1], gain: [0.25, 0.5] }, kg: { lose: [0.25, 0.35, 0.5], gain: [0.1, 0.2] } }

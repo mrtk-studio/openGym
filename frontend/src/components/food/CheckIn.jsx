@@ -6,7 +6,8 @@ import { checkIn } from '../../lib/food/plan.ts'
 import { parseAmount } from '../../lib/food/values.ts'
 import { dateLocale, t, tn } from '../../lib/i18n.js'
 import { useStore } from '../../store/useStore.js'
-import { Field, undoToast, useFoodWords } from './parts.jsx'
+import { Field, undoToast } from '../entry-parts.jsx'
+import { useFoodWords } from './parts.jsx'
 
 const signed = x => (Math.round(x * 10) / 10 + 0).toLocaleString(dateLocale(), { maximumFractionDigits: 1, signDisplay: 'exceptZero' }).replace('-', '−')
 

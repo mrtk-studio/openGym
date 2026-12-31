@@ -15,7 +15,8 @@ import { decodeProduct } from '../../lib/scan-web.js'
 import { useUI } from '../../store/useUI.js'
 import { useCamera } from '../CameraScan.jsx'
 import Icon from '../Icon.jsx'
-import { Field, Pills, useFoodWords, valueName } from './parts.jsx'
+import { Field, Pills } from '../entry-parts.jsx'
+import { useFoodWords, valueName } from './parts.jsx'
 
 const open = render => useUI.getState().openSheet(render)
 

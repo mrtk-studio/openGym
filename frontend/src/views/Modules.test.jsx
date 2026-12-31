@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { searchSettings, pageVisible, SEARCH } from './settings-pages.js'
-import { MODULES, isOn, presetOf } from '../lib/modules.js'
+import { MODULES, isOn, presetOf, setHostedBuild } from '../lib/modules.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -42,7 +42,7 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { act(() => root.unmount()); host.remove(); setHostedBuild(false) })
 
 const mount = () => act(() => root.render(<ModulesPage />))
 const row = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
@@ -53,6 +53,7 @@ describe('the Modules page', () => {
     // Community shows only on a server with a library (LIBRARY=on), to a signed-in profile.
     mocks.user = { id: 'u1', name: 'Anna' }
     mocks.config = { shared: { types: ['sound'] } }
+    setHostedBuild(true)
     mount()
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(expect.arrayContaining(['Training', 'Body and health', 'Extras']))
     for (const m of MODULES) {
@@ -61,6 +62,17 @@ describe('the Modules page', () => {
       expect(sw(m.title).getAttribute('aria-checked')).toBe('true')
     }
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Everything')
+  })
+
+  it('Goals is offered only in the hosted app, to someone signed in', () => {
+    const offered = (hosted, user) => {
+      setHostedBuild(hosted); mocks.user = user; mount()
+      const found = searchSettings('debt', { user }).some(e => e.id === 'goals' || e.title === 'Goals')
+      expect(found).toBe(!!row('Goals'))
+      return found
+    }
+    const ann = { id: 'u1', name: 'Ann' }
+    expect([offered(true, ann), offered(true, null), offered(false, ann)]).toEqual([true, false, false])
   })
 
   it('Community is not offered where the server has no library', () => {

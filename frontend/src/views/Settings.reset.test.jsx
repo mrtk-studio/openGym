@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
+import { setHostedBuild } from '../lib/modules.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -116,6 +117,13 @@ describe('Settings — reset everything', () => {
     expect(mocks.forgetCoach).not.toHaveBeenCalled()   // no device Coach here
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
+  })
+
+  it('hosted and signed in: says the goals stay', () => {
+    setHostedBuild(true); mocks.user = { uid: 'u1', name: 'Ana' }
+    mount()
+    expect(openDialog().message).toMatch(/cannot be undone\. Your goals stay\.$/)
+    setHostedBuild(false)
   })
 
   it('signed in: a failing Coach call does not block the reset', async () => {

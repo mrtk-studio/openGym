@@ -6,6 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { food, splitFood } from '../lib/food/live.ts'
+import { goalsStay } from '../lib/goals/live.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { syncMedia } from '../lib/media-sync.js'
 import { limitsFrom } from '../lib/media-limits.js'
@@ -17,7 +18,7 @@ export async function confirmBackupImport(read, { onDone } = {}) {
   // The food diary is stored apart from the training. A backup from before it, or of someone who
   // keeps none, says nothing about food: the diary on this device stays, and the question says so.
   const { state, food: eaten } = splitFood(read.state)
-  const kept = !eaten && await food.exported() ? ' ' + t('This backup has no food diary, so yours is kept.') : ''
+  const kept = (!eaten && await food.exported() ? ' ' + t('This backup has no food diary, so yours is kept.') : '') + goalsStay(useStore.getState().user)
   const apply = async mergeWith => {
     if (read.files.length) {
       const { storeBackupMedia } = await import('../lib/backup-media.js')

@@ -12,7 +12,7 @@ import { t } from '../lib/i18n.js'
 import { hold, pastGoals, progress, suggestedStart } from '../lib/weight-goal.ts'
 import { goalSheet } from '../sheets.jsx'
 import Icon from './Icon.jsx'
-import { Field } from './food/parts.jsx'
+import { Field } from './entry-parts.jsx'
 import './weight-goal.css'
 
 const round1 = x => Math.round(x * 10) / 10

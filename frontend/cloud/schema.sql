@@ -54,11 +54,69 @@ create table if not exists opengym.food_day (
   primary key (user_id, id, day)
 );
 
+-- Goals (docs/FORK_ARCHITECTURE.md). One document per goal and per monthly review, each of one
+-- person or of a household, never both. A household is recorded by hand (docs/CLOUD.md): someone
+-- added to the app later sees nothing shared until they are added to it.
+create table if not exists opengym.households (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now()
+);
+create table if not exists opengym.household_members (
+  user_id uuid primary key references opengym.members (user_id) on delete cascade,
+  household_id uuid not null references opengym.households (id)
+);
+create table if not exists opengym.goals (
+  id uuid primary key,
+  owner uuid references opengym.members (user_id) on delete cascade,
+  household_id uuid references opengym.households (id),
+  rev bigint not null check (rev > 0),
+  doc jsonb not null check (octet_length(doc::text) <= 262144),
+  deleted_at timestamptz,
+  updated_at timestamptz not null default now(),
+  check ((owner is null) <> (household_id is null))
+);
+create table if not exists opengym.goal_reviews (
+  id uuid primary key,
+  owner uuid references opengym.members (user_id) on delete cascade,
+  household_id uuid references opengym.households (id),
+  due date not null,
+  rev bigint not null check (rev > 0),
+  doc jsonb not null check (octet_length(doc::text) <= 262144),
+  updated_at timestamptz not null default now(),
+  check ((owner is null) <> (household_id is null)),
+  unique (owner, due),
+  unique (household_id, due)
+);
+create index if not exists goals_owner on opengym.goals (owner);
+create index if not exists goals_household on opengym.goals (household_id);
+
+-- Each as it stood at the end of a day it was changed: the newest 30 such days.
+create table if not exists opengym.goal_day (
+  goal_id uuid not null references opengym.goals (id) on delete cascade,
+  day date not null,
+  rev bigint not null,
+  doc jsonb not null,
+  primary key (goal_id, day)
+);
+create table if not exists opengym.goal_review_day (
+  review_id uuid not null references opengym.goal_reviews (id) on delete cascade,
+  day date not null,
+  rev bigint not null,
+  doc jsonb not null,
+  primary key (review_id, day)
+);
+
 alter table opengym.food enable row level security;
 alter table opengym.food_day enable row level security;
 alter table opengym.members enable row level security;
 alter table opengym.state enable row level security;
 alter table opengym.state_day enable row level security;
+alter table opengym.households enable row level security;
+alter table opengym.household_members enable row level security;
+alter table opengym.goals enable row level security;
+alter table opengym.goal_reviews enable row level security;
+alter table opengym.goal_day enable row level security;
+alter table opengym.goal_review_day enable row level security;
 revoke all on all tables in schema opengym from public, anon, authenticated;
 
 -- The caller, when they are a member and their session has not been ended. An access token stays
@@ -169,11 +227,139 @@ begin
   return true;
 end $$;
 
+create or replace function opengym.my_household() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select household_id from opengym.household_members where user_id = opengym.caller()
+$$;
+
+-- A review without these goals, finished or still being filled in.
+create or replace function opengym.without_goals(p_doc jsonb, p_ids text[]) returns jsonb
+language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(d #> '{draft,items}') = 'object'
+              then jsonb_set(d, '{draft,items}', (d #> '{draft,items}') - p_ids) else d end
+  from (select case when jsonb_typeof(p_doc -> 'items') = 'array'
+                    then jsonb_set(p_doc, '{items}', coalesce((
+                      select jsonb_agg(i order by n) from jsonb_array_elements(p_doc -> 'items') with ordinality x (i, n)
+                      where not coalesce(i ->> 'goalId' = any (p_ids), false)), '[]'))
+                    else p_doc end as d) x
+$$;
+
+-- Everything the caller may see. What was deleted over 30 days ago goes first: nothing here runs
+-- on a schedule. A private goal is then taken out of its owner's reviews as well.
+create or replace function public.og_goals() returns json
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me uuid := opengym.caller();
+  home uuid := opengym.my_household();
+  gone text[];
+begin
+  if me is null then raise exception 'not a member' using errcode = '42501'; end if;
+  delete from opengym.goals where household_id = home and deleted_at < now() - interval '30 days';
+  with d as (delete from opengym.goals where owner = me and deleted_at < now() - interval '30 days' returning id)
+    select array_agg(id::text) into gone from d;
+  if gone is not null then
+    update opengym.goal_review_day set doc = opengym.without_goals(doc, gone)
+      where review_id in (select id from opengym.goal_reviews where owner = me);
+    update opengym.goal_reviews set doc = opengym.without_goals(doc, gone), rev = rev + 1
+      where owner = me and opengym.without_goals(doc, gone) <> doc;
+  end if;
+  return json_build_object(
+    'household', home is not null,
+    'people', (select json_agg(json_build_object('id', m.user_id, 'name', m.name) order by m.created_at, m.name)
+               from opengym.members m
+               where m.user_id = me or m.user_id in (select h.user_id from opengym.household_members h where h.household_id = home)),
+    'goals', coalesce((select json_agg(json_build_object('id', id, 'shared', owner is null, 'rev', rev,
+                         'deleted', (deleted_at at time zone 'UTC')::date, 'doc', doc) order by id)
+                       from opengym.goals where owner = me or household_id = home), '[]'),
+    'reviews', coalesce((select json_agg(json_build_object('id', id, 'shared', owner is null, 'due', due, 'rev', rev, 'doc', doc) order by due, id)
+                         from opengym.goal_reviews where owner = me or household_id = home), '[]'));
+end $$;
+
+/* Saves several documents, or none: false when any of them is not at the revision the caller read.
+   One the caller may not see answers the same as one that does not exist. A goal can become the
+   household's, and never one person's again. */
+create or replace function public.og_goals_save(p_docs jsonb) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me uuid := opengym.caller();
+  home uuid := opengym.my_household();
+  d jsonb;
+  was_shared boolean;
+  today date := (now() at time zone 'UTC')::date;
+begin
+  if me is null then raise exception 'not a member' using errcode = '42501'; end if;
+  if jsonb_typeof(p_docs) is distinct from 'array' or jsonb_array_length(p_docs) > 100 then
+    raise exception 'invalid goals' using errcode = '22023';
+  end if;
+  -- In id order, so that two saves never wait for each other.
+  for d in select x from jsonb_array_elements(p_docs) x order by x ->> 'id' loop
+    if d ->> 'kind' not in ('goal', 'review') or (d ->> 'over')::bigint < 0 or jsonb_typeof(d -> 'shared') is distinct from 'boolean'
+       or jsonb_typeof(d -> 'doc') is distinct from 'object' or num_nulls(d ->> 'kind', d ->> 'id', d ->> 'over') > 0 then
+      raise exception 'invalid goals' using errcode = '22023';
+    end if;
+    if (d ->> 'over')::bigint = 0 then
+      if (d ->> 'shared')::boolean and home is null then raise exception 'no household' using errcode = '42501'; end if;
+      continue;
+    end if;
+    if d ->> 'kind' = 'goal' then
+      select owner is null into was_shared from opengym.goals
+        where id = (d ->> 'id')::uuid and rev = (d ->> 'over')::bigint and (owner = me or household_id = home) for update;
+    else
+      select owner is null into was_shared from opengym.goal_reviews
+        where id = (d ->> 'id')::uuid and rev = (d ->> 'over')::bigint and (owner = me or household_id = home) for update;
+    end if;
+    if not found then return false; end if;
+    if was_shared <> (d ->> 'shared')::boolean and (was_shared or home is null or d ->> 'kind' = 'review') then
+      raise exception 'cannot change whose it is' using errcode = '42501';
+    end if;
+  end loop;
+
+  begin
+    for d in select x from jsonb_array_elements(p_docs) x order by x ->> 'id' loop
+      if (d ->> 'over')::bigint = 0 and d ->> 'kind' = 'goal' then
+        insert into opengym.goals (id, owner, household_id, rev, doc)
+          values ((d ->> 'id')::uuid, case when not (d ->> 'shared')::boolean then me end, case when (d ->> 'shared')::boolean then home end, 1, d -> 'doc')
+          on conflict do nothing;
+      elsif (d ->> 'over')::bigint = 0 then
+        insert into opengym.goal_reviews (id, owner, household_id, due, rev, doc)
+          values ((d ->> 'id')::uuid, case when not (d ->> 'shared')::boolean then me end, case when (d ->> 'shared')::boolean then home end, (d ->> 'due')::date, 1, d -> 'doc')
+          on conflict do nothing;
+      elsif d ->> 'kind' = 'goal' then
+        insert into opengym.goal_day (goal_id, day, rev, doc)
+          select id, (updated_at at time zone 'UTC')::date, rev, doc from opengym.goals
+          where id = (d ->> 'id')::uuid and (updated_at at time zone 'UTC')::date < today
+          on conflict do nothing;
+        delete from opengym.goal_day where goal_id = (d ->> 'id')::uuid and day not in
+          (select day from opengym.goal_day where goal_id = (d ->> 'id')::uuid order by day desc limit 30);
+        update opengym.goals set rev = rev + 1, doc = d -> 'doc', updated_at = now(),
+            owner = case when not (d ->> 'shared')::boolean then me end,
+            household_id = case when (d ->> 'shared')::boolean then home end,
+            deleted_at = case when (d ->> 'deleted')::boolean then coalesce(deleted_at, now()) end
+          where id = (d ->> 'id')::uuid;
+      else
+        insert into opengym.goal_review_day (review_id, day, rev, doc)
+          select id, (updated_at at time zone 'UTC')::date, rev, doc from opengym.goal_reviews
+          where id = (d ->> 'id')::uuid and (updated_at at time zone 'UTC')::date < today
+          on conflict do nothing;
+        delete from opengym.goal_review_day where review_id = (d ->> 'id')::uuid and day not in
+          (select day from opengym.goal_review_day where review_id = (d ->> 'id')::uuid order by day desc limit 30);
+        update opengym.goal_reviews set rev = rev + 1, doc = d -> 'doc', updated_at = now() where id = (d ->> 'id')::uuid;
+      end if;
+      -- An id or a review day that is taken: everything before it in this save is undone.
+      if not found then raise exception 'taken' using errcode = 'OG409'; end if;
+    end loop;
+  exception when sqlstate 'OG409' then return false;
+  end;
+  return true;
+end $$;
+
 -- Supabase grants new functions to anon by default.
-revoke all on function opengym.caller() from public, anon, authenticated;
+revoke all on function opengym.caller(), opengym.my_household(), opengym.without_goals(jsonb, text[]) from public, anon, authenticated;
 revoke all on function public.og_me(), public.og_load(), public.og_rev(),
   public.og_save(bigint, text, bigint, text, json), public.og_food(), public.og_food_load(text[]),
-  public.og_food_save(text, bigint, bigint, json) from public, anon;
+  public.og_food_save(text, bigint, bigint, json),
+  public.og_goals(), public.og_goals_save(jsonb) from public, anon;
 grant execute on function public.og_me(), public.og_load(), public.og_rev(),
   public.og_save(bigint, text, bigint, text, json), public.og_food(), public.og_food_load(text[]),
-  public.og_food_save(text, bigint, bigint, json) to authenticated;
+  public.og_food_save(text, bigint, bigint, json),
+  public.og_goals(), public.og_goals_save(jsonb) to authenticated;

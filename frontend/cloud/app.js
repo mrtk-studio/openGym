@@ -1,12 +1,14 @@
 // The part of openGym's api that the hosted web app needs, on a Supabase-compatible backend
-// (docs/CLOUD.md): sign in, who am I, the profile document and the food diary. Same routes and answers as
-// api/server.js, so the app talks to it unchanged. What is missing is left out of /api/config,
+// (docs/CLOUD.md): sign in, who am I, the profile document, the food diary
+// and the goals. Same routes and answers as api/server.js (which has no goals), so the app talks
+// to it unchanged. What is missing is left out of /api/config,
 // which is how the app knows not to offer it.
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { badFood, foodIds, FOOD_ID, nextFoodRev, pruneFood } from '../../api/food-docs.js'
 import { createProducts, productCodes } from '../../api/food-products.js'
 import { passwordProblem } from '../../api/password.js'
 import { BackendError } from './backend.js'
+import { runGoals } from './goals.js'
 import { badState, forClient, isConflict, nextState, storable } from './save.js'
 
 const MAX_BODY = 5 * 1024 * 1024
@@ -34,10 +36,12 @@ function readCookie(req) {
   }
   return null
 }
-// Only to know when to renew: the backend is what checks the signature.
-function expiresAt(jwt) {
-  try { return (Number(JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).exp) || 0) * 1000 } catch { return 0 }
+// Only read here: the backend is what checks the signature, in the call each of these comes with.
+function claims(jwt) {
+  try { return JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()) || {} } catch { return {} }
 }
+const expiresAt = jwt => (Number(claims(jwt).exp) || 0) * 1000
+const userOf = s => claims(s.access).sub
 
 // A request that changes something has to come from the app's own pages (csrfOk in api/server.js).
 function sameOrigin(req) {
@@ -218,6 +222,20 @@ export function createApp({ backend, now = Date.now, products = createProducts()
       if (await asMe(backend.foodSave(s.access, id, over, rev, storable(doc)))) return [200, { rev }]
       const cur = (await asMe(backend.foodLoad(s.access, [id])))?.[id]
       return [409, { error: 'conflict', rev: cur?.rev || 0, doc: cur?.doc || { items: {} } }]
+    },
+
+    'GET /api/goals': async (req, ctx) => {
+      const s = await need(req, ctx)
+      return [200, { me: userOf(s), ...await asMe(backend.goals(s.access)) }]
+    },
+    // One thing somebody did to a goal or a review (src/lib/goals/commands.js).
+    'POST /api/goals': async (req, ctx) => {
+      const s = await need(req, ctx)
+      const done = await runGoals({
+        load: () => asMe(backend.goals(s.access)), save: docs => asMe(backend.goalsSave(s.access, docs)), me: userOf(s), now: now()
+      }, await readBody(req))
+      if (!done) throw new Refusal(503, { error: 'the server is busy', code: 'busy' })
+      return done
     },
 
     // A packaged product by its barcode: `null` when the database has none.

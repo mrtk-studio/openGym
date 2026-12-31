@@ -1,4 +1,5 @@
 import { withFood } from '../lib/food/live.ts'
+import { goalsStay } from '../lib/goals/live.ts'
 import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import { showsDashboard } from '../lib/trainer-api.js'
 import { recordHintsOn } from '../lib/set-records.js'
@@ -469,9 +470,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // not stop the reset.
   const resetEverything = () => confirmSheet({
     title: t('Reset everything?'),
-    message: user
+    message: (user
       ? t('Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.')
-      : t('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.'),
+      : t('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.')) + goalsStay(user),
     confirmText: t('Delete everything'), danger: true,
     onConfirm: () => {
       if (user) api('/api/coach/forget', { method: 'POST', body: '{}' }).catch(() => {})
