@@ -197,9 +197,8 @@ export default function Home() {
   const showProgress = !newUser && S.workouts.length > 0
   const progress = showProgress ? exerciseProgress(S, (live?.exercises || planned?.exercises || []).map(e => e.id)) : null
   const lift = progress && upper(exerciseNameFor(exOr(progress.id)))
-  const best = progress && fmtNum(progress.points.at(-1).w) + ' ' + S.unit
-  // A lighter day is no news for a row that says "best"; less help on an assisted lift is.
-  const moved = progress?.better && fmtNum(Math.abs(progress.change)) + ' ' + S.unit
+  const best = progress && fmtNum(progress.best) + ' ' + S.unit
+  const moved = progress?.change && fmtNum(Math.abs(progress.change)) + ' ' + S.unit
 
   // What was logged today, in the order you did it (#1538), once the plan is covered: each opens
   // what you did (Discord), with Start another session there for a second one.

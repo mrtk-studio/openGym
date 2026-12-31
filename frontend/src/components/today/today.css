@@ -68,3 +68,13 @@ body.resting:has(.today-go) #toast{bottom:calc(150px + 4.75rem + var(--sab))}
 .td-main .icn[data-icon=play]{fill:currentColor;--icon-stroke:0;font-size:1rem}
 @media (prefers-reduced-motion:reduce){.td-main{transition:none}}
 .today .customize-link .btn{min-height:44px}
+
+/* Holds that start by themselves give the timer a second row. */
+body.resting:has(#timer.auto) .today-go{bottom:calc(88px + 4.75rem + max(50px,5rem - 26px) + var(--sab))}
+body.resting:has(#timer.auto) .today.has-go{padding-bottom:calc(88px + max(50px,5rem - 26px))}
+/* On a computer the tab bar floats 16px up and the timer stands higher (index.css). */
+@media (min-width:1000px){
+  .today-go{bottom:calc(36px + max(54px,4px + 2.6rem) + var(--sab))}
+  body.resting .today-go{bottom:calc(120px + 4.75rem + var(--sab))}
+  body.resting:has(#timer.auto) .today-go{bottom:calc(120px + 4.75rem + max(50px,5rem - 26px) + var(--sab))}
+}

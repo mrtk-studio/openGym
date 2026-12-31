@@ -13,6 +13,15 @@ describe("Today's main button", () => {
     expect(+go[1]).toBeGreaterThanOrEqual(timer)
     expect(+go[2]).toBeGreaterThanOrEqual(4.5)   // the timer's own height, which grows with the text
   })
+  it('stands above the two-row bar of holds that start by themselves', () => {
+    expect(css).toMatch(/body\.resting:has\(#timer\.auto\) \.today-go\{bottom:calc\([^}]*\)\}/)
+    expect(css).toMatch(/body\.resting:has\(#timer\.auto\) \.today\.has-go\{padding-bottom:/)
+  })
+  it('has its own places on a computer, where the tab bar floats and the timer sits higher', () => {
+    const wide = css.slice(css.indexOf('@media (min-width:1000px)'))
+    expect(wide).toMatch(/\.today-go\{bottom:/)
+    expect(wide).toMatch(/body\.resting \.today-go\{bottom:/)
+  })
   it('leaves room to scroll the last row clear of it', () => {
     expect(css).toMatch(/\.today\.has-go\{padding-bottom:\d+px\}/)
     expect(css).toMatch(/body\.resting \.today\.has-go\{padding-bottom:\d+px\}/)

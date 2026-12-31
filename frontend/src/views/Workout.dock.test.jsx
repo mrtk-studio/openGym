@@ -130,7 +130,40 @@ describe('what sits at the foot', () => {
   })
 })
 
+describe('Enter on a keyboard does what the button says', () => {
+  const enter = () => act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  it('with a finished set open it saves the change, and logs nothing', () => {
+    mount([entry(BENCH, [row(true), row(), row()])])
+    tap(lines()[0])
+    expect(said()).toBe('Save change')
+    enter()
+    expect(doneOf()).toEqual([true, false, false])
+    expect(open()).toBe('Set 2')
+  })
+  it('with a later set open it completes that one', () => {
+    mount([entry(BENCH, [row(), row(), row()])])
+    tap(lines()[1])
+    expect(open()).toBe('Set 3')
+    enter()
+    expect(doneOf()).toEqual([false, false, true])
+  })
+})
+
 describe('a double tap does one thing', () => {
+  it('on the right side’s check does not also tick the next set’s left', () => {
+    mount([entry(BENCH, [sideRow(true, false), sideRow(false, false)], { target: perSide })])
+    const check = () => all('.wk-panel [role=checkbox]').at(-1)
+    const first = () => all('.wk-panel [role=checkbox]')[0]
+    tap(check()); tap(first())
+    expect(doneOf()).toEqual([[true, true, true], [false, false, false]])
+    press(first())
+    expect(doneOf()[1]).toEqual([false, true, false])
+  })
+  it('left then right, one after the other, are both ticked', () => {
+    mount([entry(BENCH, [sideRow(false, false), sideRow(false, false)], { target: perSide })])
+    tap(all('.wk-panel [role=checkbox]')[0]); tap(all('.wk-panel [role=checkbox]').at(-1))
+    expect(doneOf()[0]).toEqual([true, true, true])
+  })
   it('logs one set, not two, when there is no rest between them', () => {
     mount([entry(BENCH, [row(), row(), row()], { target: { mode: 'reps', reps: 8, weight: 60, restOff: true } })])
     tap(go()); tap(go())

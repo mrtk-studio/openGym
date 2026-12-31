@@ -83,8 +83,10 @@ export function layoutOf(S, page) {
   const hidden = only(raw.hidden)
   for (const c of PAGES[page] || []) if (c.legacy && S && S[c.legacy] === false && !hidden.includes(c.id)) hidden.push(c.id)
   const order = only(raw.order)
-  // A page arranged before some cards started switched off keeps the ones it was drawn with.
-  const shown = raw.shown === undefined && order.length
+  // A page arranged before some cards started switched off keeps the ones it was drawn with. The ×
+  // on the Food row only puts that row away, so on its own it is not arranging.
+  const arranged = order.length || list(raw.folded).length || list(raw.hidden).some(id => id !== 'food')
+  const shown = raw.shown === undefined && arranged
     ? (PAGES[page] || []).filter(c => c.off && !hidden.includes(c.id)).map(c => c.id)
     : only(raw.shown).filter(id => !hidden.includes(id))
   return { order, hidden, folded: only(raw.folded).filter(id => !hidden.includes(id)), shown }

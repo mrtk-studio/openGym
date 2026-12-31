@@ -116,6 +116,16 @@ describe('cards that start switched off (the calm Today)', () => {
     setCardState(s, 'home', 'food', 'folded')
     check()
   })
+
+  it('stay for someone who only hid or folded a card, but not for the × on the Food row alone', () => {
+    for (const home of [{ order: [], hidden: ['deload'], folded: [] }, { order: [], hidden: [], folded: ['streak'] }, { order: [], hidden: ['food', 'note'], folded: [] }])
+      expect(cardState({ layout: { home } }, 'home', 'recap')).toBe('shown')
+    const s = { layout: { home: { order: [], hidden: ['food'], folded: [] } } }
+    expect(cardState(s, 'home', 'recap')).toBe('hidden')
+    const fresh = {}
+    setCardState(fresh, 'home', 'deload', 'hidden')
+    expect(cardState(fresh, 'home', 'recap')).toBe('hidden')
+  })
 })
 
 describe('placeCard (a drag in the Customize sheet)', () => {

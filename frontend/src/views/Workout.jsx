@@ -1982,12 +1982,14 @@ function ActiveWorkout() {
   const stands = !!pick && cardsM1 && pickStands(A.entries, cur, pick)
   useEffect(() => { if (pick && !stands) setPick(null) }, [pick, stands])
   const main = cardsM1 && !editing ? mainAction({ entries: A.entries, cur, pick, backfill: !!A.backfill }) : null
-  const guardPanel = useEarlyTap(stands ? `${pick.idx}:${pick.i}` : null)
+  // Which set the open controls are about, tapped or next: when it changes they moved under the finger.
+  const atRow = cardsM1 ? openRow(A.entries, cur, pick) : null
+  const guardPanel = useEarlyTap(atRow && `${atRow.idx}:${atRow.i}`)
   // After a tap here the controls it was on are gone, so focus goes on to what comes next.
   const followFocus = useRef(false)
   const openSetAt = (idx, i) => {
     followFocus.current = true
-    setPick(i == null ? null : { entryId: A.entries[idx].id, idx, i, rows: A.entries[idx].sets.length })
+    setPick(i == null ? null : { entryId: A.entries[idx].id, idx, i, rows: A.entries[idx].sets.length, of: A.entries.length })
   }
   // A finished set back to not done: its numbers stay, it stays open, and the rest it started ends.
   const undoSet = (idx, i) => {
@@ -2849,6 +2851,8 @@ function ActiveWorkout() {
       if (Date.now() - (work.endsAt - work.total * 1000) >= HOLD_KEY_GRACE_MS) useUI.getState().finishWorkEarly()
       return true
     }
+    // A set opened by hand is what the button at the foot is about, so the key is that button.
+    if (stands && dockButton) { dockButton.onClick(); return true }
     const fresh = useStore.getState().S.active
     const next = nextOpenSet(fresh?.entries, fresh?.cur)
     if (!next) return true

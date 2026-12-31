@@ -166,9 +166,9 @@ describe('Planned Today — the best lift', () => {
     act(() => { best().querySelector('button').click() })
     expect(exerciseHistorySheet).toHaveBeenCalledWith('0025')
   })
-  it('gives the weight alone after a lighter day', () => {
+  it('keeps the best after a lighter day', () => {
     setS({ unit: 'kg', routines: [push], workouts: [day('2026-03-02', 100), day('2026-03-05', 95)] }); mount()
-    expect(best().textContent).toBe('Barbell bench press best95 kg')
+    expect(best().textContent).toBe('Barbell bench press best100 kg')
   })
   it('needs two sessions', () => {
     setS({ routines: [push], workouts: [day('2026-03-02', 100)] }); mount()

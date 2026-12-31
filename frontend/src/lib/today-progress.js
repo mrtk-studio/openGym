@@ -24,22 +24,24 @@ function pointsOf(S, id) {
     }
     if (best) points.push(best)
   }
-  return points.slice(-POINTS_MAX)
+  return points
 }
 
 /**
  * The best working weight of one exercise over its last sessions: the first of `preferred` (today's
  * exercises, in order) with at least two loaded sessions, else the most recently trained one.
- *   { id, points: [{ d, w, r }], change, better }   change: last against the first shown
+ *   { id, points: [{ d, w, r }], best, change }
+ *   best: over the whole history. change: how far the last sessions moved it, 0 when they did not.
  * null when no exercise has two sessions to compare.
  */
 export function exerciseProgress(S, preferred = []) {
   const recent = byDay(S.workouts || []).slice(-8).reverse().flatMap(w => (w.entries || []).map(e => e.id))
   for (const id of new Set([...preferred, ...recent])) {
-    const points = pointsOf(S, id)
-    if (points.length < 2) continue
-    const first = points[0].w, last = points.at(-1).w
-    return { id, points, change: Math.round((last - first) * 100) / 100, better: last !== first && betterWeight(id, first, last) === last }
+    const all = pointsOf(S, id)
+    if (all.length < 2) continue
+    const bestOf = list => list.reduce((b, p) => betterWeight(id, b, p.w), list[0].w)
+    const best = bestOf(all), before = bestOf(all.slice(0, Math.max(1, all.length - POINTS_MAX + 1)))
+    return { id, points: all.slice(-POINTS_MAX), best, change: Math.round((best - before) * 100) / 100 }
   }
   return null
 }

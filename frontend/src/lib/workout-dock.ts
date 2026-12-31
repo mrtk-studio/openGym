@@ -5,8 +5,9 @@ import { nextOpenSet } from './workout-keys.js'
 
 type Side = 'L' | 'R'
 export type Entry = { id: string; target?: object; sets?: any[]; [k: string]: any }
-/** A set opened by hand. Rows have no id, so it holds only while its exercise keeps its rows. */
-export type Pick = { entryId: string; idx: number; i: number; rows: number }
+/** A set opened by hand. Rows have no id, so it holds only while its exercise keeps its
+    rows and the workout its exercises (`of`). */
+export type Pick = { entryId: string; idx: number; i: number; rows: number; of: number }
 export type Main =
   | { kind: 'complete'; idx: number; i: number; side: Side | null }
   | { kind: 'hold'; idx: number; i: number }
@@ -16,7 +17,7 @@ export type Main =
 
 export function pickStands(entries: Entry[], cur: number, pick: Pick | null): boolean {
   const e = pick && entries?.[pick.idx]
-  if (!pick || !e || e.id !== pick.entryId || e.sets?.length !== pick.rows || !e.sets[pick.i]) return false
+  if (!pick || !e || e.id !== pick.entryId || e.sets?.length !== pick.rows || entries.length !== pick.of || !e.sets[pick.i]) return false
   return !!unitOf(supersetUnits(entries), cur)?.includes(pick.idx)
 }
 
