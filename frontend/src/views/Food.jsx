@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
-import { addFoodSheet, entrySheet, repeatSheet, saveAsMealSheet } from '../components/food/FoodSheets.jsx'
+import { addByScan, addFoodSheet, entrySheet, repeatSheet, saveAsMealSheet } from '../components/food/FoodSheets.jsx'
 import { FoodLines, mealName, RoundButton, useFoodWords, valueName } from '../components/food/parts.jsx'
 import { dayOf, itemsOf, shiftDay } from '../lib/food/diary.ts'
 import { food, useFood } from '../lib/food/live.ts'
@@ -56,6 +56,7 @@ export default function Food() {
       {MEALS.map(id => <Meal key={id} id={id} entries={entries.filter(x => x.entry.meal === id)} onAdd={() => add(id)} />)}
       <div className="fd-bar"><div>
         <button type="button" className="fd-main" onClick={() => add(null, true)}><Icon name="magnifier" />{t('Search')}</button>
+        <button type="button" className="fd-alt" onClick={() => addByScan({ day, meal: mealAt(new Date()) })}><Icon name="barcode" />{t('Scan')}</button>
         <button type="button" className="fd-alt" onClick={() => add(null)}><Icon name="history" />{t('Eat again')}</button>
       </div></div>
     </>}

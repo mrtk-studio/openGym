@@ -41,9 +41,12 @@ export type EntryDraft = Omit<Entry, 't' | 'at'>
 export interface SavedItem extends FoodCopy { amount?: Amount }
 export interface SavedMeal extends Stamp { kind: 'meal'; name: string; items: SavedItem[] }
 
+/** A food that is this person's: typed from a label or looked up. Its id in `main` is its `ref`. */
+export interface KeptFood extends FoodCopy, Stamp { kind: 'food'; ref: string; units: Unit[]; ml?: number }
+
 /** An item a newer version wrote is kept as it is, whatever it holds. */
 export interface Unknown extends Stamp { kind?: string; [key: string]: unknown }
-export type Item = Entry | SavedMeal | Gone | Unknown
+export type Item = Entry | SavedMeal | KeptFood | Gone | Unknown
 
 export interface FoodDoc { items: Record<string, Item> }
 /** Document id (`2026-12`, `main`) to document. */

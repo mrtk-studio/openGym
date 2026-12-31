@@ -113,6 +113,12 @@ measures. Contains information licensed under the
 [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 Health Canada does not endorse openGym.
 
+Packaged products are looked up by barcode in **[Open Food Facts](https://world.openfoodfacts.org)**,
+one at a time, and those someone uses are kept in their own diary. The database is made available
+under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), its
+contents under the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1-0/).
+openGym ships none of it.
+
 ## Gym check-in QR codes and barcodes
 
 The gym check-in feature (a saved membership code shown as a QR code or barcode on the phone,

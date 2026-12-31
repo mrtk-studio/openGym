@@ -4,6 +4,7 @@
 // which is how the app knows not to offer it.
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { badFood, foodIds, FOOD_ID, nextFoodRev, pruneFood } from '../../api/food-docs.js'
+import { createProducts, productCodes } from '../../api/food-products.js'
 import { passwordProblem } from '../../api/password.js'
 import { BackendError } from './backend.js'
 import { badState, forClient, isConflict, nextState, storable } from './save.js'
@@ -76,7 +77,7 @@ function answer(req, status, body, cookies = []) {
   return new Response(out, { status, headers })
 }
 
-export function createApp({ backend, now = Date.now }) {
+export function createApp({ backend, now = Date.now, products = createProducts() }) {
   /* The session of one request: renewed when its access token is about to run out, in which case
      the answer carries the new cookie. Only a refusal ends it; a backend that cannot answer is a
      503, so the app keeps its copy and says it is offline. */
@@ -217,6 +218,16 @@ export function createApp({ backend, now = Date.now }) {
       if (await asMe(backend.foodSave(s.access, id, over, rev, storable(doc)))) return [200, { rev }]
       const cur = (await asMe(backend.foodLoad(s.access, [id])))?.[id]
       return [409, { error: 'conflict', rev: cur?.rev || 0, doc: cur?.doc || { items: {} } }]
+    },
+
+    // A packaged product by its barcode: `null` when the database has none.
+    'GET /api/food/product': async (req, ctx) => {
+      const s = await need(req, ctx)
+      const codes = productCodes(new URL(req.url).searchParams)
+      if (!codes.length) throw new Refusal(400, { error: 'invalid barcode' })
+      await whoAmI(s)
+      try { return [200, { product: await products(codes) }] }
+      catch (e) { console.error('cloud api product lookup', e?.name); throw new Refusal(502, { error: 'the product database did not answer', code: 'lookup-failed' }) }
     },
 
     // The app reports a running workout here for the self-hosted admin page. Nobody reads it.

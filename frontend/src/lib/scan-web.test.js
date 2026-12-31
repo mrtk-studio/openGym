@@ -54,3 +54,18 @@ describe('decodeImageData', () => {
     expect(await decodeImageData({ data: null, width: 1, height: 1 })).toBeNull()
   })
 })
+
+describe('decodeProduct', () => {
+  it('reads the barcode of a package and not the QR code beside it', async () => {
+    const { decodeProduct } = await import('./scan-web.js')
+    const frame = img => { HTMLCanvas.now = img; return { width: img.width, height: img.height } }
+    const HTMLCanvas = { now: null }
+    globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => HTMLCanvas.now }) }) }
+    try {
+      const mods = encodeBars('0068100084245', 'ean13'), w = mods.length * 4, data = new Uint8ClampedArray(w * 60 * 4).fill(255)
+      for (let y = 0; y < 60; y++) for (let x = 0; x < w; x++) if (mods[Math.floor(x / 4)]) data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 3)
+      expect(await decodeProduct(frame({ data, width: w, height: 60 }))).toEqual({ value: '0068100084245', fmt: 'ean13' })
+      expect(await decodeProduct(frame(rasterize(generate('https://opengym.ch'))))).toBeNull()
+    } finally { delete globalThis.document }
+  })
+})

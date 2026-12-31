@@ -3,7 +3,8 @@ import { uid } from '../format.js'
 import { docIdOf, MAIN, put, remove } from './doc.ts'
 import { food } from './live.ts'
 import type { Logged, Saved } from './diary.ts'
-import type { Entry, MealId, SavedItem } from './types.ts'
+import { sameFood } from './kept.ts'
+import type { Entry, Food, KeptFood, MealId, SavedItem } from './types.ts'
 
 type Undo = () => void
 
@@ -37,6 +38,12 @@ export function deleteEntry({ id, entry }: Logged): Undo {
   const docId = docIdOf(entry.d)
   food.edit(docId, doc => remove(doc, id, Date.now()))
   return () => store(docId, id, entry)
+}
+
+/** Keeps a food of this person's, so search, a scan and another device find it again, offline too. */
+export function keepFood({ start: _start, ...f }: Food) {
+  if (sameFood(food.use.getState().docs[MAIN]?.items[f.ref], f)) return
+  store(MAIN, f.ref, { kind: 'food', ...f } satisfies Omit<KeptFood, 't'>)
 }
 
 export const saveMeal = (name: string, items: SavedItem[], id = uid()) => store(MAIN, id, { kind: 'meal', name, items })
