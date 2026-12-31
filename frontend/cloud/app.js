@@ -5,7 +5,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { passwordProblem } from '../../api/password.js'
 import { BackendError } from './backend.js'
-import { badState, forClient, isConflict, nextState } from './save.js'
+import { badState, forClient, isConflict, nextState, storable } from './save.js'
 
 const MAX_BODY = 5 * 1024 * 1024
 const COOKIE = '__Host-og_session'
@@ -191,7 +191,7 @@ export function createApp({ backend, now = Date.now }) {
       for (let i = 0; i < 4; i++) {
         const cur = await loadDoc(s)
         if (isConflict(cur, body)) return [409, { error: 'conflict', rev: cur?._rev || 0, state: forClient(cur) }]
-        const next = nextState(cur, structuredClone(body.state), { baseRev: body.baseRev ?? null, stamped: body.stamped === true })
+        const next = nextState(cur, storable(body.state), { baseRev: body.baseRev ?? null, stamped: body.stamped === true })
         if (await asMe(backend.save(s.access, cur, next.doc))) return [200, next.body]
       }
       throw new Refusal(503, { error: 'the server is busy', code: 'busy' })

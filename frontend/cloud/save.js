@@ -23,6 +23,14 @@ export function badState(state) {
   return null
 }
 
+/** Half an emoji or a NUL in a note is refused by the database, and would hold up every save after it. */
+export function storable(x) {
+  if (typeof x === 'string') return x.toWellFormed().replaceAll('\0', '')
+  if (Array.isArray(x)) return x.map(storable)
+  if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [storable(k), storable(v)]))
+  return x
+}
+
 /** Whether another device wrote since this one last read. */
 export const isConflict = (cur, { baseRev, baseWid }) => baseRev != null && (
   baseRev !== (cur?._rev || 0) || (typeof baseWid === 'string' && !!cur?._wid && baseWid !== cur._wid))

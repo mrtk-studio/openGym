@@ -176,6 +176,11 @@ describe('the profile', () => {
     expect((await put(a, { workouts: [w('1')], routines: [] }, { baseRev: 9, baseWid: 'row' })).body.rev).toBe(10)
     expect(be.save.mock.calls[0][1]).toMatchObject({ _rev: 9, _wid: 'row' })
   })
+  it('cleans what the database cannot store, and leaves every other character', async () => {
+    const note = 'a\u0000b \ud83d \u{1F4AA} é \\u0000'
+    expect((await put(a, { workouts: [{ ...w('1'), note }], routines: [] })).status).toBe(200)
+    expect((await call('GET', '/api/data', { cookie: a })).body.state.workouts[0].note).toBe('ab \ufffd \u{1F4AA} é \\u0000')
+  })
   it('needs a session, and is never cached', async () => {
     for (const [m, p] of [['GET', '/api/data'], ['GET', '/api/data/rev'], ['GET', '/api/me'], ['GET', '/api/account/password']]) {
       const r = await call(m, p)
