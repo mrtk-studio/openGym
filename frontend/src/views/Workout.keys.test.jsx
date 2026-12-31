@@ -102,6 +102,7 @@ describe('workout keys (issue #133)', () => {
 
   it.each(['compact', 'list', 'cards', 'focus'])('chip selection moves the highlight without logging sets in %s', workoutView => {
     renderWorkout([entry('1001', [false]), entry('1002', [false], { sg: 'pair' }), entry('1003', [false], { sg: 'pair' })], 0, { workoutView })
+    if (workoutView === 'cards') act(() => container.querySelector('.whdr-at').click())
     const chips = () => [...container.querySelectorAll('.wchip')]
     expect(chips()[0].getAttribute('aria-current')).toBe('step')
     act(() => chips()[1].click())
@@ -157,7 +158,7 @@ describe('workout keys (issue #133)', () => {
 
   it('keys typed into a set\'s field stay in the field', () => {
     renderWorkout([entry('1001', [false, false]), entry('1002', [false])])
-    const input = container.querySelector('.setrow input')
+    const input = container.querySelector('.wk-panel input')
     expect(input).toBeTruthy()
     input.focus()
     for (const key of [' ', 'Enter', 'ArrowRight']) expect(press(key, input).defaultPrevented).toBe(false)

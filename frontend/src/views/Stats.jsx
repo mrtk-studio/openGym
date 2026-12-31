@@ -56,7 +56,7 @@ import StatTile from '../components/progress/StatTile.jsx'
 import ProgressBars from '../components/progress/ProgressBars.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { useM1Canvas } from '../lib/use-m1-canvas.js'
-import { POINTS_MAX } from '../lib/today-progress.js'
+import { POINTS_MAX, volumeOfWeek } from '../lib/today-progress.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
@@ -980,6 +980,7 @@ function StatTiles({ S, logS }) {
       ? <StatTile label={t('Week streak')} text={tn('{0} week', '{0} weeks', streakInfo(logS).current)} note={total} onClick={sheet(StreakSheet)} />
       : <StatTile label={t('Workouts')} text={fmtNum(S.workouts.length)} onClick={() => calendarSheet()} />}
     <StatTile label={t('This month')} text={tn('{0} workout', '{0} workouts', inMonth)} note={t(MONTHS_LONG[+month.slice(5) - 1])} onClick={() => calendarSheet()} />
+    <StatTile label={t('Volume')} text={fmtVol(Math.round(volumeOfWeek(S.workouts, todayISO(), weekStartOf(S))), S.unit)} note={t('This week')} />
     {isOn(S, 'body') && <StatTile label={t('Body weight')} text={bw ? fmtNum(bw.w) + ' ' + S.unit : '–'} onClick={sheet(BodyWeightSheet)}
       note={delta === null ? (bw ? fmtDate(bw.d, true) : t('Log')) : t('{0} in 30 days', (delta > 0 ? '+' : delta < 0 ? '−' : '') + fmtNum(Math.abs(delta)) + ' ' + S.unit)} />}
     {effortOn && <StatTile label={t('Effort')} text={sum.avg == null ? '–' : fmtNum(toScale(kind, sum.avg)) + ' ' + scaleName(kind)}

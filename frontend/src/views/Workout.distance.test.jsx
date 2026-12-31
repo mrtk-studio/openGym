@@ -17,7 +17,7 @@ let root, container
 
 function mount(settings = {}) {
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
-  S.active = { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0,
+  S.active = { id: 'd', d: '2026-11-03', start: Date.now(), workoutView: 'list', name: 'Cardio', bw: null, cur: 0,
     entries: [{ id: BIKE, target: { sets: 1, min: 30, speed: 8 }, sets: [{ min: 30, speed: 8, done: false }] }] }
   useStore.setState({ S, user: null })
   container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container)

@@ -56,25 +56,17 @@ const hist = sets => ({ workouts: [{ id: 'w', d: '2026-09-16', start: Date.parse
 const complete = () => container.querySelector('button[aria-label="Complete set"]')
 
 describe('a hold in progress, in Cards', () => {
-  const mountTimed = () => mount([entry(BENCH, timedRows(false, false), { target: { mode: 'time', sec: 30 } }), entry(SQUAT, [row()])])
-  it('reads as live, not as a dimmed Start: the label says so, the button stays disabled', () => {
-    mountTimed()
-    const go = () => container.querySelector('.m1-act-go')
-    expect(go().classList.contains('working')).toBe(false)
+  it('leaves the foot of the screen to the timer bar, then offers the next set', () => {
+    mount([entry(BENCH, timedRows(false, false), { target: { mode: 'time', sec: 30 } }), entry(SQUAT, [row()])])
+    const go = () => container.querySelector('[data-dock]')
+    expect(go().textContent).toBe('Start set')
     tap(go())
     expect(work()).not.toBeNull()
-    expect(go().textContent).toBe('Hold in progress')
-    expect(go().classList.contains('working')).toBe(true)
-    expect(go().disabled).toBe(true)
-    expect(go().dataset.state).toBe('running')
-  })
-  it('goes back to Start set on the next set once the hold ends — the timer was never touched', () => {
-    mountTimed()
-    tap(container.querySelector('.m1-act-go'))
+    expect(container.querySelector('.wk-dock')).toBeNull()
     act(() => { vi.advanceTimersByTime(31000) })
-    const go = container.querySelector('.m1-act-go')
-    expect(go.textContent).toBe('Start set')
-    expect(go.classList.contains('working')).toBe(false)
+    act(() => { vi.advanceTimersByTime(500) })   // past the double-tap guard
+    tap(container.querySelector('.wk-rest-b.skip'))
+    expect(go().textContent).toBe('Start set')
   })
 })
 
@@ -159,17 +151,6 @@ describe('media by type', () => {
       expect(container.querySelector('.m1-media .giftoggle').textContent).toBe('Expand')
       act(() => root.unmount()); container.remove(); root = container = null
     }
-  })
-})
-
-describe('Up next and Next', () => {
-  it('Next Up is the line above the two nav buttons, Prev first and Next last, all in one region', () => {
-    mount([entry(BENCH, [row()]), entry(SQUAT, [row()])])
-    const nav = container.querySelector('.m1-nav')
-    const kids = [...nav.children]
-    expect(kids[0].classList.contains('m1-next-up')).toBe(true)
-    const btns = [...kids[1].querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(btns).toEqual(['Prev', 'Next'])
   })
 })
 

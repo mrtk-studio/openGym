@@ -122,12 +122,12 @@ afterEach(async () => {
 
 describe('the superset card after a rating', () => {
   const superset = () => [lifted('0025', 'g'), lifted('0043', 'g'), lifted('0001', 'h')]
-  const partnerFirstRow = () => container.querySelectorAll('.setrow')[3]
+  const partnerFirstRow = () => container.querySelector('[data-exidx="1"] .wk-panel')
   // scrollIntoView's `this` is the row it was asked to bring in.
   const watchScrolls = () => { const seen = []; dom.Element.prototype.scrollIntoView = vi.fn(function () { seen.push(this) }); return seen }
-  // Where every row stands on a 659 px screen (linkedom lays nothing out): 400 is in view, 889 is
+  // Where every row stands on a 659 px screen (linkedom lays nothing out), over the main button at 573: 400 is in view, 889 is
   // below the fold.
-  const rowsAt = top => { dom.innerHeight = 659; dom.Element.prototype.getBoundingClientRect = () => ({ top, bottom: top + 44, left: 0, right: 390, width: 390, height: 44 }) }
+  const rowsAt = top => { dom.innerHeight = 659; dom.Element.prototype.getBoundingClientRect = function () { const y = this.classList?.contains('wk-dock') ? 573 : top; return { top: y, bottom: y + 44, left: 0, right: 390, width: 390, height: 44 } } }
   // The height the bars at the top (--sat, --conn) measure at. linkedom lays nothing out, so the
   // element Workout.jsx sizes by them reports what the test says.
   const topBars = px => {
@@ -140,7 +140,7 @@ describe('the superset card after a rating', () => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: kind }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.wk-panel .wk-quiet'))
     const [pickedKind, , pick] = effortPickerSheet.mock.calls.at(-1)
     expect(pickedKind).toBe(kind)
     // The picker closes in this same commit: Modals.jsx hands the page back later.
@@ -164,7 +164,7 @@ describe('the superset card after a rating', () => {
   it('a plain tick scrolls at once, as it did', async () => {
     await mount(superset(), 0)
     const seen = watchScrolls()
-    await press(container.querySelector('[role="checkbox"]'))
+    await press(container.querySelector('[data-dock]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(seen).toEqual([partnerFirstRow()])
@@ -174,7 +174,7 @@ describe('the superset card after a rating', () => {
     await mount(superset(), 0)
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.wk-panel .wk-quiet'))
     const [, , pick] = effortPickerSheet.mock.calls.at(-1)
     const cancel = vi.fn(); const queued = []
     mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return cancel })
@@ -205,7 +205,7 @@ describe('the superset card after a rating', () => {
     await mount([lifted('0025'), lifted('0043'), lifted('0001')], 0)
     rowsAt(400); const seen = watchScrolls()
     mocks.storeSnapshot().update(s => { s.active.entries[0].sg = 'g'; s.active.entries[1].sg = 'g' }); await rerender()
-    expect(container.querySelectorAll('.setrow')).toHaveLength(6)
+    expect(container.querySelectorAll('.wk-panel, .wk-line')).toHaveLength(6)
     expect(seen).toEqual([])
   })
   it('does not scroll on List → Cards', async () => {
@@ -214,7 +214,7 @@ describe('the superset card after a rating', () => {
     mocks.storeSnapshot().update(s => { s.active.workoutView = 'cards' }); await rerender()
     expect(seen).toEqual([])
     // …and a marker move after the switch still does, on-screen row or not.
-    await press(container.querySelector('[role="checkbox"]'))
+    await press(container.querySelector('[data-dock]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(seen).toEqual([partnerFirstRow()])
@@ -248,7 +248,7 @@ describe('the superset card after a rating', () => {
     expect(mocks.afterScrollRestore).not.toHaveBeenCalled()
     // …while the marker moving inside that same window still asks, through the wait.
     const seen = watchScrolls()
-    await press(container.querySelector('[role="checkbox"]'))
+    await press(container.querySelector('[data-dock]'))
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(seen).toEqual([partnerFirstRow()])
@@ -268,10 +268,13 @@ describe('the superset card after a rating', () => {
     expect(mocks.S.active.cur).toBe(0)
     expect(seen).toEqual([])
     // …while the tick that moves the marker to the partner still centres its row.
-    await press(container.querySelector('[role="checkbox"]'))
+    const now = performance.now.bind(performance)
+    const later = vi.spyOn(performance, 'now').mockImplementation(() => now() + 500)   // past the button's double-tap guard
+    await press(container.querySelector('[data-dock]'))
+    later.mockRestore()
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
-    expect(seen).toEqual([container.querySelectorAll('.setrow')[3]])
+    expect(seen).toEqual([partnerFirstRow()])
   })
   // Two rows of the same exercise in one superset: the tick from one to the other is a move all
   // the same (judged by index), so rating the first still centres the second, through the wait,
@@ -280,7 +283,7 @@ describe('the superset card after a rating', () => {
     await mount([lifted('0025', 'g'), lifted('0025', 'g'), lifted('0001')], 0, {}, () => rowsAt(400))
     mocks.S = { ...mocks.S, effort: 'rir' }; await rerender()
     const seen = watchScrolls()
-    await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
+    await press(container.querySelector('.wk-panel .wk-quiet'))
     const [, , pick] = effortPickerSheet.mock.calls.at(-1)
     mocks.scrollRestorePending.mockImplementation(() => true)
     const queued = []
@@ -310,9 +313,9 @@ describe('the superset card after a rating', () => {
   it('a row under the rest bar counts as off screen', async () => {
     await mount(superset(), 0, { workoutView: 'list' })
     rowsAt(400); const seen = watchScrolls()
-    const bar = document.createElement('div'); bar.id = 'timer'; document.body.appendChild(bar)
-    dom.Element.prototype.getBoundingClientRect = function () { return this.id === 'timer' ? { top: 380, bottom: 659 } : { top: 400, bottom: 444 } }
+    mocks.timer = { left: 60, total: 90 }
+    dom.Element.prototype.getBoundingClientRect = function () { return this.classList.contains('wk-dock') ? { top: 380, bottom: 659 } : { top: 400, bottom: 444 } }
     mocks.storeSnapshot().update(s => { s.active.workoutView = 'cards' }); await rerender()
-    expect(seen).toEqual([container.querySelectorAll('.setrow')[0]])
+    expect(seen).toEqual([container.querySelector('.wk-panel')])
   })
 })

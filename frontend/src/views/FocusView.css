@@ -124,13 +124,10 @@ body.no-tabbar .focus-card{background:none;box-shadow:none}
 .focus-dots button.done::after{background:var(--m1-text);box-shadow:none}
 .focus-superset-inline{border-bottom-color:var(--m1-surface-2)}
 
-/* A hold in progress, in Cards' Current Action too: the timer is the action now, so the button
-   reads as live — the timer's green, a pulsing dot — and not as a dimmed red button. It is still
-   disabled there (the hold ends from the timer). */
-.m1-act-go.working,.m1-act-go.working:disabled{opacity:1;background:var(--m1-surface-2);background:color-mix(in srgb,var(--acc) 16%,var(--m1-surface-2));color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
-.m1-act-go.working::before,.focus-timed .btn[data-state="running"]::before{content:'';width:10px;height:10px;border-radius:50%;background:currentColor;animation:holdpulse 1.2s ease-in-out infinite}
+/* A hold in progress: the timer is the action now, so the button reads as live, with a pulsing dot. */
+.focus-timed .btn[data-state="running"]::before{content:'';width:10px;height:10px;border-radius:50%;background:currentColor;animation:holdpulse 1.2s ease-in-out infinite}
 @keyframes holdpulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.m1-act-go.working::before,.focus-timed .btn[data-state="running"]::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.focus-timed .btn[data-state="running"]::before{animation:none}}
 @media (max-width:400px){.focus-set .stp .num{font-size:30px}}
 
 /* Per side: Left and Right each a panel with load and reps side by side, so both fit above the action. */

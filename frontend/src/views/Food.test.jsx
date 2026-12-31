@@ -373,12 +373,12 @@ describe('the daily target', () => {
     await click(btn('Pause check-ins')); expect(host.textContent).toContain('Check-ins are paused')
     await click(btn('Resume')); expect(host.textContent).toContain('Estimated burn')
   })
-  it('stands on Today beside what was eaten, or is offered there', async () => {
+  it('stands on Today beside what was eaten, and is set on the Food page', async () => {
     addFoods(today, 'lunch', [item('Egg')])
     await mount(<FoodCard />)
-    expect(btn('Set a target')).toBeTruthy()
+    expect(host.textContent).toContain('50 kcalProtein 3 g')
+    expect(btn('Set a target')).toBeUndefined()
     await act(async () => { setTarget(today, { kcal: 2200, protein: 160, carbs: 220, fat: 75 }) })
     expect(host.textContent).toContain('50 / 2,200 kcalProtein 3 / 160 g')
-    expect(btn('Set a target')).toBeUndefined()
   })
 })

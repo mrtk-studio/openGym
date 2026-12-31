@@ -193,6 +193,8 @@ describe('every page back arrow is marked', () => {
   it('carries data-back', () => {
     const unmarked = []
     for (const [file, src] of Object.entries(files)) {
+      // The workout screen has no back swipe, on purpose (edge-swipe-back.js): a sideways swipe there is about a set.
+      if (file.endsWith('/Workout.jsx')) { expect(src).not.toContain('data-back'); continue }
       for (const line of src.split('\n')) {
         if (!/chevronLeft/.test(line) || !/<button/.test(line)) continue
         // …with where it goes (data-back="/plan"), for the page underneath; a bare attribute
