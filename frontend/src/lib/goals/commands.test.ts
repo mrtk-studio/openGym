@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { runCommand } from './commands.ts'
-import { basisOf, currentPlan, currentValue, reviewDue, statusOf } from './rules.ts'
+import { runCommand } from './commands.js'
+import { basisOf, currentPlan, currentValue, reviewDue, statusOf } from './rules.js'
 import type { Command, Goal, GoalDraft, ReviewDraft, ReviewItemDraft, World, Write } from './types.ts'
 
 const ANN = 'ann', BO = 'bo'

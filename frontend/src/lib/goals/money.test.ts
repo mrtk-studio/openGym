@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { parseMoney } from './money.ts'
+import { parseMoney } from './money.js'
 
 it('reads amounts as people here type them', () => {
   expect(['7,400', '7 400', '7400,50', '$7,400', '$ 7400', '7 400 $'].map(parseMoney)).toEqual([7400, 7400, 7400.5, 7400, 7400, 7400])

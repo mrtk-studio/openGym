@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentValue, lastReviewDay, lastSunday, monthlyNeed, nextReviewDay, partDone, progressOf, reviewDue, statusOf, withMilestones } from './rules.ts'
+import { currentValue, lastReviewDay, lastSunday, monthlyNeed, nextReviewDay, partDone, progressOf, reviewDue, statusOf, withMilestones } from './rules.js'
 import type { Goal, GoalUpdate, Held, World } from './types.ts'
 
 const update = (day: string, value: number, removed = false): GoalUpdate => ({ id: day, day, value, note: '', by: 'ann', was: null, removed })

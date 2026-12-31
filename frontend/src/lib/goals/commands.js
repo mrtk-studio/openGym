@@ -1,49 +1,86 @@
+// Plain JavaScript because the hosted function loads it too, and Vercel cannot load a .ts from there.
+// @ts-check
 // Every change to a goal or a review. The hosted function applies one to the newest documents, so
 // two people changing the same goal at once are both kept. Only fields named here are ever stored.
-import { parseMoney } from './money.ts'
+import { parseMoney } from './money.js'
 import {
   basisOf, canDelete, currentPlan, currentValue, daysBetween, isDay, lastFinished, latestUpdate, onSide, progressOf, reviewDue, reviewedGoals,
   statusOf, withMilestones
-} from './rules.ts'
-import type {
-  Command, Day, Goal, GoalDraft, GoalEvent, GoalKind, GoalState, Held, Outcome, PlanChange, Refused, Review, ReviewDraft, ReviewItem,
-  ReviewItemDraft, Side, World, Write
-} from './types.ts'
+} from './rules.js'
+/** @typedef {import('./types.ts').Command} Command */
+/** @typedef {import('./types.ts').Day} Day */
+/** @typedef {import('./types.ts').Goal} Goal */
+/** @typedef {import('./types.ts').GoalDraft} GoalDraft */
+/** @typedef {import('./types.ts').GoalEvent} GoalEvent */
+/** @typedef {import('./types.ts').GoalKind} GoalKind */
+/** @typedef {import('./types.ts').GoalState} GoalState */
+/** @typedef {import('./types.ts').Outcome} Outcome */
+/** @typedef {import('./types.ts').PlanChange} PlanChange */
+/** @typedef {import('./types.ts').Refused} Refused */
+/** @typedef {import('./types.ts').Review} Review */
+/** @typedef {import('./types.ts').ReviewDraft} ReviewDraft */
+/** @typedef {import('./types.ts').ReviewItem} ReviewItem */
+/** @typedef {import('./types.ts').ReviewItemDraft} ReviewItemDraft */
+/** @typedef {import('./types.ts').Side} Side */
+/** @typedef {import('./types.ts').World} World */
+/** @typedef {import('./types.ts').Write} Write */
+/** @template T @typedef {import('./types.ts').Held<T>} Held */
+/** @typedef {Record<string, unknown>} Raw */
 
 class No extends Error {
-  why: Refused
-  constructor(why: Refused) { super(why); this.why = why }
+  /** @param {Refused} why */
+  constructor(why) { super(why); this.why = why }
 }
-const no = (why: Refused): never => { throw new No(why) }
-const need = (ok: unknown) => { if (!ok) no('invalid') }
+/** @param {Refused} why @returns {never} */
+const no = why => { throw new No(why) }
+/** @param {unknown} ok */
+const need = ok => { if (!ok) no('invalid') }
 
 const NAME = 80, NOTE = 2000, SHORT = 40, LINES = 50, MOST = 1e12, CMDS = 20
-const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
-const text = (x: unknown, max: number): string => (typeof x === 'string' && x.length <= max ? x : no('invalid'))
-const words = (x: unknown, max: number): string => text(x, max).trim() || no('invalid')
-const key = (x: unknown): string => (typeof x === 'string' && /^[\w-]{1,80}$/.test(x) ? x : no('invalid'))
-const amount = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MOST ? x : no('invalid'))
-const day = (x: unknown): Day => (isDay(x) ? x : no('invalid'))
-const dayOrNone = (x: unknown): Day | null => (x === null ? null : day(x))
-const flag = (x: unknown): boolean => (typeof x === 'boolean' ? x : no('invalid'))
-const list = (x: unknown): Record<string, unknown>[] => {
+/** @param {unknown} x @returns {x is Raw} */
+const isObject = x => typeof x === 'object' && x !== null && !Array.isArray(x)
+/** @param {unknown} x @param {number} max @returns {string} */
+const text = (x, max) => (typeof x === 'string' && x.length <= max ? x : no('invalid'))
+/** @param {unknown} x @param {number} max @returns {string} */
+const words = (x, max) => text(x, max).trim() || no('invalid')
+/** @param {unknown} x @returns {string} */
+const key = x => (typeof x === 'string' && /^[\w-]{1,80}$/.test(x) ? x : no('invalid'))
+/** @param {unknown} x @returns {number} */
+const amount = x => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= MOST ? x : no('invalid'))
+/** @param {unknown} x @returns {Day} */
+const day = x => (isDay(x) ? x : no('invalid'))
+/** @param {unknown} x @returns {Day | null} */
+const dayOrNone = x => (x === null ? null : day(x))
+/** @param {unknown} x @returns {boolean} */
+const flag = x => (typeof x === 'boolean' ? x : no('invalid'))
+/** @param {unknown} x @returns {Raw[]} */
+const list = x => {
   need(Array.isArray(x) && x.length <= LINES && x.every(isObject))
-  return x as Record<string, unknown>[]
+  return /** @type {Raw[]} */ (x)
 }
-const oneOf = <T extends string>(x: unknown, all: readonly T[]): T => (all.includes(x as T) ? (x as T) : no('invalid'))
-const typed = (x: string): number => amount(parseMoney(x))
-const between = (a: number, x: number, b: number) => x >= Math.min(a, b) && x <= Math.max(a, b)
+/** @template {string} T @param {unknown} x @param {readonly T[]} all @returns {T} */
+const oneOf = (x, all) => (all.includes(/** @type {T} */ (x)) ? /** @type {T} */ (x) : no('invalid'))
+/** @param {string} x */
+const typed = x => amount(parseMoney(x))
+/** @param {number} a @param {number} x @param {number} b */
+const between = (a, x, b) => x >= Math.min(a, b) && x <= Math.max(a, b)
 
-const KINDS = ['down', 'up', 'steps'] as const
-const STATES = ['active', 'paused', 'reached', 'dropped'] as const
-const SIDES = ['ours', 'mine'] as const
-const DECISIONS = ['keep', 'adjust', 'pause', 'drop'] as const
-const RESULTS = ['done', 'partly', 'not-done'] as const
+/** @type {readonly GoalKind[]} */
+const KINDS = ['down', 'up', 'steps']
+/** @type {readonly GoalState[]} */
+const STATES = ['active', 'paused', 'reached', 'dropped']
+/** @type {readonly Side[]} */
+const SIDES = ['ours', 'mine']
+/** @type {readonly import('./types.ts').Decision[]} */
+const DECISIONS = ['keep', 'adjust', 'pause', 'drop']
+/** @type {readonly import('./types.ts').ActionResult[]} */
+const RESULTS = ['done', 'partly', 'not-done']
 
-/** The form, checked. `old` is the goal it changes: what was left as it was is not questioned. */
-function goalDraft(raw: unknown, today: Day, old?: Goal): GoalDraft {
+/** The form, checked. `old` is the goal it changes: what was left as it was is not questioned.
+ * @param {unknown} raw @param {Day} today @param {Goal} [old] @returns {GoalDraft} */
+function goalDraft(raw, today, old) {
   if (!isObject(raw)) return no('invalid')
-  const kind = old?.kind ?? oneOf<GoalKind>(raw.kind, KINDS)
+  const kind = old?.kind ?? oneOf(raw.kind, KINDS)
   const numbers = kind !== 'steps'
   const start = old ? old.plans[0].value : numbers ? amount(raw.start) : 0
   const target = numbers ? amount(raw.target) : 0
@@ -54,8 +91,9 @@ function goalDraft(raw: unknown, today: Day, old?: Goal): GoalDraft {
   need(due === null || due > today || due === plan?.due)
   const from = old ? currentValue(old) : start
   need(!numbers || target === plan?.target || (kind === 'down' ? target < from : target > from))
-  const ids = new Set<string>()
-  const fresh = (x: unknown) => { const id = key(x); need(!ids.has(id)); ids.add(id); return id }
+  const ids = new Set()
+  /** @param {unknown} x */
+  const fresh = x => { const id = key(x); need(!ids.has(id)); ids.add(id); return id }
   const steps = numbers ? [] : list(raw.steps).map(s => ({ id: fresh(s.id), label: words(s.label, NAME), due: dayOrNone(s.due) }))
   need(numbers || steps.length)
   const milestones = !numbers ? [] : list(raw.milestones).map(m => {
@@ -64,22 +102,22 @@ function goalDraft(raw: unknown, today: Day, old?: Goal): GoalDraft {
     return mark
   })
   return {
-    name: words(raw.name, NAME), side: old ? 'mine' : oneOf<Side>(raw.side, SIDES), kind, unit: old?.unit ?? (numbers ? words(raw.unit, SHORT) : ''),
+    name: words(raw.name, NAME), side: old ? 'mine' : oneOf(raw.side, SIDES), kind, unit: old?.unit ?? (numbers ? words(raw.unit, SHORT) : ''),
     why: text(raw.why, NOTE).trim(), start, target, startDay, due, steps, milestones
   }
 }
 
-/** A review's answers, checked, and only about goals and people of that side. */
-function reviewDraft(raw: unknown, goals: Held<Goal>[], people: string[], actions: string[]): ReviewDraft {
+/** A review's answers, checked, and only about goals and people of that side.
+ * @param {unknown} raw @param {Held<Goal>[]} goals @param {string[]} people @param {string[]} actions @returns {ReviewDraft} */
+function reviewDraft(raw, goals, people, actions) {
   if (!isObject(raw) || !isObject(raw.results) || !isObject(raw.items) || !isObject(raw.actions)) return no('invalid')
-  const { results, items, actions: next } = raw as { [k: string]: Record<string, unknown> }
-  const pick = <T>(from: Record<string, unknown> | undefined, ids: string[], read: (x: unknown) => T): Record<string, T> =>
-    Object.fromEntries(ids.filter(id => from && Object.hasOwn(from, id)).map(id => [id, read(from![id])]))
+  /** @template T @param {Raw} from @param {string[]} ids @param {(x: unknown) => T} read @returns {Record<string, T>} */
+  const pick = (from, ids, read) => Object.fromEntries(ids.filter(id => Object.hasOwn(from, id)).map(id => [id, read(from[id])]))
   return {
     page: raw.page === null ? null : text(raw.page, NAME),
-    results: pick(results, actions, x => oneOf(x, RESULTS)),
-    actions: pick(next, people, x => text(x, NOTE)),
-    items: pick(items, goals.map(g => g.id), (x): ReviewItemDraft => {
+    results: pick(raw.results, actions, x => oneOf(x, RESULTS)),
+    actions: pick(raw.actions, people, x => text(x, NOTE)),
+    items: pick(raw.items, goals.map(g => g.id), /** @returns {ReviewItemDraft} */ x => {
       if (!isObject(x) || !Array.isArray(x.ticked) || x.ticked.length > LINES) return no('invalid')
       return {
         basis: text(x.basis, NOTE), value: text(x.value, SHORT), ticked: x.ticked.map(key), helped: text(x.helped, NOTE), hindered: text(x.hindered, NOTE),
@@ -89,34 +127,43 @@ function reviewDraft(raw: unknown, goals: Held<Goal>[], people: string[], action
   }
 }
 
-type OnReview = Extract<Command, { review: string }>
-const onReview = (cmd: Command): cmd is OnReview => cmd.do === 'review-draft' || cmd.do === 'review-finish' || cmd.do === 'review-skip'
-type Said = GoalEvent extends infer E ? (E extends GoalEvent ? Omit<E, 'id' | 'day' | 'by'> : never) : never
+/** @typedef {Extract<Command, { review: string }>} OnReview */
+/** @param {Command} cmd @returns {cmd is OnReview} */
+const onReview = cmd => cmd.do === 'review-draft' || cmd.do === 'review-finish' || cmd.do === 'review-skip'
+/** @typedef {GoalEvent extends infer E ? (E extends GoalEvent ? Omit<E, 'id' | 'day' | 'by'> : never) : never} Said */
 
-function apply(world: World, cmd: Command, me: string): Write[] {
+/** @param {World} world @param {Command} cmd @param {string} me @returns {Write[]} */
+function apply(world, cmd, me) {
   const { today } = cmd
   let made = 0
   const newId = () => cmd.id + '-' + ++made
-  const said = (goal: Goal, ...events: Said[]): Goal =>
-    ({ ...goal, events: [...goal.events, ...events.map(e => ({ id: newId(), day: today, by: me, ...e }) as GoalEvent)] })
-  const took = <T extends { cmds: string[] }>(doc: T): T => ({ ...doc, cmds: [...doc.cmds, cmd.id].slice(-CMDS) })
-  const save = (g: Held<Goal>, doc: Goal, more: { shared?: boolean; deleted?: boolean } = {}): Write[] =>
+  /** @param {Goal} goal @param {Said[]} events @returns {Goal} */
+  const said = (goal, ...events) =>
+    ({ ...goal, events: [...goal.events, ...events.map(e => /** @type {GoalEvent} */ ({ id: newId(), day: today, by: me, ...e }))] })
+  /** @template {{ cmds: string[] }} T @param {T} doc @returns {T} */
+  const took = doc => ({ ...doc, cmds: [...doc.cmds, cmd.id].slice(-CMDS) })
+  /** @param {Held<Goal>} g @param {Goal} doc @param {{ shared?: boolean, deleted?: boolean }} [more] @returns {Write[]} */
+  const save = (g, doc, more = {}) =>
     [{ kind: 'goal', id: g.id, over: g.rev, shared: g.shared, deleted: false, doc: took(doc), ...more }]
 
-  /** A changed target or date starts a new line from where things stand today. */
-  const replan = (goal: Goal, target: number, due: Day | null): { goal: Goal; change: PlanChange | null } => {
+  /** A changed target or date starts a new line from where things stand today.
+   * @param {Goal} goal @param {number} target @param {Day | null} due @returns {{ goal: Goal, change: PlanChange | null }} */
+  const replan = (goal, target, due) => {
     const plan = currentPlan(goal)
     if (plan.target === target && plan.due === due) return { goal, change: null }
-    const change: PlanChange = {
+    /** @type {PlanChange} */
+    const change = {
       ...(plan.target === target ? {} : { target: [plan.target, target] }), ...(plan.due === due ? {} : { due: [plan.due, due] })
     }
     return { goal: said({ ...goal, plans: [...goal.plans, { day: today, value: currentValue(goal), target, due, by: me }] }, { k: 'plan', ...change }), change }
   }
-  const toState = (goal: Goal, to: GoalState): Goal => said({
+  /** @param {Goal} goal @param {GoalState} to */
+  const toState = (goal, to) => said({
     ...goal, state: to, setback: false,
     plans: to === 'active' ? [...goal.plans, { ...currentPlan(goal), day: today, value: currentValue(goal), by: me }] : goal.plans
   }, { k: 'state', from: goal.state, to })
-  const withUpdate = (goal: Goal, value: number, on: Day, note: string): Goal => withMilestones({
+  /** @param {Goal} goal @param {number} value @param {Day} on @param {string} note */
+  const withUpdate = (goal, value, on, note) => withMilestones({
     ...goal, updates: [...goal.updates, { id: newId(), day: on, value, note, by: me, was: null, removed: false }]
   })
 
@@ -125,7 +172,8 @@ function apply(world: World, cmd: Command, me: string): Write[] {
     const draft = goalDraft(cmd.draft, today), id = key(cmd.goal), shared = draft.side === 'ours'
     if (shared && !world.household) no('not-allowed')
     need(!world.goals.some(g => g.id === id))
-    const doc: Goal = {
+    /** @type {Goal} */
+    const doc = {
       name: draft.name, kind: draft.kind, unit: draft.unit, why: draft.why,
       plans: [{ day: draft.startDay, value: draft.start, target: draft.target, due: draft.due, by: me }], updates: [],
       steps: draft.steps.map(s => ({ ...s, done: null })), milestones: draft.milestones.map(m => ({ ...m, reached: null })),
@@ -177,7 +225,7 @@ function apply(world: World, cmd: Command, me: string): Write[] {
         { k: 'step', label: step.label, done, was: step.done }))
     }
     case 'state': {
-      const to = oneOf<GoalState>(cmd.state, STATES)
+      const to = oneOf(cmd.state, STATES)
       return to === goal.state ? [] : save(held, toState(goal, to))
     }
     case 'keep-plan': return goal.setback ? save(held, { ...goal, setback: false }) : []
@@ -196,13 +244,16 @@ function apply(world: World, cmd: Command, me: string): Write[] {
     default: return no('invalid')
   }
 
-  function review(cmd: OnReview): Write[] {
-    const side = oneOf<Side>(cmd.side, SIDES), id = key(cmd.review), due = day(cmd.due)
+  /** @param {OnReview} cmd @returns {Write[]} */
+  function review(cmd) {
+    const side = oneOf(cmd.side, SIDES), id = key(cmd.review), due = day(cmd.due)
     const before = world.reviews.find(r => onSide(r, side) && r.due === due)
     if (before?.doc.outcome || reviewDue(world, side, today) !== due) no('changed')
     if (cmd.do !== 'review-skip' && cmd.over !== (before?.rev ?? 0)) no('changed')
-    const doc: Review = before?.doc ?? { outcome: null, draft: null, items: [], actions: [], notes: [], cmds: [] }
-    const saveReview = (after: Review): Write =>
+    /** @type {Review} */
+    const doc = before?.doc ?? { outcome: null, draft: null, items: [], actions: [], notes: [], cmds: [] }
+    /** @param {Review} after @returns {Write} */
+    const saveReview = after =>
       ({ kind: 'review', id: before?.id ?? id, over: before?.rev ?? 0, shared: side === 'ours', due, doc: took(after) })
     if (cmd.do === 'review-skip') return [saveReview({ ...doc, outcome: 'skipped', draft: null })]
 
@@ -211,19 +262,21 @@ function apply(world: World, cmd: Command, me: string): Write[] {
     const draft = reviewDraft(cmd.draft, goals, people, last?.doc.actions.map(a => a.id) ?? [])
     if (cmd.do === 'review-draft') return [saveReview({ ...doc, draft })]
 
-    const items: ReviewItem[] = []
+    /** @type {ReviewItem[]} */
+    const items = []
     const writes = goals.flatMap(g => {
       const entry = draft.items[g.id], { decision } = entry ?? {}
       if (!entry || !decision || entry.basis !== basisOf(g.doc)) return no('changed')
       const numbers = g.doc.kind !== 'steps'
       const ticked = g.doc.steps.filter(s => !s.done && entry.ticked.includes(s.id))
       let after = said({ ...g.doc, setback: false, steps: g.doc.steps.map(s => (ticked.includes(s) ? { ...s, done: today } : s)) },
-        ...ticked.map((s): Said => ({ k: 'step', label: s.label, done: true, was: null })))
+        ...ticked.map(/** @returns {Said} */ s => ({ k: 'step', label: s.label, done: true, was: null })))
       // Left empty means it is still the same today, which counts as an update.
       if (numbers) after = withUpdate(after, entry.value.trim() ? typed(entry.value) : currentValue(g.doc), today, '')
       // Noted before the plan changes: a new line would read as on track.
       const stood = { progress: progressOf(after), status: statusOf(after, today) }
-      let change: PlanChange | null = null
+      /** @type {PlanChange | null} */
+      let change = null
       if (decision === 'adjust') {
         const plan = currentPlan(after), now = currentValue(after)
         const target = numbers ? typed(entry.target) : plan.target, by = entry.due ? day(entry.due) : null
@@ -251,8 +304,9 @@ function apply(world: World, cmd: Command, me: string): Write[] {
   }
 }
 
-/** What to save for a command, or why it cannot be done. One that was already taken saves nothing. */
-export function runCommand(world: World, cmd: Command, { me, now }: { me: string; now: number }): Outcome {
+/** What to save for a command, or why it cannot be done. One that was already taken saves nothing.
+ * @param {World} world @param {Command} cmd @param {{ me: string, now: number }} who @returns {Outcome} */
+export function runCommand(world, cmd, { me, now }) {
   try {
     if (!isObject(cmd)) return no('invalid')
     key(cmd.id)
