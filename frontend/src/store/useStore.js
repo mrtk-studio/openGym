@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { connectFood, food, withFood } from '../lib/food/live.ts'
+import { connectGoals } from '../lib/goals/live.ts'
 import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -2384,5 +2385,6 @@ export const useStore = create((set, get) => {
 })
 
 connectFood(useStore)
+connectGoals(useStore)
 
 export { hasData }

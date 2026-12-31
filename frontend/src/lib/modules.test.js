@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { MODULES, MODULE_IDS, GROUPS, PRESETS, isOn, moduleStates, presetModules, presetOf, applyPreset, setModule, turnedOff, onCount } from './modules.js'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { MODULES, MODULE_IDS, GROUPS, PRESETS, isOn, moduleStates, presetModules, presetOf, applyPreset, setModule, turnedOff, onCount, moduleBuilt, setHostedBuild, setUnavailableModules } from './modules.js'
+
+beforeEach(() => setHostedBuild(true))
 
 describe('modules', () => {
   it('every module belongs to a group, with an icon and copy', () => {
@@ -18,6 +20,16 @@ describe('modules', () => {
     expect(isOn({ modules: 'junk' }, 'body')).toBe(true)
     expect(presetOf({})).toBe('all')
     expect(onCount({})).toBe(MODULE_IDS.length)
+  })
+
+  it('Goals is only in the hosted app, whatever else a build lacks', () => {
+    setHostedBuild(false)
+    expect([moduleBuilt('goals'), isOn({ modules: { goals: true } }, 'goals')]).toEqual([false, false])
+    expect(presetOf({})).toBe('all')
+    setHostedBuild(true); setUnavailableModules(['coach'])
+    expect([moduleBuilt('goals'), moduleBuilt('coach')]).toEqual([true, false])
+    setUnavailableModules([]); setHostedBuild(false)
+    expect(moduleBuilt('goals')).toBe(false)
   })
 
   it('reads an explicit choice, and an unknown id is on', () => {
@@ -67,7 +79,7 @@ describe('modules', () => {
   })
 
   it('names what a change switches off', () => {
-    expect(turnedOff({}, presetModules('training')).sort()).toEqual(['body', 'checkin', 'coach', 'community', 'food', 'health', 'integrations', 'motivation', 'seasonal', 'strength', 'videos'])
+    expect(turnedOff({}, presetModules('training')).sort()).toEqual(['body', 'checkin', 'coach', 'community', 'food', 'goals', 'health', 'integrations', 'motivation', 'seasonal', 'strength', 'videos'])
     expect(turnedOff({ modules: { body: false } }, { body: false, coach: false })).toEqual(['coach'])
   })
 })

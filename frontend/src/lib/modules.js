@@ -40,6 +40,8 @@ export const MODULES = [
     desc: 'Log what you eat, with calories and protein for each day. Works offline.' },
   { id: 'health', group: 'body', icon: 'heart', tint: 'var(--red)', title: 'Health',
     desc: 'Apple Health or Health Connect, heart rate and recovery tips.' },
+  { id: 'goals', group: 'extras', icon: 'target', tint: 'var(--teal)', title: 'Goals',
+    desc: 'Money and personal goals, shared or just yours, with a review once a month.' },
   { id: 'motivation', group: 'extras', icon: 'flame', tint: 'var(--orange)', title: 'Motivation',
     desc: 'Streaks, challenges, badges, recaps and your year in openGym.' },
   { id: 'coach', group: 'extras', icon: 'sparkles', tint: 'var(--green)', title: 'AI Coach',
@@ -64,7 +66,7 @@ export const GROUPS = [
 const TRAINING = ['effort', 'plates', 'watch']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
-  { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos, food and your health apps.', on: [...TRAINING, 'strength', 'body', 'food', 'health'] },
+  { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos, food and your health apps.', on: [...TRAINING, 'strength', 'body', 'food', 'health', 'goals'] },
   { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: MODULE_IDS },
 ]
 export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))
@@ -76,12 +78,16 @@ const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 // Modules page; the choice itself is kept, so the same profile on a normal build is unchanged.
 let unavailable = new Set()
 export function setUnavailableModules(ids) { unavailable = new Set(Array.isArray(ids) ? ids : []) }
+// Modules that need the hosted app's backend (docs/CLOUD.md): every other build is without them.
+const HOSTED_ONLY = ['goals']
+let hosted = import.meta.env?.VITE_CLOUD === '1'
+export function setHostedBuild(v) { hosted = !!v }
 /** Whether this build has module `id` at all. */
-export const moduleBuilt = id => !unavailable.has(id)
+export const moduleBuilt = id => !unavailable.has(id) && (hosted || !HOSTED_ONLY.includes(id))
 
 /** Whether module `id` is on for this profile. Unknown ids are on (a newer client's module). */
 export function isOn(S, id) {
-  if (unavailable.has(id)) return false
+  if (!moduleBuilt(id)) return false
   const v = isMap(S?.modules) ? S.modules[id] : undefined
   if (typeof v === 'boolean') return v
   // Before 1.4.4 the check-in had its own switch in Look & Home; it decides until Modules does.
