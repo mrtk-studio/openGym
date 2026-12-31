@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// The note on Today, under Progress. The note itself is lib/today-note.js and tested there; this is about
-// the card: it is there without the Coach, never polls a server that has none, opens the Coach
-// when something is waiting, and leaves Home as it was when there is nothing to say.
+// The Coach's row on Today. The note itself is lib/today-note.js and tested there; this is about
+// the row: it is there only when something is waiting, never polls a server that has none, opens the
+// Coach, and leaves Home as it was when there is nothing to say.
 import React, { act } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -39,13 +39,12 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
 const mount = () => act(() => root.render(<Home />))
-const note = () => host.querySelector('.m1-note')
+const note = () => host.querySelector('.td-coach')
 
-it('shows the progression note with the Coach off', () => {
+it('leaves the reason for a new weight to the workout, and never polls with the Coach off', () => {
   setS()
   mount()
-  expect(note().textContent).toBe('Training noteBarbell bench press: Every rep last time. 2.5 kg more.')
-  expect(note().querySelector('button')).toBeNull()
+  expect(note()).toBeNull()
   expect(useCoachStatus).toHaveBeenCalledWith(false)
 })
 it('opens the Coach when a review is waiting', () => {
@@ -64,7 +63,7 @@ it('drops the Coach card when the Coach is switched off', () => {
   mount()
   expect(note().textContent).toContain('Your plan is ready')
   act(() => useStore.setState({ config: {} }))
-  expect(note().textContent).toContain('Training note')
+  expect(note()).toBeNull()
 })
 it('does not poll the Coach for someone who never agreed to it', () => {
   setS({ coach: null }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
@@ -75,17 +74,11 @@ it('does not poll the Coach for someone who never agreed to it', () => {
 it('keeps Home up when the history holds an entry without sets', () => {
   setS({ workouts: [log(yesterday(), 100, 8, { entries: [{ id: '0025' }] })] })
   mount()
-  expect(host.querySelector('.m1-hero')).not.toBeNull()
-})
-it('sits right under Progress, in the look of the other tiles', () => {
-  setS()
-  mount()
-  expect([...host.querySelectorAll('.m1-sec')].map(h => h.textContent)).toEqual(['Progress', 'Training note'])
-  expect(note().querySelector('.m1-tile')).not.toBeNull()
-  expect(host.querySelectorAll('.today-secondary .card.today-note')).toHaveLength(0)
+  expect(host.querySelector('[data-today-go]')).not.toBeNull()
 })
 it('can be hidden like every other card', () => {
-  setS({ layout: { home: { hidden: ['note'] } } })
+  useCoachStatus.mockReturnValue({ pending: { id: 'p', kind: 'create' } })
+  setS({ layout: { home: { hidden: ['note'] } }, coach: { consent: { agreedAt: 1, version: CONSENT_VERSION } } }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
   mount()
   expect(note()).toBeNull()
 })
@@ -94,7 +87,7 @@ it('is gone with the Coach module switched off, when it came from the Coach', ()
   setS({ coach: { consent: { agreedAt: 1, version: CONSENT_VERSION } }, modules: { coach: false } }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
   mount()
   expect(useCoachStatus).not.toHaveBeenCalledWith(true)
-  expect(note().textContent).not.toContain('Your plan is ready')
+  expect(note()).toBeNull()
 })
 it('leaves Home alone when there is no note', () => {
   setS({ workouts: [log(yesterday(), 100, 5)] })
@@ -107,11 +100,10 @@ it('does not greet a newcomer twice', () => {
   expect(note()).toBeNull()
 })
 it('follows the language, whose pack lands after the first render', async () => {
-  setS()
+  useCoachStatus.mockReturnValue({ pending: { id: 'p', kind: 'create' } })
+  setS({ coach: { consent: { agreedAt: 1, version: CONSENT_VERSION } } }, { user: { name: 'Robin' }, config: { coach: { enabled: true } } })
   mount()
   await act(() => setLang('fr'))
-  expect(note().textContent).toContain('Note d’entraînement')
-  expect(note().textContent).toMatch(/ : Toutes les répétitions/)
-  expect(note().textContent).not.toContain('Every rep')
+  expect(note().textContent).not.toContain('Your plan is ready')
   await act(() => setLang('en'))
 })

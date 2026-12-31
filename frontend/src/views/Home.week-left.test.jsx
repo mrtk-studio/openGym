@@ -34,7 +34,7 @@ describe('workouts left this week on Home (#753)', () => {
   it('counts the planned days down', () => {
     mountWith({ week: { 1: ['A'], 2: ['B'], 4: ['A'], 6: ['B'] } })
     // the tally on the week's tile; the note is only for a finished week
-    expect(host.querySelector('.m1-tile-week .m1-metric').textContent).toBe('0 of 4')
+    expect(host.querySelector('.td-week .m1-metric').textContent).toBe('0 of 4')
     expect(line()).toBeUndefined()
   })
   it('says so when the week is done', () => {

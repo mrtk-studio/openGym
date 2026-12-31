@@ -28,7 +28,7 @@ function setActive(entries, { cur = 0, wc, hints = { swipeSets: true }, editing 
   if (wc) S.wc = { ...S.wc, ...wc }
   S.hints = hints
   S.active = {
-    id: 'swipe-test', d: '2026-10-06', start: Date.now(), routineId: null,
+    id: 'swipe-test', d: '2026-10-06', start: Date.now(), workoutView: 'list', routineId: null,
     name: 'Swipe test', bw: null, cur, entries,
     ...(editing ? { editingWorkoutId: 'w1' } : {}),
   }
