@@ -108,7 +108,7 @@ describe('finishedDay', () => {
 describe('the week, flat', () => {
   const day = (n, state = '', today = false) => ({ key: `2026-03-0${n}`, letter: 'M', label: `Day ${n}`, today, state })
   const days = [day(2, 'done'), day(3), day(4, 'done', true), day(5, 'plan'), day(6), day(7), day(8)]
-  const week = (over = {}) => <WeekTile flat done={2} planned={3} range={null} days={days} onDay={() => {}} onPrev={() => {}} onNext={() => {}} note={null} {...over} />
+  const week = (over = {}) => <WeekTile done={2} planned={3} range={null} days={days} onDay={() => {}} onPrev={() => {}} onNext={() => {}} note={null} {...over} />
   it('shows the dates, and a check on a trained day', () => {
     show(week())
     expect(all('.wday .td-day').map(x => x.textContent)).toEqual(['', '3', '', '5', '6', '7', '8'])

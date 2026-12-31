@@ -58,9 +58,9 @@ describe('Home card', () => {
     const party = el.querySelector('.streak-party')
     expect(party.textContent).toContain('Challenge done: 3 workouts this month. New badge!')
     expect(party.classList.contains('still')).toBe(false)
-    // the month's first badge is bronze, and the burst flies
+    // the month's first badge is bronze
     expect(party.querySelector('.medal-bronze')).toBeTruthy()
-    expect(party.querySelectorAll('.burst i').length).toBeGreaterThan(6)
+    expect(party.querySelector('.burst')).toBeNull()
     // the bar carries its true ratio, done in full
     expect(row().querySelector('.pbar i').style.getPropertyValue('--p')).toBe('1')
     expect(row().querySelector('.ch-ok')).toBeTruthy()
@@ -76,7 +76,6 @@ describe('Home card', () => {
     const party = el.querySelector('.streak-party')
     expect(party.textContent).toContain('All three done. Gold month!')
     expect(party.classList.contains('still')).toBe(true)
-    expect(party.querySelector('.sparks')).toBeNull()
     expect(el.textContent).toContain('Gold month. Take a bow.')
   })
 

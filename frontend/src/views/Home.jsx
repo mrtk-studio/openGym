@@ -185,7 +185,7 @@ export default function Home() {
   // The week card: the seven dots, or a coach week's progress row (components/QueueRow.jsx), which runs
   // by order, not by weekday, or the empty rotation card. The queue's next session reaches the hero
   // through effectiveRoutineIds like any planned routine.
-  const week = <WeekTile flat done={doneThisWeek} planned={plannedPerWeek} days={strip} range={wkLabel} onDay={dayOverrideSheet}
+  const week = <WeekTile done={doneThisWeek} planned={plannedPerWeek} days={strip} range={wkLabel} onDay={dayOverrideSheet}
     onPrev={() => setWeekOffset(w => w - 1)} onNext={() => setWeekOffset(w => w + 1)}
     note={left && left.left <= 0 ? t('All done this week. Nice.') : null}>
     {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">

@@ -8,7 +8,7 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import {
   dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
-  dayOverrideSheet, exerciseDetailSheet,
+  dayOverrideSheet,
 } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -16,7 +16,7 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { Button, Segmented } from '../components/ui.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import ExercisePics from '../components/ExercisePics.jsx'
-import TodayHero from '../components/today/TodayHero.jsx'
+import TodayRow from '../components/today/TodayRow.jsx'
 import WeekTile from '../components/today/WeekTile.jsx'
 import { focusLine } from '../components/today/focus.js'
 import { effectiveRoutines } from '../lib/history.js'
@@ -46,6 +46,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
+import '../components/today/today.css'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -334,7 +335,6 @@ function Schedule({ S, update, nav, mode }) {
   // What today holds, by the same rules as Home: a loop's next session, a reschedule and a
   // combined day are already in it.
   const todays = effectiveRoutines(S, todayISO())
-  const sum = todays.length ? sessionSummary(todays, S.customEx, NAMED_MUSCLES) : null
   const openToday = () => (todays.length === 1 ? nav('/plan/r/' + todays[0].id) : menuSheet({
     title: t('Choose a routine'),
     items: todays.map(r => ({ icon: glyphOf(r.emoji), label: r.name, onClick: () => nav('/plan/r/' + r.id) })),
@@ -358,10 +358,12 @@ function Schedule({ S, update, nav, mode }) {
       </div>
     </div>}
 
-    {sum && <TodayHero names={todays.map(r => r.name)} count={sum.count} focus={sum.muscles} exercises={todays.flatMap(r => r.ex)}
-      side={t('Today')} cta={t('Open routine')} onStart={openToday} onOpenExercise={ex => exerciseDetailSheet(ex)} />}
     {tally && <WeekTile done={tally.done} planned={tally.planned} {...weekStrip(S, week)} onDay={iso => dayOverrideSheet(iso)}
       onPrev={() => setWeek(w => w - 1)} onNext={() => setWeek(w => w + 1)} />}
+    {/* Today's exercises are listed on Today; here it is one row, and a tap opens the routine. */}
+    {todays.length > 0 && <div className="plan-today">
+      <TodayRow label={t('Today')} value={todays.map(r => r.name).join(' + ')} sub={exCount(todays.reduce((n, r) => n + r.ex.length, 0))} onClick={openToday} />
+    </div>}
 
     {mode === 'week' ? <>
       <h4 className="sec">{t('Every week')}</h4>
@@ -436,8 +438,8 @@ function Schedule({ S, update, nav, mode }) {
 
     {/* Set once and then left alone, so it closes the page. The same switch as Settings'. */}
     <h4 className="sec">{t('How you train')}</h4>
-    <section className="m1-tile plan-mode" data-tour="plan-mode">
-      {/* a cobweb in the card's empty top corner, in season (components/Seasonal.jsx) */}
+    <section className="plan-mode" data-tour="plan-mode">
+      {/* a cobweb in the section's empty top corner, in season (components/Seasonal.jsx) */}
       <SeasonDeco spot="plan-card" />
       {/* A planner's own queue is not this app's to switch off: text, not a control. */}
       {external
@@ -526,13 +528,17 @@ function Routines({ S, update, nav }) {
   // A routine a trainer assigned or changed says who (docs/TRAINERS.md, `_by`).
   const by = r => r._by?.kind === 'trainer' && r._by.name ? t('from {0}', r._by.name) : null
   const sub = r => [exCount(r.ex.length), daysOf(r.id).join(', '), by(r)].filter(Boolean).join(' · ')
-  const card = r => {
+  const line = r => {
     const min = usualMinutes(S.workouts, [r.id])
-    const side = [daysOf(r.id).join(', '), min > 0 && t('About {0} min', min)].filter(Boolean).join(' · ')
-    return <div className="item plan-routine plan-card" {...tappable(() => nav('/plan/r/' + r.id))}>
-      <div className="m1-hero-top"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>{side && <span className="m1-hero-side">{side}</span>}</div>
-      <div className="ss">{[focus(r), by(r)].filter(Boolean).join(' · ')}</div>
-      <ExercisePics exercises={r.ex} max={6} className="m1-pics" />
+    const when = [daysOf(r.id).join(', '), min > 0 && t('About {0} min', min)].filter(Boolean).join(' · ')
+    return <div className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
+      <div className="grow">
+        <div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>
+        <div className="ss">{[focus(r), by(r)].filter(Boolean).join(' · ')}</div>
+        {when && <div className="plan-when">{when}</div>}
+      </div>
+      <ExercisePics exercises={r.ex} />
+      <Icon name="chevronRight" className="chev" />
     </div>
   }
 
@@ -560,7 +566,7 @@ function Routines({ S, update, nav }) {
           const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
           const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
             data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
-          const row = card(r)
+          const row = line(r)
           // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
           // toward the end duplicates. Edit's minus and the routine's own page stay the way in
           // for a keyboard and a screen reader.
@@ -590,7 +596,7 @@ function Routines({ S, update, nav }) {
         <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
       </EmptyState>
     </>}
-    <button type="button" className="m1-hero-cta plan-new" data-tour="plan-new" onClick={addRoutine}><Icon name="plus" /><span>{t('New routine')}</span></button>
+    <button type="button" className="td-main plan-new" data-tour="plan-new" onClick={addRoutine}><span>{t('New routine')}</span><Icon name="plus" /></button>
     {routines.length > 0 && <button className="plan-textbtn plan-edit" aria-pressed={edit} onClick={() => setEdit(e => !e)}>{edit ? t('Done') : t('Edit or reorder routines')}</button>}
   </>
 }
