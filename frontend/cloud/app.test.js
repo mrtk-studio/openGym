@@ -261,3 +261,22 @@ describe('food', () => {
     expect((await call('PUT', '/api/data', { cookie: ann, body: { state: { workouts: [], resetAt: 10 } } })).status).toBe(200)
   })
 })
+
+describe('a product by its barcode', () => {
+  it('is looked up for members only, and says when the database did not answer', async () => {
+    const asked = []
+    const products = async codes => { asked.push(codes); if (codes[0] === '99999999') throw new Error('down'); return codes[0] === '0068100084245' ? { name: 'Peanut butter' } : null }
+    app = createApp({ backend: be, products })
+    const get = (q, cookie) => call('GET', '/api/food/product' + q, { cookie })
+    expect((await get('?code=0068100084245')).status).toBe(401)
+    const ann = await login('a@x.test', 'correct horse')
+    expect((await get('?code=0068100084245', ann)).body).toEqual({ product: { name: 'Peanut butter' } })
+    expect((await get('?code=11111111', ann)).body).toEqual({ product: null })
+    expect((await get('?code=../me', ann)).status).toBe(400)
+    const down = await get('?code=99999999', ann)
+    expect([down.status, down.body.code]).toEqual([502, 'lookup-failed'])
+    const c = be.mint('C')
+    expect((await get('?code=0068100084245', cookieOf(c))).status).toBe(401)
+    expect(asked).toEqual([['0068100084245'], ['11111111'], ['99999999']])
+  })
+})

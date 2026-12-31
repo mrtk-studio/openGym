@@ -46,7 +46,11 @@
 /* Stands on the tab bar, in the page's column. */
 .fd-bar{position:fixed;inset-inline:0;bottom:calc(62px + var(--sab));z-index:40;pointer-events:none;padding:20px var(--pad) 10px;background:linear-gradient(transparent,var(--m1-canvas) 20px)}
 .fd-bar>div{max-width:calc(560px - 2*var(--pad));margin:0 auto;display:flex;gap:8px;pointer-events:auto}
-.fd-bar .fd-alt{flex:none}
+.fd-bar .fd-alt{flex:none;padding:0 16px}
+.fd-bar .fd-main{flex:1 0 auto;width:auto;padding:0 12px}
+/* Three French words leave no room for icons on a phone. */
+@media (max-width:429px){:lang(fr) .fd-bar svg{display:none}}
+@media (max-width:359px){.fd-bar>div{gap:6px}.fd-bar button{padding:0 11px;font-size:0.875rem}.fd-bar svg{display:none}}
 
 /* The undo message stands above those buttons, not on them. */
 body:has(.fd-bar) #toast{bottom:calc(144px + var(--sab))}
@@ -88,7 +92,6 @@ body:has(.fd-bar) #toast{bottom:calc(144px + var(--sab))}
 .fd-addsheet{min-height:72vh;align-content:start;gap:14px}
 .fd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:-8px}
 .fd-done{min-width:44px;min-height:44px;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
-.fd-quickbtn{justify-self:start}
 :root[data-theme="light"] .sheet .fd-pill:not(.on){background:var(--m1-surface)}
 .fd-sheet h4{margin:4px 2px 8px;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
 .fd-add{display:flex;align-items:center;gap:8px}
@@ -100,8 +103,56 @@ body:has(.fd-bar) #toast{bottom:calc(144px + var(--sab))}
 .fd-note{margin:0 2px;font-size:0.9375rem;line-height:1.45;color:var(--m1-muted)}
 .fd-note button{min-height:44px;font-weight:500;color:var(--m1-text);text-decoration:underline}
 
+/* Target and weekly check-in */
+.m1-tile>.fd-save{margin:6px 0 -10px}
+.fd-steps{display:grid;gap:10px;margin:0;font-size:0.9375rem}
+.fd-steps>div{display:flex;justify-content:space-between;gap:16px}
+.fd-steps dt{color:var(--m1-muted)}
+.fd-steps dd{margin:0;flex:none;color:var(--m1-text)}
+.fd-steps dd span{color:var(--m1-muted)}
+.fd-tick{display:flex;align-items:center;gap:12px;min-height:44px;font-size:0.9375rem;color:var(--m1-text);cursor:pointer}
+.fd-tick input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--m1-progress)}
+.fd-target{display:grid;gap:18px}
+.fd-target h4{margin:0;font-size:1rem;outline:none}
+.fd-target .fd-note{margin:0}
+.fd-target .fd-three{align-items:end}
+.fd-foot{display:grid;gap:4px}
+.fd-foot .fd-quiet{margin:0}
+.fd-check h2{margin:0;font-size:0.9375rem;font-weight:500;color:var(--m1-text)}
+.fd-check p{margin:4px 0 0;font-size:0.875rem;line-height:1.45;color:var(--m1-muted)}
+.fd-check .fd-steps{margin:14px 0}
+.fd-check .fd-field{margin-top:14px}
+.fd-check .fd-field p{margin:0}
+.fd-check .fd-pills{margin-top:14px}
+/* The buttons below the field stay above the bar at the bottom. */
+.fd-check input{scroll-margin-bottom:280px}
+.fd-paused{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* Scan and label */
+/* A long form: a button standing over it would hide the field being typed in. */
+.fd-sheet.fd-label>.fd-main{position:static;box-shadow:none}
+.fd-two .fd-pill{min-height:50px;min-width:50px;border-radius:25px}
+.cam-wrap.fd-cam{aspect-ratio:4/3;max-height:42vh}
+.fd-cam .cam-frame{width:78%;aspect-ratio:2/1;border-style:solid;border-width:2px}
+.fd-status:empty{display:none}
+.fd-pair{display:grid;gap:8px}
+.fd-sheet>.fd-alt,.fd-pair .fd-alt{width:100%}
+.fd-number{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.fd-number .fd-err{grid-column:1/-1;margin:0}
+.fd-number .fd-input{padding-inline-end:8px}
+.fd-number input{padding-inline:14px 0}
+:is(.fd-label,.fd-scan)>:is(.fd-note,h4),.fd-scan .fd-note{margin-inline:0}
+.fd-alt:disabled{opacity:.45}
+:root[data-theme="light"] .sheet .fd-alt{background:var(--m1-surface)}
+.fd-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+.fd-three .fd-input{padding-inline-end:12px}
+.fd-three input{padding:0 4px 0 12px}
+.fd-more .fd-two{padding:0 0 10px;align-items:start}
+
 /* "Alimentation" beside the day does not fit the narrowest phones: the day goes below it. */
 @media (max-width:359px){
+  .fd-macros{gap:8px}
+  .fd-macros dd{font-size:0.875rem}
   .fd-hdr{flex-wrap:wrap}
   .fd-hdr h1{flex:1 0 calc(100% - 60px)}
 }

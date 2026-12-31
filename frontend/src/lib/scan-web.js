@@ -14,7 +14,7 @@
 // decodeImageData is the pure core (pixels in, string out) and is what the unit test exercises;
 // decodeSource wraps it with the canvas plumbing the browser paths need.
 import { normalizeFmt } from './qr.js'
-import { decodeBarcodeImage } from './barcode.js'
+import { decodeBarcodeImage, decodeProductImage } from './barcode.js'
 
 let _jsqr = null
 async function loadJsQr() {
@@ -22,15 +22,24 @@ async function loadJsQr() {
   return _jsqr
 }
 
-let _detector = null
-function nativeDetector() {
-  if (_detector !== null) return _detector
+const CARDS = ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a']
+const PRODUCTS = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
+const _detectors = new Map()
+function nativeDetector(formats) {
+  if (!_detectors.has(formats)) {
+    let d = false
+    try { if (typeof BarcodeDetector === 'function') d = new BarcodeDetector({ formats }) } catch (e) { /* none, or not these */ }
+    _detectors.set(formats, d)
+  }
+  return _detectors.get(formats)
+}
+async function detect(formats, source) {
+  const det = nativeDetector(formats)
+  if (!det) return null
   try {
-    _detector = (typeof BarcodeDetector === 'function')
-      ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a'] })
-      : false
-  } catch (e) { _detector = false }
-  return _detector
+    const b = (await det.detect(source) || []).find(x => x.rawValue)
+    return b ? { value: b.rawValue, fmt: normalizeFmt(b.format) } : null
+  } catch (e) { return null /* our own readers have a go */ }
 }
 
 // { data, width, height } (an ImageData or anything shaped like one) → { value, fmt } | null.
@@ -48,9 +57,9 @@ export async function decodeImageData(img) {
 // enough to run on every few video frames on a phone. A still photo gets more pixels (PHOTO_MAX):
 // the thin bars of a 1D code on a card that fills only part of the shot need them. Reuses one
 // canvas across calls.
-const MAX = 800, PHOTO_MAX = 1600
+const MAX = 800, PHOTO_MAX = 1600, PRODUCT_MAX = 1280
 let _canvas = null
-export async function decodeSource(source, max = MAX) {
+function draw(source, max) {
   const sw = source.videoWidth || source.naturalWidth || source.width || 0
   const sh = source.videoHeight || source.naturalHeight || source.height || 0
   if (!sw || !sh) return null
@@ -60,16 +69,21 @@ export async function decodeSource(source, max = MAX) {
   _canvas.width = w; _canvas.height = h
   const ctx = _canvas.getContext('2d', { willReadFrequently: true })
   ctx.drawImage(source, 0, 0, w, h)
+  return () => ctx.getImageData(0, 0, w, h)
+}
 
-  const det = nativeDetector()
-  if (det) {
-    try {
-      const found = await det.detect(_canvas)
-      const b = found && found.find(x => x.rawValue)
-      if (b) return { value: b.rawValue, fmt: normalizeFmt(b.format) || 'qrcode' }
-    } catch (e) { /* fall through to jsQR */ }
-  }
-  return decodeImageData(ctx.getImageData(0, 0, w, h))
+export async function decodeSource(source, max = MAX) {
+  const pixels = draw(source, max)
+  if (!pixels) return null
+  const hit = await detect(CARDS, _canvas)
+  return hit ? { ...hit, fmt: hit.fmt || 'qrcode' } : decodeImageData(pixels())
+}
+
+// The barcode of a food package (EAN, UPC) in a camera frame, and nothing else: a QR code beside it
+// is not what was meant.
+export async function decodeProduct(source) {
+  const pixels = draw(source, PRODUCT_MAX)
+  return pixels && (await detect(PRODUCTS, _canvas) || decodeProductImage(pixels()))
 }
 
 // A picked File → { value, fmt } | null. createImageBitmap honours EXIF orientation where the

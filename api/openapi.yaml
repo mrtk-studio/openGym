@@ -2509,6 +2509,26 @@ paths:
         '409': { description: 'Another device wrote first; `rev` and `doc` are what is stored.' }
         '413': { description: Larger than 2 MB. }
 
+  /api/food/product:
+    get:
+      tags: [data]
+      operationId: foodProduct
+      summary: A packaged product by its barcode
+      description: |
+        Looked up in Open Food Facts, with the barcode only; answers are kept for a day and shared by
+        everyone on the server. Values are per 100 g, `null` where nobody knows them.
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema: { type: array, maxItems: 2, items: { type: string, pattern: '^[0-9]{8,14}$' } }
+          description: The barcode; a second one, for a short code, is tried when the first is unknown.
+      responses:
+        '200': { description: '`product`, or `null` when the database has none.' }
+        '400': { description: Not a barcode. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { description: The product database did not answer. }
+
   /api/nudge-check:
     get:
       tags: [data]

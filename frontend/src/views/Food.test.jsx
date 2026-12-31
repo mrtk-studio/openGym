@@ -11,9 +11,11 @@ import { useUI } from '../store/useUI.js'
 import FoodCard from '../components/food/FoodCard.jsx'
 import Food from './Food.jsx'
 import { food, useFood } from '../lib/food/live.ts'
-import { addFoods } from '../lib/food/log.ts'
+import { addFoods, saveSetup, setTarget } from '../lib/food/log.ts'
+import { targetOn } from '../lib/food/plan.ts'
 import { dayOf, savedMeals, shiftDay } from '../lib/food/diary.ts'
 import { loadCatalogue } from '../lib/food/catalogue.ts'
+import { logWeighIn } from '../lib/bodyweight.js'
 import { cardState } from '../lib/page-layout.js'
 import { setLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
@@ -43,7 +45,7 @@ const undo = () => act(async () => { useUI.getState().runToastAction() })
 beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   nav.mockClear()
-  useStore.setState(s => ({ user: null, S: { ...s.S, layout: undefined } }))
+  useStore.setState(s => ({ user: null, S: { ...s.S, layout: undefined, unit: 'kg', bodyweight: [], week: {}, targetW: null, rateGoal: null, sex: undefined, birthYear: undefined } }))
   await food.forget('guest'); await food.open()
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
@@ -117,7 +119,7 @@ describe('the Food screen', () => {
     expect(day()).toMatchObject([{ src: 'quick', name: '', meal: 'lunch', v: { kcal: 650, protein: null } }])
     expect(day()[0]).not.toHaveProperty('ref')
     await act(async () => { useUI.getState().closeAll() })
-    expect(host.textContent).toContain('at least 0 g')
+    expect(host.textContent).toContain('at least 0\u00a0g')
     await click(btn('650')); await type('Protein (optional)', '40'); await submit()
     expect(day()[0].v).toMatchObject({ kcal: 650, protein: 40, fat: null })
   })
@@ -158,5 +160,225 @@ describe('the Food screen', () => {
     expect(host.textContent).toContain('Oeuf'); expect(host.textContent).toContain('Midi')
     await click(btn('Ajouter : Soir')); await type('Rechercher un aliment', 'zzzz')
     expect(top().textContent).toContain('Aucun résultat pour « zzzz »')
+  })
+})
+
+describe('packaged food', () => {
+  const api = async () => (await import('../lib/api.js')).api
+  const signIn = () => useStore.setState({ user: { id: 'food-test' } })
+  const code = '068100084245'
+  const product = { name: 'Peanut Butter', brand: 'Kraft', v: { ...v, kcal: 600 }, units: [{ en: '1 serving (15 g)', fr: '1 portion (15 g)', g: 15 }] }
+  const look = async n => { await type('Barcode number', n); await submit(); await act(async () => {}) }
+  const text = () => top().textContent
+  const kept = () => useFood.getState().docs.main?.items ?? {}
+  afterEach(async () => { (await api()).mockReset().mockImplementation(async () => { throw new Error('offline') }); await food.forget('food-test') })
+
+  it('is found by its number, logged with its serving, and found again without the server', async () => {
+    await mount(<Food />)
+    signIn(); await act(async () => { await food.follow() })
+    ;(await api()).mockImplementation(async path => { if (path.startsWith('/api/food/product')) return { product }; throw new Error('offline') })
+    await click(btn('Scan'))
+    expect(text()).toContain('No camera available here')
+    await look(code)
+    expect(text()).toContain('Kraft · Open Food Facts')
+    expect(text()).toContain('90 kcal')
+    await submit()
+    expect(day()).toMatchObject([{ src: 'off', ref: 'off:0068100084245', brand: 'Kraft', amount: { q: 1, unit: { g: 15 } } }])
+    expect(day()[0].units).toBeUndefined()
+    ;(await api()).mockImplementation(async () => { throw new Error('offline') })
+    await click(btn('Scan')); await look('0068100084245')
+    expect(text()).toContain('Peanut Butter')
+  })
+  it('that nobody knows is typed from its label once, and the next scan finds it', async () => {
+    await mount(<Food />)
+    await click(btn('Scan')); await look('068100084246')
+    expect(text()).toContain('Check the number')
+    await look(code)
+    expect(text()).toContain('looked up when you’re signed in')
+    await click(btn('Add from the label'))
+    expect(text()).toContain('Barcode 0068100084245')
+    await type('Food name', 'Granola'); await type('Serving size', '4'); await type('Calories', '220'); await type('Protein', '5')
+    expect(text()).toContain('Too much for this serving')
+    expect(btn('Save and set the amount').disabled).toBe(true)
+    await type('Serving size', '40')
+    await submit()
+    expect(text()).toContain('From the label')
+    await type('Amount', '2'); await submit()
+    expect(day()).toMatchObject([{ src: 'own', name: 'Granola', v: { kcal: 550, protein: 12.5, carbs: null }, amount: { q: 2 } }])
+    await click(btn('Scan')); await look(code)
+    expect(text()).toContain('Granola')
+  })
+  it('with wrong values is corrected for next time, and past days stay', async () => {
+    addFoods(shiftDay(today, -1), 'lunch', [item('Bar', { src: 'off', ref: 'off:0068100084245', brand: 'X' })])
+    await mount(<Food />)
+    await click(btn('Add to Lunch')); await click([...top().querySelectorAll('.fd-add button')][0])
+    await click(btn('Correct the values'))
+    await type('Serving size', '50'); await type('Calories', '200'); await submit()
+    await submit()
+    expect(day()).toMatchObject([{ src: 'own', name: 'Bar', brand: 'X', v: { kcal: 400 } }])
+    expect(day(shiftDay(today, -1))).toMatchObject([{ src: 'off', v: { kcal: 100 } }])
+    expect(Object.keys(kept())).toEqual(['own:0068100084245'])
+    // The sheet is still open on the same row: its plus adds the corrected food.
+    await click([...top().querySelectorAll('.fd-add .fd-round')][0])
+    expect(day().map(x => x.v.kcal)).toEqual([400, 400])
+  })
+  it('known without calories goes to its label with what is known', async () => {
+    await mount(<Food />); signIn(); await act(async () => { await food.follow() })
+    ;(await api()).mockImplementation(async path => { if (path.startsWith('/api/food/product')) return { product: { ...product, v: { ...v, kcal: null } } }; throw new Error('offline') })
+    await click(btn('Scan')); await look(code)
+    expect(text()).toContain('but not its calories')
+    await click(btn('Add from the label'))
+    expect([...top().querySelectorAll('input')].slice(0, 3).map(i => i.value)).toEqual(['Peanut Butter', 'Kraft', '15'])
+  })
+  it('a drink is measured in mL only', async () => {
+    await mount(<Food />)
+    await click(btn('Search')); await type('Search foods', 'zzkefir'); await click(btn('Add from the label'))
+    expect(top().querySelector('input').value).toBe('zzkefir')
+    await type('Serving size', '250'); await type('Calories', '150'); await click([...top().querySelectorAll('.fd-pill')].find(b => b.textContent === 'mL')); await submit()
+    expect([...top().querySelectorAll('.fd-pill')].map(b => b.textContent).slice(0, 2)).toEqual(['mL', '1 serving (250 mL)'])
+    await submit()
+    expect(day()).toMatchObject([{ name: 'zzkefir', v: { kcal: 60 }, amount: { q: 1, unit: { g: 250 } } }])
+  })
+})
+
+describe('the daily target', () => {
+  const S = () => useStore.getState().S
+  const target = (d = today) => targetOn(useFood.getState().docs, d)
+  const pill = text => click([...top().querySelectorAll('.fd-pill')].find(b => b.textContent === text))
+  const year = Number(today.slice(0, 4))
+  const about = async ({ sex = 'Male', born = year - 36, height = 180, weight = 86 } = {}) => {
+    await pill(sex); await type('Year of birth', String(born)); await type('Height', String(height)); await type('Weight', String(weight))
+  }
+  const answered = (over = {}) => { useStore.setState(s => ({ S: { ...s.S, sex: 'male', birthYear: year - 36, rateGoal: { dir: 'lose', by: 'w', lo: 0.2, hi: 0.4 }, ...over } })) }
+  /** Eight weeks of 2,150 kcal a day while losing 0.3 kg a week. */
+  const lived = () => {
+    const bodyweight = []
+    for (let i = 56; i >= 1; i--) { addFoods(shiftDay(today, -i), 'lunch', [{ src: 'quick', name: '', v: { ...v, kcal: 2150 } }]); bodyweight.push({ d: shiftDay(today, -i), w: 85 + 0.3 * i / 7 }) }
+    answered({ bodyweight })
+    saveSetup({ heightCm: 180, activity: 'sitting', trainingDays: 4 })
+    setTarget(shiftDay(today, -56), { kcal: 2200, protein: 160, carbs: 220, fat: 75 })
+  }
+
+  it('comes from three short steps, and keeps what it learned where the app has it', async () => {
+    await mount(<Food />)
+    await click(btn('Set a target'))
+    expect(btn('Continue').disabled).toBe(true)
+    await about(); await submit()
+    await pill('4'); await submit()
+    await pill('Lose'); await pill('0.5\u00a0kg'); await type('Goal weight (optional)', '90')
+    expect(top().textContent).toContain('Your goal weight is above your weight now')
+    expect(btn('See my target').disabled).toBe(true)
+    await type('Goal weight (optional)', '78'); await submit()
+    expect(top().textContent).toContain('Resting energy1,810')
+    expect(top().textContent).toContain('Losing 0.5\u00a0kg a week−550')
+    expect(top().textContent).toContain('estimates, not medical advice')
+    await submit()
+    expect(target()).toEqual({ kcal: 1910, protein: 170, carbs: 150, fat: 70 })
+    expect(target(shiftDay(today, -1))).toBeNull()
+    expect(S()).toMatchObject({ sex: 'male', birthYear: year - 36, targetW: 78, rateGoal: { dir: 'lose', by: 'w', lo: 0.4, hi: 0.6 }, bodyweight: [{ d: today, w: 86 }] })
+    expect(host.textContent).toContain('0 / 1,910 kcal1,910 left')
+    expect(host.textContent).toContain('Still needed: 7 more full days, 2 more weigh-ins')
+  })
+  it('leaves a weekly range of the app’s own as it is, and says when it was too fast', async () => {
+    const rateGoal = { dir: 'lose', by: '%', lo: 1, hi: 1.5 }
+    answered({ rateGoal, bodyweight: [{ d: today, w: 80 }] })
+    await mount(<Food />)
+    await click(btn('Set a target')); await type('Height', '180'); await submit(); await submit()
+    expect(btn('1–1.5').getAttribute('aria-pressed')).toBe('true')
+    await submit()
+    expect(top().textContent).toContain('so this uses 0.6\u00a0kg a week')
+    await submit()
+    expect(S().rateGoal).toEqual(rateGoal)
+    expect(S().bodyweight).toHaveLength(1)
+  })
+  it('undoes everything it changed, and replaces a weigh-in of today', async () => {
+    const rateGoal = { dir: 'lose', by: '%', lo: 0.4, hi: 0.6 }
+    answered({ rateGoal, targetW: 75 })
+    await act(async () => { useStore.getState().update(s => { logWeighIn(s, 80, Date.now() - 1000) }) })
+    saveSetup({ heightCm: 180, activity: 'sitting', trainingDays: 4 })
+    await mount(<Food />)
+    await click(btn('Set a target')); await type('Weight', '78'); await submit(); await submit()
+    await pill('0.25\u00a0kg'); await type('Goal weight (optional)', ''); await submit(); await submit()
+    expect(S()).toMatchObject({ targetW: null, rateGoal: { by: 'w' } })
+    expect(S().bodyweight).toMatchObject([{ d: today, w: 78 }])
+    await undo()
+    expect(target()).toBeNull()
+    expect(S()).toMatchObject({ targetW: 75, rateGoal })
+    expect(S().bodyweight).toMatchObject([{ d: today, w: 80 }])
+  })
+  it('keeps the range when its pace is no longer one to pick', async () => {
+    const rateGoal = { dir: 'lose', by: 'w', lo: 0.4, hi: 0.6 }
+    answered({ rateGoal, bodyweight: [{ d: today, w: 60 }] })
+    await mount(<Food />)
+    await click(btn('Set a target')); await type('Height', '170'); await submit(); await submit()
+    expect(btn('0.4–0.6').getAttribute('aria-pressed')).toBe('true')
+    await submit()
+    expect(top().textContent).toContain('so this uses 0.45\u00a0kg a week')
+    await type('Calories', '1500')
+    const value = n => Number([...top().querySelectorAll('input')].find(i => top().querySelector(`label[for="${i.id}"]`)?.textContent === n).value)
+    expect(Math.abs(value('Protein') * 4 + value('Carbs') * 4 + value('Fat') * 9 - 1500)).toBeLessThan(25)
+    await type('Calories', '15oo'); expect(top().textContent).toContain('Enter a number')
+    await type('Calories', '1500'); await submit()
+    expect(S().rateGoal).toEqual(rateGoal)
+  })
+  it('can be typed without any question, and taken away', async () => {
+    await mount(<Food />)
+    await click(btn('Set a target')); await click(btn('Enter my own numbers'))
+    await type('Calories', '2,000'); await submit()
+    expect(target()).toEqual({ kcal: 2000, protein: null, carbs: null, fat: null })
+    expect(host.textContent).not.toContain('Weekly check-in')
+    addFoods(today, 'lunch', [{ src: 'quick', name: '', v: { ...v, kcal: 2100, protein: null } }])
+    await act(async () => {})
+    expect(host.textContent).toContain('2,100 / 2,000 kcal100 over')
+    await click(btn('Previous day'))
+    expect(btn('Change target')).toBeUndefined()
+    await click(btn('Next day'))
+    await click(btn('Change target')); await click(btn('Enter my own numbers')); await click(btn('Remove target'))
+    expect(target()).toBeNull()
+    await undo()
+    expect(target()).toMatchObject({ kcal: 2000 })
+  })
+  it('is not suggested under 18, pregnant or breastfeeding, and that ends a running check-in at once', async () => {
+    lived()
+    await mount(<Food />)
+    expect(host.textContent).toContain('Estimated burn')
+    await click(btn('Change target')); await pill('Female')
+    await click(top().querySelector('input[type=checkbox]')); await submit()
+    expect(top().textContent).toContain('We don’t suggest targets')
+    await act(async () => { useUI.getState().closeAll() })
+    expect(host.textContent).not.toContain('Weekly check-in')
+    await click(btn('Change target')); await click(top().querySelector('input[type=checkbox]')); await type('Year of birth', String(year - 18)); await submit()
+    expect(top().textContent).toContain('We don’t suggest targets')
+  })
+  it('changes at a check-in only when accepted, and can be undone', async () => {
+    lived()
+    await mount(<Food />)
+    expect(host.textContent).toContain('about 2,150 kcal a day, trend −0.3\u00a0kg a week')
+    const use = btn('Use ') ?? btn('Keep ')
+    const kcal = Number(use.textContent.replace(/\D/g, ''))
+    await click(use)
+    expect(target().kcal).toBe(kcal)
+    expect(host.textContent).not.toContain('Weekly check-in')
+    await undo()
+    expect(target().kcal).toBe(2200)
+    expect(host.textContent).toContain('Estimated burn')
+    await click(btn('Edit')); await type('New target', '2000'); await click(btn('Use 2,000'))
+    expect(target()).toEqual({ kcal: 2000, protein: 160, carbs: 170, fat: 75 })
+    expect(target(shiftDay(today, -1)).kcal).toBe(2200)
+    await undo()
+    await click(btn('Skip'))
+    expect(target().kcal).toBe(2200)
+    expect(host.textContent).not.toContain('Weekly check-in')
+    await undo()
+    await click(btn('Pause check-ins')); expect(host.textContent).toContain('Check-ins are paused')
+    await click(btn('Resume')); expect(host.textContent).toContain('Estimated burn')
+  })
+  it('stands on Today beside what was eaten, and is set on the Food page', async () => {
+    addFoods(today, 'lunch', [item('Egg')])
+    await mount(<FoodCard />)
+    expect(host.textContent).toContain('50 kcalProtein 3 g')
+    expect(btn('Set a target')).toBeUndefined()
+    await act(async () => { setTarget(today, { kcal: 2200, protein: 160, carbs: 220, fat: 75 }) })
+    expect(host.textContent).toContain('50 / 2,200 kcalProtein 3 / 160 g')
   })
 })

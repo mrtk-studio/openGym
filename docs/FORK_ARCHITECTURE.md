@@ -174,6 +174,26 @@ condition for anything else.
   changes a past day. A value nobody knows is `null`, shown as "at least" in a total, never as 0.
 - **Foods.** The Canadian Nutrient File 2026, made by `frontend/scripts/build-cnf.mjs` into
   `frontend/src/lib/food/cnf.json`. Loaded when first needed and searched on the device.
+- **Packaged products.** A scan reads EAN and UPC codes, the short UPC-E too (`barcode.js`,
+  `scan-web.js`), and every way of writing one number is one product (`products.ts`). This person's
+  own foods are asked first, then Open Food Facts through `GET /api/food/product`
+  (`api/food-products.js`): signed in only, the barcode and nothing else is sent, answers are cached
+  and shared by the server's users, at most 80 lookups a minute. A phone app without a server asks
+  directly; the offline Android build cannot. Values there are typed in by people, so what cannot be
+  is unknown.
+- **Kept foods.** A product that was used and a food typed from its label live in `main` as `off:…`
+  and `own:…` (`kept.ts`). The label stands for the looked-up product of the same barcode, and eating
+  again uses today's values; past entries stay.
+- **Targets.** `target:<day>` in `main` holds from that day until the next one, so past days keep
+  theirs. The starting target and the weekly check-in are openNutrition's calculations
+  (`targets.ts`, `expenditure.ts`), joined to the diary and the profile in `plan.ts`. Goal weight,
+  weekly range, weigh-ins, sex and year of birth stay the profile's; only what it does not have is
+  in `setup` (height, activity, "average of both", pregnant or breastfeeding, paused).
+- **Limits on advice.** Nothing is suggested to anyone who could be under 18, pregnant or
+  breastfeeding. A check-in never changes a target by itself and never proposes less than 1,500
+  (male), 1,200 (female) or 1,350 kcal (average). A day counts for it only when every entry has
+  calories and it comes to 800 kcal and 40 % of the target; today and unlogged days never count.
+  Workout calories are not added: the measured burn already holds them.
 - **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
   `frontend/src/components/food/`). No tab of its own.
 

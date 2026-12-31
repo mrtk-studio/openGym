@@ -1,6 +1,7 @@
 // Search over the foods used before and the Canadian file together.
 import { search, searchable } from './catalogue.ts'
 import type { Searchable } from './catalogue.ts'
+import { codeOf } from './kept.ts'
 import { keyOf } from './diary.ts'
 import type { Food, SavedItem } from './types.ts'
 
@@ -14,7 +15,9 @@ const sameUnit = (a: { en: string; g: number }, b: { en: string; g: number }) =>
 
 /** What the amount screen needs of a food that was logged or saved. Its own values stay. */
 export function foodFor(item: SavedItem, list: Searchable[]): Food {
-  const known = item.ref ? indexOf(list).get(item.ref)?.food : undefined
+  const index = indexOf(list)
+  const code = codeOf(item.ref)
+  const known = (index.get(item.ref ?? '') ?? (code ? index.get('own:' + code) : undefined))?.food
   const units = known?.units ?? []
   const used = item.amount?.unit
   return {

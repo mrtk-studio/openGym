@@ -1083,8 +1083,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Count body weight in bodyweight lifts')} checked={S.volumeBodyweight === true}
             onChange={v => update(s => { s.volumeBodyweight = v })} />
         </Row>
-        {/* Sex and year of birth, read only by the strength levels (lib/strength-level.js). */}
-        {on('strength') && <Row icon="person" iconTint="var(--teal)" title={t('About you')} subtitle={t('For your strength levels')} accessory="chevron" onClick={aboutYouSheet} />}
+        {/* Sex and year of birth, read by the strength levels (lib/strength-level.js) and the food target (lib/food/plan.ts). */}
+        {on('strength') && <Row icon="person" iconTint="var(--teal)" title={t('About you')} subtitle={t('For your strength levels and food target')} accessory="chevron" onClick={aboutYouSheet} />}
         {/* #859: a day can hold several weigh-ins. Which one is the day's number for the chart, the
             trend, the goal line, widgets, Wrapped and the Coach (lib/weigh-ins.js). Morning is the
             default: it is the weight worth comparing from one day to the next. */}
@@ -1412,6 +1412,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         Exercise media © Aliaksandr Makatserchyk, <a href="https://gymvisual.com/" target="_blank" rel="noopener"><span>Gym visual</span></a>, gymvisual.com.
         Media licensed for use in openGym only; see <a href="https://github.com/DuarteSantos8/openGym/blob/main/NOTICE.md" target="_blank" rel="noopener"><span>NOTICE.md</span></a><br />
         {t('Food values')}: <a href="https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109" target="_blank" rel="noopener"><span>Canadian Nutrient File 2026</span></a>, Health Canada. Contains information licensed under the Open Government Licence – Canada.
+        Packaged products: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener"><span>Open Food Facts</span></a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener"><span>ODbL</span></a>.
       </div>
     </>,
 

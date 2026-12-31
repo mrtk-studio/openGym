@@ -3,31 +3,10 @@ import { t } from '../lib/i18n.js'
 import { decodeSource } from '../lib/scan-web.js'
 import { Button } from '../components/ui.jsx'
 
-// Live camera scanner for the browser/PWA (the app build uses ML Kit's own UI instead — see
-// lib/scan.js). Opens the rear camera into a <video>, decodes a frame every ~150 ms until a code
-// shows up, then hands { value, fmt } to onFound. Cancel (or unmount) stops the camera.
-//
-// Errors are shown in place rather than thrown: a denied permission or a browser without
-// getUserMedia leaves the sheet up with a message, and the add-card form underneath still offers
-// photo import and typing.
-export default function CameraScan({ onFound, onCancel, importPhoto = false, onImportError }) {
+/** Opens the rear camera into `videoRef` and hands on the first code `decode` finds in it. `video` asks for more pixels. */
+export function useCamera(decode, onFound, video) {
   const videoRef = useRef(null)
-  const fileRef = useRef(null)
   const [error, setError] = useState(null)
-  // `importPhoto`: with no camera, a screenshot of the code instead (Plan → Scan a QR code has no
-  // form underneath that offers it, as the gym check-in does; night QA 146).
-  const fromPhoto = async e => {
-    const file = e.target.files && e.target.files[0]
-    e.target.value = ''
-    if (!file) return
-    try {
-      const { importCodeFromImage } = await import('../lib/scan.js')
-      const code = await importCodeFromImage(file)
-      if (code) onFound(code)
-      else onImportError?.(t('No code found in that image'))
-    } catch { onImportError?.(t('Could not read that image')) }
-  }
-
   useEffect(() => {
     let stream = null, timer = null, done = false
     const stop = () => {
@@ -38,7 +17,7 @@ export default function CameraScan({ onFound, onCancel, importPhoto = false, onI
     ;(async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setError('unavailable'); return }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, ...video }, audio: false })
       } catch (e) {
         setError(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable')
         return
@@ -52,7 +31,7 @@ export default function CameraScan({ onFound, onCancel, importPhoto = false, onI
         if (done) return
         if (v.readyState >= 2) {
           let code = null
-          try { code = await decodeSource(v) } catch (e) { /* keep trying */ }
+          try { code = await decode(v) } catch (e) { /* keep trying */ }
           if (code && !done) { stop(); onFound(code); return }
         }
         timer = setTimeout(tick, 150)
@@ -61,6 +40,32 @@ export default function CameraScan({ onFound, onCancel, importPhoto = false, onI
     })()
     return stop
   }, [onFound])
+  return { videoRef, error }
+}
+
+// Live camera scanner for the browser/PWA (the app build uses ML Kit's own UI instead — see
+// lib/scan.js). Opens the rear camera into a <video>, decodes a frame every ~150 ms until a code
+// shows up, then hands { value, fmt } to onFound. Cancel (or unmount) stops the camera.
+//
+// Errors are shown in place rather than thrown: a denied permission or a browser without
+// getUserMedia leaves the sheet up with a message, and the add-card form underneath still offers
+// photo import and typing.
+export default function CameraScan({ onFound, onCancel, importPhoto = false, onImportError }) {
+  const fileRef = useRef(null)
+  const { videoRef, error } = useCamera(decodeSource, onFound)
+  // `importPhoto`: with no camera, a screenshot of the code instead (Plan → Scan a QR code has no
+  // form underneath that offers it, as the gym check-in does; night QA 146).
+  const fromPhoto = async e => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const { importCodeFromImage } = await import('../lib/scan.js')
+      const code = await importCodeFromImage(file)
+      if (code) onFound(code)
+      else onImportError?.(t('No code found in that image'))
+    } catch { onImportError?.(t('Could not read that image')) }
+  }
 
   return <>
     <h3>{t('Scan')}</h3>

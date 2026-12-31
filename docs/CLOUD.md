@@ -12,6 +12,7 @@ or a product built on it). For a few known people, without a server to run. The
 - Every person has one document in `opengym.state`. A save only goes through over the revision it
   read; otherwise the app gets the current document, merges and tries again.
 - The food diary has documents of its own in `opengym.food`, saved over a revision the same way.
+- A product scanned in the diary is looked up in Open Food Facts by the function: only the barcode is sent.
 - The function holds the publishable key only, and acts as the person signed in. The database
   decides who sees what (`frontend/cloud/schema.sql`): no table can be reached from outside, and an
   account that is not in `opengym.members` can neither read nor save.
