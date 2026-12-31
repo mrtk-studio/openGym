@@ -18,6 +18,7 @@ import { LB_KG } from '../lib/units.js'
 import CardioWeekCard from '../components/CardioWeek.jsx'
 import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
+import WeightGoal from '../components/WeightGoal.jsx'
 import WeightRate from '../components/WeightRate.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -944,6 +945,7 @@ export function BodyWeightSheet() {
     <div className="chart"><LineChart points={pts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} /></div>
     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
     {S.bodyweight.length > 0 && <WeightRate S={S} />}
+    <WeightGoal />
     {/* every weigh-in, week by week with its average (Discord 'Weight') */}
     {S.bodyweight.length > 0 && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
       <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>

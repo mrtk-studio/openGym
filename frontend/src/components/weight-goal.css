@@ -1,0 +1,27 @@
+/* The way to the goal weight: under the body-weight chart, and one line on Today. */
+.wg{display:grid;gap:14px;margin-top:18px;padding-top:18px;border-top:var(--hair) solid var(--sep-op)}
+.m1-detail>h3+.wg{margin-top:14px;padding-top:0;border-top:0}
+.wg p,.wg h4{margin:0}
+.wg h4{font-size:1rem;font-weight:500;color:var(--m1-text)}
+.wg-lead{font-size:1.0625rem;font-weight:500;color:var(--m1-text);font-variant-numeric:tabular-nums}
+.wg-note{font-size:0.875rem;line-height:1.45;color:var(--m1-muted)}
+.wg-bar{height:6px;border-radius:3px;background:var(--m1-surface-2);overflow:hidden}
+.wg-bar i{display:block;height:100%;border-radius:3px;background:var(--m1-progress)}
+.wg-steps{list-style:none;margin:0;padding:0}
+.wg-steps li{display:flex;align-items:center;gap:12px;min-height:44px;font-size:0.9375rem;color:var(--m1-muted);font-variant-numeric:tabular-nums}
+.wg-steps li+li{border-top:var(--hair) solid var(--sep-op)}
+.wg-steps b{flex:none;font-weight:500;white-space:nowrap}
+.wg-steps span{margin-inline-start:auto;text-align:end;font-size:0.875rem;color:var(--m1-muted)}
+.wg-steps .next b,.wg-steps .done b{color:var(--m1-text)}
+.wg-steps i{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--m1-muted);font-size:0.75rem}
+.wg-steps .done i{box-shadow:none;background:var(--m1-progress);color:var(--m1-surface)}
+.wg-row{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.wg-row .fd-field{flex:1;min-width:140px}
+.wg-ask{display:grid;gap:10px}
+.wg-link{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:44px;margin:-8px 0;padding:0;border:0;background:none;font:inherit;font-size:0.875rem;color:var(--m1-text-2);cursor:pointer}
+.wg-past ul{list-style:none;margin:6px 0 0;padding:0}
+.wg-past li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:10px 0;border-top:var(--hair) solid var(--sep-op);font-size:0.875rem;color:var(--m1-muted)}
+.wg-past b{font-weight:500;color:var(--m1-text)}
+.m1-bw-foot{flex-wrap:wrap}
+.m1-bw-foot>.btn{margin-inline-start:auto;white-space:nowrap}
+.wg-next{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-4px 0;padding:0;border:0;background:none;font:inherit;font-size:0.875rem;text-align:start;color:var(--m1-text-2);cursor:pointer}

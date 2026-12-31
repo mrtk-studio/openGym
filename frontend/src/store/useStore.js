@@ -108,6 +108,8 @@ export const DEF = {
   // (lib/daily-form.js), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
+  // Where the goal weight started, and the goals reached before (lib/weight-goal.ts).
+  weightStart: null, weightGoals: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],
