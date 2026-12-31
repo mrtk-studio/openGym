@@ -149,7 +149,7 @@ export function PasswordSignInSheet({ close, onPasskey }) {
     {!cloud && <><div style={{ height: 8 }} />
     <Button type="button" variant="ghost" className="dim" onClick={() => { setErr(null); setMode(reset ? 'signin' : 'reset') }}>
       {reset ? t('Sign in with password') : t('Have a reset code from your admin?')}</Button></>}
-    {onPasskey && !reset && webauthnOK() && <>
+    {onPasskey && !reset && !cloud && webauthnOK() && <>
       <div style={{ height: 8 }} />
       <Button type="button" icon="fingerprint" onClick={() => { close(); onPasskey() }}>{t('Sign in with passkey')}</Button>
     </>}

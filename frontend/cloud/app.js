@@ -16,6 +16,10 @@ class Refusal extends Error {
 }
 const NOT_SIGNED_IN = () => new Refusal(401, { error: 'not signed in' })
 
+// What the backend says of a session that is over. Two renewals at once, or a key that was changed,
+// is refused too, and must not sign anyone out.
+const SESSION_OVER = new Set(['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_not_found', 'user_banned'])
+
 const cookie = (value, age) => `${COOKIE}=${value}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`
 const sessionCookie = s => cookie(`${s.access}~${s.refresh}`, COOKIE_DAYS * 86400)
 const NO_SESSION = cookie('', 0)
@@ -81,7 +85,7 @@ export function createApp({ backend, now = Date.now }) {
     if (expiresAt(s.access) - now() < 60000) {
       try { s = await backend.refresh(s.refresh) }
       catch (e) {
-        if (e.status === 503 || e.status === 429) throw new Refusal(503, { error: 'the server is busy', code: 'busy' })
+        if (!SESSION_OVER.has(e.code)) throw new Refusal(503, { error: 'the server is busy', code: 'busy' })
         ctx.cookies = [NO_SESSION]
         return null
       }
@@ -198,7 +202,9 @@ export function createApp({ backend, now = Date.now }) {
   }
 
   async function signOut(req, ctx, scope) {
-    const s = await open(req, ctx)
+    // "Everywhere" that did not happen is said, or a lost phone stays signed in unnoticed.
+    if (scope === 'global') await asMe(backend.signOut((await need(req, ctx)).access, scope))
+    const s = scope === 'global' ? null : await open(req, ctx)
     if (s) {
       try { await backend.signOut(s.access, scope) }
       catch (e) { if (e.status === 503 || e.status === 429) throw new Refusal(503, { error: 'the server is busy', code: 'busy' }) }

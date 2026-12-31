@@ -98,6 +98,20 @@ describe('sessions', () => {
     const r = await call('GET', '/api/me', { cookie })
     expect([r.status, r.set.length]).toEqual([503, 0])
   })
+  it('keeps the session when a renewal is refused for a passing reason', async () => {
+    for (const [status, code] of [[409, 'conflict'], [401, 'no_authorization']]) {
+      be.refresh = async () => { throw new BackendError(status, code) }
+      const r = await call('GET', '/api/me', { cookie: cookieOf(be.mint('A', 10000)) })
+      expect([r.status, r.set.length]).toEqual([503, 0])
+    }
+  })
+  it('never says "signed out everywhere" when it could not', async () => {
+    expect((await call('POST', '/api/logout/all', { body: {} })).status).toBe(401)
+    const cookie = await login('a@x.test', 'correct horse')
+    be.signOut = async () => { throw new BackendError(403, 'session_not_found') }
+    expect((await call('POST', '/api/logout/all', { cookie, body: {} })).status).toBe(401)
+    expect((await call('POST', '/api/logout', { cookie, body: {} })).status).toBe(200)
+  })
   it('ends one that was revoked', async () => {
     const s = be.mint('A', 10000); be.sessions.clear()
     const r = await call('GET', '/api/config', { cookie: cookieOf(s) })
