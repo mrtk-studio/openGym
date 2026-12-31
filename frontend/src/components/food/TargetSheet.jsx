@@ -7,6 +7,7 @@ import { saveSetup, setTarget, together, weighToday } from '../../lib/food/log.t
 import { answersOf, kgOf, limited as isLimited, paceOf, problem, rangeAround, targetOn } from '../../lib/food/plan.ts'
 import { MOST, pace, suggest } from '../../lib/food/targets.ts'
 import { parseAmount, parseValue } from '../../lib/food/values.ts'
+import { setGoalWeight, takeBackGoals } from '../../lib/weight-goal.ts'
 import { rateCorridor } from '../../lib/bodyweight.js'
 import { todayISO } from '../../lib/format.js'
 import { dateLocale, t } from '../../lib/i18n.js'
@@ -116,15 +117,15 @@ function TargetSheet({ close }) {
   }
   const useResult = target => {
     const { update } = useStore.getState()
-    const { rateGoal, targetW } = S
+    const { rateGoal, targetW, weightStart, weightGoals } = S
     let unweigh = null
     const forget = saveSetup({ activity: picked.activity, trainingDays: picked.trainingDays })
     update(s => {
-      s.rateGoal = newRange
-      if (goal !== 'hold') s.targetW = goalWeight === null ? null : Math.round(goalWeight * 10) / 10
       if (weight !== first.weight) unweigh = weighToday(s, today, weight)
+      if (goal !== 'hold') setGoalWeight(s, goalWeight === null ? null : Math.round(goalWeight * 10) / 10, today)
+      s.rateGoal = newRange
     })
-    done(target, forget, () => update(s => { s.rateGoal = rateGoal; s.targetW = targetW; unweigh?.(s) }))
+    done(target, forget, () => update(s => { Object.assign(s, { rateGoal, targetW, weightStart }); takeBackGoals(s, weightGoals); unweigh?.(s) }))
   }
 
   const next = to => e => { e.preventDefault(); to() }

@@ -37,6 +37,7 @@ import { useCoachGate } from '../lib/use-coach-gate.js'
 import { weekStrip } from '../lib/week-strip.js'
 import { useM1Canvas } from '../lib/use-m1-canvas.js'
 import { exerciseProgress, usualMinutes, volumeOfWeek } from '../lib/today-progress.js'
+import { WeightNext } from '../components/WeightGoal.jsx'
 import WeightRate from '../components/WeightRate.jsx'
 import { programmeChip } from '../lib/programmes.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -309,12 +310,7 @@ export default function Home() {
             <WeightRate S={S} />
             {/* every weigh-in, week by week with its average (Discord 'Weight'); the curve itself lives in Stats */}
             <div className="row between m1-bw-foot">
-              {S.targetW ? (
-                <div className="small row m1-goal" style={{ gap: 5 }}>
-                  <Icon name="target" style={{ fontSize: 'var(--fs-footnote)' }} />
-                  <span>{Math.abs(S.targetW - bw.w) < 0.05 ? t('reached!') : t(S.targetW > bw.w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(S.targetW - bw.w)) + ' ' + S.unit)}</span>
-                </div>
-              ) : <span />}
+              <WeightNext weight={bw.w} />
               <Button size="sm" variant="ghost" trailingIcon="chevronRight" data-tour="home-weighins" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
             </div>
           </> : <div className="muted small">{S.weighIn === false

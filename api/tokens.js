@@ -46,7 +46,7 @@ export const KEY_CATEGORY = {
   routines: ['plans'], week: ['plans'], dayPlan: ['plans'], queue: ['plans'], rotation: ['plans'],
   scheduleMode: ['plans'], programmes: ['plans'], programme: ['plans'],
   loadKind: ['plans'], barWeights: ['plans'],
-  bodyweight: ['bodyweight'], targetW: ['bodyweight'], rateGoal: ['bodyweight'],
+  bodyweight: ['bodyweight'], targetW: ['bodyweight'], rateGoal: ['bodyweight'], weightStart: ['bodyweight'], weightGoals: ['bodyweight'],
   measurements: ['measurements'], customMeasurements: ['measurements'], measurementEnabled: ['measurements'],
   dayNotes: ['notes'], exNotes: ['notes'], gymNotes: ['notes'], journalFolders: ['notes'],
   recoverySessions: ['workouts'], activities: ['workouts'],

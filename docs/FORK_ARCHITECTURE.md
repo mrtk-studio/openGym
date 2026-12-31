@@ -197,6 +197,19 @@ condition for anything else.
 - **Screens.** A card on Today and one Food screen opened from it (`frontend/src/views/Food.jsx`,
   `frontend/src/components/food/`). No tab of its own.
 
+## Goal weight
+
+`lib/weight-goal.ts` turns the goal weight (`targetW`) into steps of 5 lb or 2 kg. Which are reached
+and when the rest are due is worked out from the weigh-ins each time, never stored, so a corrected
+weigh-in or a second device cannot leave a wrong tick. A step counts by the average of the last seven
+days (three weigh-ins at least), never by one weigh-in, and stays reached. Dates come from the
+app's weekly trend and are left out when it is flat, points away or is over a year out.
+
+Stored are `weightStart` (where the current goal started, or that it is being held) and
+`weightGoals` (finished goals, merged per goal). Change the goal only through `setGoalWeight`: it
+keeps or renews the start, files a reached goal, and turns a weekly range that says the opposite.
+No steps under 18, pregnant or breastfeeding, as with food targets. Trainers see neither.
+
 ## Mobile-first implementation rules
 
 - Design for phone width first, then expand.
