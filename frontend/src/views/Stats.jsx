@@ -11,6 +11,7 @@ import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import FoodTrends from '../components/food/Trends.jsx'
 import { linkShown } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
@@ -1057,6 +1058,7 @@ export default function Stats() {
     <Arranged page="stats" S={S} items={[
       { id: 'progress', node: <ExerciseProgress S={S} /> },
       { id: 'totals', node: <StatTiles S={S} logS={logS} /> },
+      { id: 'food', node: on('food') && <FoodTrends S={S} /> },
       { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <>
         <h2 className="m1-sec">{t('Muscles')}</h2>
         <MusclesCard S={S} planFocus={planFocus} />

@@ -35,6 +35,7 @@ export const PAGES = {
   stats: [
     { id: 'progress', label: 'Exercise progress' },
     { id: 'totals', label: 'Totals' },
+    { id: 'food', label: 'Food', needs: 'food' },
     { id: 'muscles', label: 'Sets per muscle' },
     { id: 'activity', label: 'Activity' },
     { id: 'challenges', label: 'Challenges', needs: 'motivation' },
