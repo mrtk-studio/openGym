@@ -57,12 +57,12 @@ const LOOK_BACK_DAYS = 56
 const RESTS_DAYS = 21
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
-/** How a lift goes by its estimated one-rep max. Sessions planned lighter on purpose do not count. */
-export function liftState(S: CoachState, id: string, from: string, to: string): Lift | null {
+/** A lift's best estimated one-rep max per session. Sessions planned lighter on purpose do not count. */
+export function liftPoints(S: CoachState, id: string, since: string, to: string) {
   const points: { d: string; y: number }[] = []
   let planned = 0
   for (const w of S.workouts) {
-    if (!w?.d || w.d < shiftDay(to, -LOOK_BACK_DAYS) || w.d > to) continue
+    if (!w?.d || w.d < since || w.d > to) continue
     let y = 0, aim = 0
     for (const e of entriesForExercise(w, id) as NonNullable<Workout['entries']>) {
       if (entryExcluded(w, e)) continue
@@ -73,6 +73,12 @@ export function liftState(S: CoachState, id: string, from: string, to: string): 
     if (aim) planned = aim
     points.push({ d: w.d, y })
   }
+  return points
+}
+
+/** How a lift goes by its estimated one-rep max. */
+export function liftState(S: CoachState, id: string, from: string, to: string): Lift | null {
+  const points = liftPoints(S, id, shiftDay(to, -LOOK_BACK_DAYS), to)
   const last = points.at(-1)
   if (points.length < 4 || !last || last.d < from) return null
   let best = 0

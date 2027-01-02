@@ -156,3 +156,15 @@ body:has(.fd-bar) #toast{bottom:calc(144px + var(--sab))}
   .fd-hdr{flex-wrap:wrap}
   .fd-hdr h1{flex:1 0 calc(100% - 60px)}
 }
+
+/* Food on Progress (Trends.jsx) */
+.ft-rows{margin:12px 0 0;font-size:0.9375rem}
+.ft-rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;padding:10px 0;border-top:1px solid var(--sep-op)}
+.ft-rows dt{color:var(--m1-muted)}
+.ft-rows dd{margin:0 0 0 auto;text-align:end;color:var(--m1-text)}
+.ft-rows dd span{display:block;font-size:0.8125rem;color:var(--m1-muted)}
+.ft-chart{display:block;width:100%;height:110px;margin-top:12px}
+.ft-chart rect{fill:var(--acc)}
+.ft-chart line{stroke:var(--m1-muted);stroke-width:1.5}
+.ft-dates{display:flex;justify-content:space-between;margin-top:4px;font-size:0.75rem;color:var(--m1-muted)}
+.ft>.fd-note{margin:12px 2px}
