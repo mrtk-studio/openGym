@@ -38,6 +38,12 @@ describe('the range', () => {
 })
 
 describe('the counts', () => {
+  it('say there was a protein target even when no day can be judged', () => {
+    const r = week(diary([[LAST, 2000, null]]))
+    expect(r.protein).toEqual({ hit: 0, of: 0 })
+    expect(r.proteinAimed).toBe(true)
+    expect(week(diary([[LAST, 2000, 160]], {}, false)).proteinAimed).toBe(false)
+  })
   it('judge protein at 95 % and calories at 105 %', () => {
     const r = week(diary([['2026-12-31', 2100, 152], [LAST, 2101, 151]]))
     expect(r.protein).toEqual({ hit: 1, of: 2 })
@@ -81,8 +87,27 @@ describe('weight and lifts', () => {
     expect(r.weight).toBeNull()
     expect(r.lifts).toBeNull()
   })
-  it('count lifts up and down', () => {
-    expect(foodTrends(diary([]), me({ workouts: trained([60, 60, 60, 60, 65]) }), TODAY, 4).lifts).toEqual({ up: 1, down: 0 })
-    expect(foodTrends(diary([]), me({ workouts: trained([60, 60, 60, 50, 50]) }), TODAY, 4).lifts).toEqual({ up: 0, down: 1 })
+  it('count lifts up, steady and down across the range', () => {
+    const lifts = (weights: number[]) => foodTrends(diary([]), me({ workouts: trained(weights) }), TODAY, 4).lifts
+    expect(lifts([60, 60, 62.5, 65, 65])).toEqual({ up: 1, steady: 0, down: 0 })
+    expect(lifts([60, 60, 60, 60, 60])).toEqual({ up: 0, steady: 1, down: 0 })
+    expect(lifts([60, 60, 60, 50, 50])).toEqual({ up: 0, steady: 0, down: 1 })
+  })
+  it('call a lift down when it slid after an early best', () => {
+    expect(foodTrends(diary([]), me({ workouts: trained([100, 102, 100, 98, 96, 94, 92, 90, 88]) }), TODAY, 12).lifts).toEqual({ up: 0, steady: 0, down: 1 })
+  })
+  it('look at all of 12 weeks, and at 4 weeks for the short ranges', () => {
+    const old = [60, 60, 65, 65].map((w, i) => ({ d: shiftDay(TODAY, -80 + i * 7), entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }] }))
+    const r = foodTrends(diary([]), me({ workouts: old }), TODAY, 12)
+    expect(r.lifts).toEqual({ up: 1, steady: 0, down: 0 })
+    expect(r.liftDays).toBe(84)
+    expect(week(diary([])).liftDays).toBe(28)
+  })
+  it('need weigh-ins across most of a long range, and recent ones', () => {
+    const at = (first: number, n: number) => me({ bodyweight: Array.from({ length: n }, (_, i) => ({ d: shiftDay(TODAY, first + i), w: 85 - 0.1 * i })) })
+    expect(foodTrends(diary([]), at(-80, 11), TODAY, 12).weight).toBeNull()
+    expect(foodTrends(diary([]), at(-11, 11), TODAY, 12).weight).toBeNull()
+    expect(foodTrends(diary([]), at(-80, 50), TODAY, 12).weight).toBeNull()
+    expect(foodTrends(diary([]), at(-60, 60), TODAY, 12).weight).toBeCloseTo(-0.7, 2)
   })
 })

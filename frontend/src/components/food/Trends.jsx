@@ -46,7 +46,7 @@ export default function FoodTrends({ S }) {
   const r = useMemo(() => (shown ? foodTrends(docs, S, today, weeks) : null), [shown, docs, S, today, weeks])
   if (!r) return null
 
-  const hits = ({ hit, of }) => (of ? t('{0} of {1} logged days', hit, of) : t('No target for these days'))
+  const hits = ({ hit, of }, unsure) => (of ? t('{0} of {1} logged days', hit, of) : unsure ?? t('No target for these days'))
   const { average } = r
   return <>
     <h2 className="m1-sec">{t('Food')}</h2>
@@ -54,7 +54,7 @@ export default function FoodTrends({ S }) {
       <Segmented className="seg-range" of={t('Food')} value={weeks} onChange={setWeeks} options={rangeOptions()} />
       {r.logged ? <>
         <dl className="ft-rows fd-num">
-          <Row label={t('Protein target hit')}>{hits(r.protein)}</Row>
+          <Row label={t('Protein target hit')}>{hits(r.protein, r.proteinAimed ? t('Protein not known for these days') : null)}</Row>
           <Row label={t('Within calories')}>{hits(r.calories)}</Row>
           <Row label={t('Average a day')}>
             {w.value('kcal', average.kcal)}
@@ -65,7 +65,7 @@ export default function FoodTrends({ S }) {
       </> : <p className="fd-note">{t('No full days logged in this time')}</p>}
       <dl className="ft-rows fd-num">
         {isOn(S, 'body') && <Row label={t('Weight, last {0} weeks', Math.round(r.weightDays / 7))}>{weightText(r.weight, S.unit)}</Row>}
-        <Row label={t('Lifts')}>{r.lifts ? t('{0} up, {1} down', r.lifts.up, r.lifts.down) : t('Not enough sessions')}</Row>
+        <Row label={t('Lifts, last {0} weeks', r.liftDays / 7)}>{r.lifts ? t('{0} up, {1} steady, {2} down', r.lifts.up, r.lifts.steady, r.lifts.down) : t('Not enough sessions')}</Row>
       </dl>
     </div>
   </>

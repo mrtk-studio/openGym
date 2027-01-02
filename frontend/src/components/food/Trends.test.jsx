@@ -55,6 +55,10 @@ describe('Food on Progress', () => {
     expect(host.textContent).toContain('Protein target hitNo target for these days')
     expect(host.textContent).toContain('Within caloriesNo target for these days')
   })
+  it('says protein is unknown rather than that there is no target', async () => {
+    aim(); eat(3, { protein: null }); await mount()
+    expect(host.textContent).toContain('Protein target hitProtein not known for these days')
+  })
   it('shows an unknown value as a dash', async () => {
     eat(3, { carbs: null }); await mount()
     expect(host.textContent).toContain('Protein 160 g · Carbs – · Fat 70 g')
@@ -69,12 +73,18 @@ describe('Food on Progress', () => {
     expect(host.textContent).toContain('No full days logged in this time')
     expect(host.textContent).not.toContain('Protein target hit')
   })
+  it('counts the lifts that held', async () => {
+    eat(3)
+    profile({ workouts: Array.from({ length: 4 }, (_, i) => ({ d: shiftDay(today, -22 + i * 7), entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] })) })
+    await mount()
+    expect(host.textContent).toContain('0 up, 1 steady, 0 down')
+  })
   it('puts weight and lifts beside it, and says when there is too little', async () => {
     eat(3)
     profile({ bodyweight: Array.from({ length: 28 }, (_, i) => ({ d: shiftDay(today, i - 28), w: 85 - 0.07 * i })) })
     await mount()
     expect(host.textContent).toContain('Weight, last 4 weeksDown 0.5\u00a0kg a week')
-    expect(host.textContent).toContain('LiftsNot enough sessions')
+    expect(host.textContent).toContain('Lifts, last 4 weeksNot enough sessions')
     await click('1W')
     expect(host.textContent).toContain('Weight, last 3 weeks')
   })

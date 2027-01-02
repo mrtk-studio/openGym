@@ -6552,6 +6552,8 @@ export default {
   "Protein target hit": "Cible de protéines atteinte",
   "Weight, last {0} weeks": "Poids, {0} dernières semaines",
   "Within calories": "Calories respectées",
-  "{0} of {1} logged days": "{0} jours notés sur {1}",
-  "{0} up, {1} down": "{0} en hausse, {1} en baisse",
+  "{0} of {1} logged days": "{0} sur {1} jours notés",
+  "{0} up, {1} steady, {2} down": "{0} en hausse, {1} stables, {2} en baisse",
+  "Lifts, last {0} weeks": "Exercices, {0} dernières semaines",
+  "Protein not known for these days": "Protéines inconnues pour ces jours",
 }
